@@ -10,6 +10,7 @@ import { logout } from "@/app/session-actions";
 import { hasConsentClient } from "@/lib/client/consent";
 import { THEME_COOKIE, THEME_OPTIONS, type Theme } from "@/lib/theme";
 import { Avatar } from "./ui";
+import { SubmitButton } from "./SubmitButton";
 
 /** A person's level, as the menu shows it. */
 export type MenuLevel = Level;
@@ -150,9 +151,9 @@ export function UserMenu({
         <hr />
         {/* Signs out through Better Auth (the action calls its sign-out), then to the sign-in page. */}
         <form action={logout}>
-          <button type="submit" className="pop-item">
+          <SubmitButton className="pop-item" pendingText="Signing out…">
             Sign out
-          </button>
+          </SubmitButton>
         </form>
       </div>
     </details>

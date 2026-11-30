@@ -34,6 +34,7 @@ import "./styles/settings.css";
 import "./styles/touch.css";
 import "./styles/tour.css";
 import "./styles/consent.css";
+import "./styles/skeleton.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const instrument = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument", display: "swap" });

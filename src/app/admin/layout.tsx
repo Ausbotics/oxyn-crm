@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { logout } from "@/app/session-actions";
+import { SubmitButton } from "@/components/SubmitButton";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { BrandMark } from "@/components/BrandMark";
 import { requireSuperAdmin } from "@/lib/auth";
@@ -29,9 +30,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             {me.name}
           </span>
           <form action={logout}>
-            <button type="submit" className="btn btn-sm btn-quiet">
+            <SubmitButton className="btn btn-sm btn-quiet" pendingText="Signing out…">
               Sign out
-            </button>
+            </SubmitButton>
           </form>
         </div>
       </header>

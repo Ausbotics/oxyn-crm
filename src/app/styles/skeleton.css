@@ -1,0 +1,39 @@
+/* Loading skeletons: muted blocks with a soft light sweep. Colors come from the app tokens, so both themes work. */
+.sk {
+  --sk-base: var(--a-track, var(--grey-wash));
+  --sk-shine: light-dark(rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.07));
+  display: block; width: var(--sk-w, 100%); height: var(--sk-h, 14px);
+  border-radius: var(--sk-r, 8px); flex: none; max-width: 100%;
+  background: var(--sk-base) linear-gradient(100deg, transparent 30%, var(--sk-shine) 50%, transparent 70%) no-repeat;
+  background-size: 250% 100%; background-position: 150% 0;
+  animation: sk-shimmer 1.4s ease-in-out infinite;
+}
+.sk-circle { --sk-r: 999px; }
+@keyframes sk-shimmer { to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; background-image: none; }
+}
+
+.sk-stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sk-head { display: flex; flex-direction: column; gap: 10px; }
+.sk-stats { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); background: var(--a-card, var(--card)); border: 1px solid var(--a-line, var(--rule)); border-radius: 16px; overflow: hidden; }
+.sk-stat { padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid var(--a-line-soft, var(--rule)); }
+.sk-stat:last-child { border-right: 0; }
+.sk-card { background: var(--a-card, var(--card)); border: 1px solid var(--a-line, var(--rule)); border-radius: 16px; min-width: 0; overflow: hidden; }
+.sk-card-head { padding: 16px 20px; border-bottom: 1px solid var(--a-line-soft, var(--rule)); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sk-card-pad { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.sk-row { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-bottom: 1px solid var(--a-line-soft, var(--rule)); }
+.sk-row:last-child { border-bottom: 0; }
+.sk-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.sk-split { display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; align-items: flex-start; }
+.sk-split-main { flex: 1 1 520px; max-width: 640px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+.sk-split-side { flex: 1 1 300px; max-width: 360px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.sk-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap, 20px); }
+.sk-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.sk-page { display: flex; flex-direction: column; gap: var(--gap-page, 28px); min-width: 0; }
+@media (max-width: 720px) {
+  .sk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sk-stat { border-bottom: 1px solid var(--a-line-soft, var(--rule)); }
+  .sk-grid2 { grid-template-columns: minmax(0, 1fr); }
+  .sk-split { gap: 24px; }
+}
