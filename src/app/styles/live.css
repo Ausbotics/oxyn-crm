@@ -1,0 +1,47 @@
+/* Live celebrations: the centred card, the corner cards and the floating "+N". Same house style as arcade.css:
+   hairline white cards, soft shadow, flat colour, no glows. */
+
+.live-scrim { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .28); animation: live-fade 200ms ease-out both; }
+.live-card {
+  display: flex; flex-direction: column; align-items: center; gap: 14px; box-sizing: border-box;
+  width: min(360px, 100%); padding: 28px 24px 24px; border-radius: 18px;
+  background: var(--a-card); border: 1px solid var(--a-line); box-shadow: 0 12px 36px rgba(0, 0, 0, .14);
+  font-weight: 500; outline: none; animation: live-rise 280ms var(--cel-out, ease-out) both;
+}
+.live-btn { margin-top: 2px; }
+
+.live-toasts { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; width: min(340px, calc(100vw - 32px)); pointer-events: none; }
+.live-toasts > * { pointer-events: auto; }
+.live-toasts .cel-toast-stage { position: static; }
+.live-toast {
+  position: relative; box-sizing: border-box; width: 100%; padding: 14px 14px 14px 16px; border-radius: 14px;
+  background: var(--a-card); border: 1px solid var(--a-line); box-shadow: 0 6px 18px rgba(24, 24, 22, .10);
+  animation: live-slide 420ms var(--cel-out, ease-out) both;
+}
+.live-toast-body { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-right: 18px; }
+.live-toast-x.btn { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; padding: 0; color: var(--a-ink-3); }
+.live-mini { width: 100%; zoom: .85; }
+.live-line { margin: 0; font-size: 15px; font-weight: 500; color: var(--a-ink); text-align: center; }
+.live-link { font-size: 13px; font-weight: 500; color: var(--a-blue-ink); text-decoration: none; border-radius: 4px; }
+.live-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.live-chip {
+  position: fixed; z-index: 65; pointer-events: none; padding: 3px 10px; border-radius: 999px;
+  background: var(--a-green); color: #fff; font-size: 14px; font-weight: 500;
+  animation: live-float 1300ms var(--cel-out, ease-out) both;
+}
+.live-chip.live-calm { animation: live-hold 1600ms ease both; }
+
+@keyframes live-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes live-rise { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes live-slide { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes live-float { 0% { opacity: 0; transform: translateY(6px) scale(.8); } 18% { opacity: 1; transform: translateY(-4px) scale(1); } 70% { opacity: 1; transform: translateY(-16px); } 100% { opacity: 0; transform: translateY(-26px); } }
+@keyframes live-hold { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 1; } }
+
+@media (max-width: 640px) {
+  .live-toasts { right: 16px; left: 16px; bottom: 16px; width: auto; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-scrim, .live-card, .live-toast { animation: live-fade 200ms ease both; }
+  .live-chip { animation: live-hold 1600ms ease both; }
+}

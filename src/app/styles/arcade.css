@@ -1,0 +1,395 @@
+/* Arcade: the game look (Direction B, learned from Duolingo on Mobbin).
+   Flat colour on a plain page, 2px borders, 16px corners, and pressable pieces with a darker
+   edge underneath. No glows, no gradients. Every screen builds from these classes so they match.
+   Loaded last (after play.css) so it wins over the older look where both style the same thing. */
+:root {
+  --a-page: light-dark(#ffffff, #131416);
+  --a-card: light-dark(#ffffff, #1a1c1f);
+  --a-ink: light-dark(#2b2f36, #eceef1);
+  --a-ink-2: light-dark(#5b616b, #b7bcc4);
+  --a-ink-3: light-dark(#7a808a, #8f959e);
+  --a-line: light-dark(#e5e7eb, #2c2f34);
+  --a-line-soft: light-dark(#eef0f2, #24272b);
+  --a-track: light-dark(#e9ebee, #2a2d32);
+  --a-sunken: light-dark(#f7f8f9, #17191b);
+
+  /* Each piece colour has a fill and a darker edge (the "press" shadow). Text on fills is white. */
+  --a-blue: #3b6bc0;    --a-blue-edge: #2d5496;    --a-blue-wash: light-dark(#e8f0fb, #1b2a44);  --a-blue-line: light-dark(#b9cdee, #2f4a78); --a-blue-ink: light-dark(#3b6bc0, #93c5fd);
+  --a-green: #2fa65a;   --a-green-edge: #23824a;   --a-green-wash: light-dark(#e6f6ec, #15291f); --a-green-ink: light-dark(#23824a, #7fd8a3);
+  --a-orange: #f08a24;  --a-orange-edge: #c96d12;  --a-orange-wash: light-dark(#fff1e3, #33230f); --a-orange-line: light-dark(#f6c58f, #6b4415); --a-orange-ink: light-dark(#c96d12, #ffb46b);
+  --a-yellow: #f5c000;  --a-yellow-edge: #c79600;  --a-yellow-ink: light-dark(#8a6400, #ffd84d);
+  --a-pink: #e0559b;    --a-pink-edge: #b53c7a;
+  --a-purple: #7c5cd6;  --a-purple-edge: #5f43b0;
+  --a-teal: #14a3a1;    --a-teal-edge: #0e7f7d;
+  --a-red: #e5484d;     --a-red-edge: #b8343a;
+  --a-grey: light-dark(#f1f3f5, #26292d); --a-grey-edge: light-dark(#dfe2e6, #33373c); --a-grey-ink: light-dark(#9aa0a8, #7b818a);
+  --a-gold: #e8b100;    --a-gold-light: #ffd84d;
+  --a-silver: #9aa4b2;  --a-silver-light: #d5dae1;
+  --a-bronze: #c98a52;  --a-bronze-light: #e8b384;
+}
+
+/* Small capital-letter labels: the menu, links like VIEW BOARD, button words. */
+.a-cap { font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+
+/* Headings and big numbers in the rounded game font. Never heavier than 500. */
+.a-title { font-family: var(--font-game); font-weight: 500; margin: 0; color: var(--a-ink); }
+.a-title-xl { font-size: 30px; line-height: 1.15; }
+.a-title-lg { font-size: 22px; line-height: 1.2; }
+.a-title-md { font-size: 18px; line-height: 1.25; }
+.a-num { font-family: var(--font-game); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Cards: 2px border, 16px corners, no shadow. */
+.a-card { background: var(--a-card); border: 1px solid var(--a-line); border-radius: 16px; }
+.a-card-pad { padding: 18px 20px; }
+.a-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* A coloured block (hero cards, big tiles). Set --a-fill and --a-edge, or use a colour class. */
+.a-block { background: var(--a-fill, var(--a-blue)); box-shadow: 0 4px 0 var(--a-edge, var(--a-blue-edge)); color: #fff; border-radius: 18px; }
+.a-block .a-title { color: #fff; }
+
+/* Pressable buttons. The edge underneath shrinks when pressed. */
+.a-btn {
+  --a-fill: var(--a-blue); --a-edge: var(--a-blue-edge);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 20px; border-radius: 12px; border: 0; cursor: pointer;
+  background: var(--a-fill); color: #fff; box-shadow: 0 4px 0 var(--a-edge);
+  font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+  text-decoration: none; transition: transform .06s, box-shadow .06s;
+}
+.a-btn:hover { filter: brightness(1.05); color: #fff; }
+.a-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--a-edge); }
+.a-btn:disabled, .a-btn[aria-disabled="true"] { --a-fill: var(--a-grey); --a-edge: var(--a-grey-edge); color: var(--a-grey-ink); cursor: default; transform: none; }
+.a-btn-sm { height: 36px; padding: 0 14px; font-size: 12px; border-radius: 10px; }
+.a-btn-lg { height: 50px; padding: 0 26px; font-size: 14px; border-radius: 14px; }
+.a-btn-block { width: 100%; }
+/* The white button: for plain actions, and for sitting on a coloured block. */
+.a-btn-ghost { background: var(--a-card); color: var(--a-blue-ink); box-shadow: 0 4px 0 var(--a-line); border: 1px solid var(--a-line); }
+.a-btn-ghost:hover { color: var(--a-blue-ink); background: var(--a-sunken); filter: none; }
+.a-btn-ghost:active { box-shadow: 0 1px 0 var(--a-line); }
+.a-on-block { background: #fff; color: var(--a-blue); box-shadow: 0 4px 0 rgba(0,0,0,.16); border: 0; }
+.a-on-block:hover { color: var(--a-blue); }
+
+/* Colour classes for blocks, buttons, tiles and marks. */
+.a-c-blue   { --a-fill: var(--a-blue);   --a-edge: var(--a-blue-edge); }
+.a-c-green  { --a-fill: var(--a-green);  --a-edge: var(--a-green-edge); }
+.a-c-orange { --a-fill: var(--a-orange); --a-edge: var(--a-orange-edge); }
+.a-c-yellow { --a-fill: var(--a-yellow); --a-edge: var(--a-yellow-edge); }
+.a-c-pink   { --a-fill: var(--a-pink);   --a-edge: var(--a-pink-edge); }
+.a-c-purple { --a-fill: var(--a-purple); --a-edge: var(--a-purple-edge); }
+.a-c-teal   { --a-fill: var(--a-teal);   --a-edge: var(--a-teal-edge); }
+.a-c-red    { --a-fill: var(--a-red);    --a-edge: var(--a-red-edge); }
+.a-c-grey   { --a-fill: var(--a-grey);   --a-edge: var(--a-grey-edge); }
+
+/* A small square with a colour, holding a short mark or icon. */
+.a-badge { width: 32px; height: 32px; flex: none; border-radius: 10px; display: grid; place-items: center; background: var(--a-fill, var(--a-blue)); color: #fff; font-family: var(--font-game); font-weight: 500; font-size: 15px; }
+.a-badge-lg { width: 44px; height: 44px; border-radius: 14px; font-size: 18px; }
+/* Round initials for a person or a lead. */
+.a-avatar { width: 42px; height: 42px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--a-fill, var(--a-blue)); color: #fff; font-family: var(--font-game); font-weight: 500; font-size: 17px; }
+
+/* Stat tiles: icon + big number + label; an optional pill on the top edge. */
+.a-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.a-tile { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: var(--a-card); border: 1px solid var(--a-line); }
+.a-tile .a-num { font-size: 24px; line-height: 1.1; display: block; color: var(--a-ink); }
+.a-tile-label { font-size: 14px; color: var(--a-ink-3); }
+.a-tile.a-filled { background: var(--a-fill); border-color: var(--a-fill); box-shadow: 0 4px 0 var(--a-edge); }
+.a-tile.a-filled .a-num, .a-tile.a-filled .a-tile-label { color: #fff; }
+.a-pill { position: absolute; top: -10px; right: 12px; padding: 2px 7px; border-radius: 6px; background: var(--a-fill, var(--a-blue)); color: #fff; font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+
+/* Progress bars: a grey track, a coloured fill, optional words centred on top. */
+.a-bar { position: relative; height: 16px; border-radius: 8px; background: var(--a-track); overflow: hidden; }
+.a-bar-sm { height: 12px; border-radius: 6px; }
+.a-bar > .a-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--a-fill, var(--a-yellow)); }
+.a-bar > .a-bar-text { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--a-ink-2); font-variant-numeric: tabular-nums; }
+
+/* Choice chips (tabs, filters). The chosen one is blue. */
+.a-chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--a-line); background: var(--a-card); color: var(--a-ink-2); box-shadow: 0 2px 0 var(--a-line); font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; }
+.a-chip:hover { color: var(--a-ink); background: var(--a-sunken); }
+.a-chip[aria-current], .a-chip[aria-pressed="true"] { border-color: var(--a-blue-line); background: var(--a-blue-wash); color: var(--a-blue-ink); box-shadow: 0 2px 0 var(--a-blue-line); }
+.a-chip .a-chip-n { opacity: .7; font-variant-numeric: tabular-nums; }
+.a-chip-x { border: 0; background: transparent; width: 22px; height: 22px; padding: 0; margin-right: -6px; color: var(--a-ink-3); font-size: 16px; line-height: 1; cursor: pointer; border-radius: 6px; }
+.a-chip-x:hover { color: var(--a-ink); background: var(--a-track); }
+.a-chip-add { border-style: dashed; color: var(--a-blue-ink); }
+
+/* A list inside one card, rows split by a soft 2px line. */
+.a-list { display: flex; flex-direction: column; }
+.a-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+.a-row + .a-row { border-top: 1px solid var(--a-line-soft); }
+.a-row.a-muted { background: var(--a-sunken); }
+.a-row.a-muted .a-avatar { opacity: .45; }
+.a-row.a-me { background: var(--a-blue-wash); border: 2px solid var(--a-blue-line); border-radius: 14px; color: var(--a-blue-ink); }
+.a-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.a-row-title { font-weight: 600; color: var(--a-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-row-sub { font-size: 13px; color: var(--a-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The search box keeps its magnifier. */
+.a-search { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--a-line); background: var(--a-sunken); color: var(--a-ink-3); box-sizing: border-box; }
+.a-search input { border: 0; outline: 0; background: transparent; font: inherit; color: var(--a-ink); flex: 1; min-width: 0; height: 100%; }
+.a-search:focus-within { border-color: var(--a-blue-line); }
+
+/* Page layout: a main column and a right column that drops below on narrow screens. */
+.a-page { display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; align-items: flex-start; }
+.a-col-main { flex: 1 1 520px; max-width: 640px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+.a-col-side { flex: 1 1 300px; max-width: 360px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.a-section { display: flex; flex-direction: column; gap: 14px; }
+.a-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.a-link { color: var(--a-blue-ink); text-decoration: none; }
+.a-link:hover { color: var(--a-blue-ink); text-decoration: underline; text-underline-offset: 3px; }
+.a-muted-text { color: var(--a-ink-3); }
+
+/* Streak days: filled circles for days with a sent email. */
+.a-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.a-day { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--a-grey-ink); }
+.a-day > span { width: 30px; height: 30px; border-radius: 50%; background: var(--a-track); display: grid; place-items: center; }
+.a-day.a-on { color: var(--a-orange-ink); }
+.a-day.a-on > span { background: var(--a-orange); }
+
+@media (max-width: 640px) {
+  .a-page { gap: 24px; }
+  .a-tiles { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .a-btn { transition: none; } }
+
+/* ===== SHELL AND SHARED LOOK (shell builder) =====
+   polish.css and play.css load before this file and still style .btn, so the pressable button's
+   states are restated here to win. The base rules live in globals.css. */
+.btn { border-radius: 12px; }
+.btn-sm { border-radius: 10px; }
+.btn-lg { border-radius: 14px; }
+.btn:active:not(:disabled) { box-shadow: 0 1px 0 var(--a-line); }
+.btn-primary:active:not(:disabled) { box-shadow: 0 1px 0 var(--a-blue-edge); }
+.btn-quiet:active:not(:disabled) { box-shadow: none; }
+.btn:disabled, .btn:disabled:hover { cursor: not-allowed; opacity: 1; background: var(--a-grey); border-color: var(--a-grey-edge); color: var(--a-grey-ink); box-shadow: 0 4px 0 var(--a-grey-edge); transform: none; }
+.btn-quiet:disabled, .btn-quiet:disabled:hover { background: transparent; border-color: transparent; box-shadow: none; }
+.btn[aria-busy="true"], .btn[aria-busy="true"]:hover { cursor: progress; opacity: 1; }
+.btn-primary[aria-busy="true"], .btn-primary[aria-busy="true"]:hover { background: var(--a-blue); border-color: var(--a-blue); color: #fff; box-shadow: 0 4px 0 var(--a-blue-edge); }
+/* A button that asks "are you sure" turns red and pressable. */
+.btn[data-armed], .btn[data-armed]:hover { background: var(--a-red); border-color: var(--a-red); color: #fff; box-shadow: 0 4px 0 var(--a-red-edge); }
+.btn[data-armed]:active { box-shadow: 0 1px 0 var(--a-red-edge); }
+.btn-danger:not([data-armed]) { color: var(--a-red); }
+.btn.done, .btn.done:hover { color: var(--a-green-ink); border-color: var(--a-green); background: var(--a-green-wash); box-shadow: 0 4px 0 var(--a-green); }
+
+/* Tabs on the older pages look like chips. */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; align-self: flex-end; min-width: 0; }
+.tabs a { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--a-line); background: var(--a-card); color: var(--a-ink-2); box-shadow: 0 2px 0 var(--a-line); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.tabs a:hover { color: var(--a-ink); background: var(--a-sunken); border-bottom-color: var(--a-line); }
+.tabs a[aria-current="true"] { border-color: var(--a-blue-line); background: var(--a-blue-wash); color: var(--a-blue-ink); box-shadow: 0 2px 0 var(--a-blue-line); }
+@media (max-width: 960px) { .tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; } .tabs a { flex-shrink: 0; } }
+
+/* Pop-up (FormModal): ghost Cancel, blue main button, soft backdrop. */
+.modal-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--a-green-ink); background: var(--a-green-wash); color: var(--a-green-ink); }
+.modal-lead .a-cap { color: var(--a-green-ink); }
+
+/* Lists built with <ul>/<ol> drop the browser's bullets and indent. */
+ul.a-list, ol.a-list { list-style: none; margin: 0; padding: 0; }
+
+/* ==========================================================================
+   SUBTLE POLISH (asked for on 2026-11-28): a soft page background, white cards
+   with a hairline border and a very soft shadow, a quiet sidebar, and no
+   capital-letter labels anywhere. This block is last so it wins.
+   ========================================================================== */
+:root {
+  --a-page: light-dark(#f6f6f4, #121315);
+  --a-card: light-dark(#ffffff, #1b1c1f);
+  --a-line: light-dark(#e9e9e6, #2a2c30);
+  --a-line-soft: light-dark(#f0f0ee, #222427);
+  --a-sunken: light-dark(#f8f8f7, #17181a);
+  --a-track: light-dark(#ececea, #2a2c30);
+  --a-side: light-dark(#fbfbfa, #161719);
+  --a-shadow: light-dark(0 1px 2px rgba(24, 24, 22, .05), 0 1px 2px rgba(0, 0, 0, .3));
+}
+body { background: var(--a-page); }
+
+/* No capital letters: labels, buttons, pills, table heads, menu items read as normal words. */
+.a-cap, .a-pill, .a-day, .pill, .segmented a, .segmented button, th, .pop-item, .lb-new, .lb-tip-title,
+.a-btn, .btn {
+  text-transform: none; letter-spacing: 0;
+}
+.a-cap { font-size: 13px; font-weight: 500; }
+.a-btn, .btn { font-size: 14px; font-weight: 500; }
+.a-btn-sm, .btn-sm { font-size: 13px; }
+.a-pill { font-size: 11px; font-weight: 500; }
+.a-day { font-size: 12px; font-weight: 500; }
+th { font-size: 13px; font-weight: 500; }
+
+/* Cards: hairline border + a very soft shadow, white on the soft page. */
+.a-card, .card, .a-tile:not(.a-filled) { border-width: 1px; border-color: var(--a-line); box-shadow: var(--a-shadow); }
+.card-head { border-bottom-width: 1px; }
+.a-row + .a-row { border-top-width: 1px; }
+.a-row.a-me { border-width: 1px; }
+.a-chip { border-width: 1px; box-shadow: 0 1px 0 var(--a-line); }
+.a-chip[aria-current], .a-chip[aria-pressed="true"] { box-shadow: 0 1px 0 var(--a-blue-line); }
+.a-search { border-width: 1px; background: var(--a-card); }
+.a-btn-ghost, .btn:not(.btn-primary):not(.btn-quiet) { border-width: 1px; box-shadow: 0 2px 0 var(--a-line); }
+.a-btn-ghost:active, .btn:not(.btn-primary):not(.btn-quiet):active { box-shadow: 0 0 0 var(--a-line); }
+/* The pressable edge stays, a little shallower. */
+.a-btn:not(.a-btn-ghost) { box-shadow: 0 3px 0 var(--a-edge); }
+.a-btn:not(.a-btn-ghost):active { box-shadow: 0 1px 0 var(--a-edge); transform: translateY(2px); }
+.a-block, .a-tile.a-filled { box-shadow: 0 3px 0 var(--a-edge, var(--a-blue-edge)); }
+.input, input.input, select.input, textarea.input { border-width: 1px; }
+
+/* Sidebar: a barely tinted panel with a hairline edge; the current page is a small white card. */
+.side { background: var(--a-side); border-right-width: 1px; border-right-color: var(--a-line); }
+.nav a { height: 42px; gap: 12px; border-width: 1px; font-size: 14px; font-weight: 500; color: var(--a-ink-2); }
+.nav a:hover { background: light-dark(#f1f1ef, #1f2023); }
+.nav a[aria-current="page"] { background: var(--a-card); border-color: var(--a-line); color: var(--a-ink); box-shadow: var(--a-shadow); }
+.nav-ic, .nav-ic svg { width: 22px; height: 22px; }
+.side-foot { border-top-width: 1px; }
+
+/* ==========================================================================
+   APP IN A BOX (2026-11-28, from the "Direction A" artifact): on wide screens the menu
+   sits straight on the soft grey page, and every page lives in one white rounded panel
+   beside it, with a hairline edge and a very soft shadow.
+   ========================================================================== */
+@media (min-width: 961px) {
+  .shell { background: var(--a-page); }
+  .side { background: transparent; border-right: 0; padding: 18px 12px 14px; }
+  .side-foot { border-top: 0; }
+  .nav { gap: 2px; margin-top: 18px; }
+  .nav a { height: 38px; padding: 0 10px; border-radius: 9px; }
+  .nav a:hover { background: light-dark(rgba(24, 24, 22, .045), rgba(255, 255, 255, .05)); }
+  .nav a[aria-current="page"] {
+    background: var(--a-card); border-color: transparent; color: var(--a-ink);
+    box-shadow: 0 0 0 1px var(--a-line), 0 1px 2px light-dark(rgba(24, 24, 22, .06), rgba(0, 0, 0, .35));
+  }
+  .nav-ic, .nav-ic svg { width: 20px; height: 20px; }
+  .side-track { margin-top: 16px; height: 40px; border-radius: 10px; }
+
+  .main {
+    width: auto; max-width: none; margin: 10px 10px 10px 0; box-sizing: border-box;
+    min-height: calc(100vh - 20px);
+    padding: 36px max(36px, calc((100% - 1120px) / 2)) 72px;
+    background: var(--a-card); border-radius: 16px;
+    box-shadow: 0 0 0 1px var(--a-line), 0 1px 3px light-dark(rgba(24, 24, 22, .05), rgba(0, 0, 0, .35));
+  }
+  /* Inside the white panel, cards keep their hairline but drop the shadow so nothing looks stacked. */
+  .main .a-card, .main .card, .main .a-tile:not(.a-filled) { box-shadow: none; }
+}
+
+/* ==========================================================================
+   MOBILE MENU (960px and below): a slim top bar, and the left panel becomes a drawer that
+   slides in from the left over a dimmed page. Desktop is untouched.
+   ========================================================================== */
+.mbar, .mbar-backdrop, .side-close { display: none; }
+
+@media (max-width: 960px) {
+  .shell, .shell[data-side="closed"] { display: block; background: var(--a-page); }
+  .main { overflow-x: clip; }
+
+  /* ----- Top bar ----- */
+  .mbar {
+    position: sticky; top: 0; z-index: 50; height: 56px; box-sizing: border-box;
+    display: flex; align-items: center; gap: 10px; padding: 0 12px;
+    background: var(--a-page); border-bottom: 1px solid transparent; transition: border-color 0.2s;
+  }
+  .mbar[data-scrolled="true"] { border-bottom-color: var(--a-line); }
+  .mbar-burger {
+    position: relative; flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; cursor: pointer;
+    background: var(--a-card); border: 1px solid var(--a-line); box-shadow: var(--a-shadow); color: var(--a-ink);
+    transition: background-color 0.12s;
+  }
+  .mbar-burger:active { background: var(--a-sunken); }
+  .mbar-burger span {
+    position: absolute; left: 12px; top: 19px; width: 14px; height: 1.5px; border-radius: 1px; background: currentColor;
+    transition: transform 220ms cubic-bezier(.32,.72,0,1), opacity 160ms;
+  }
+  .mbar-burger span:nth-child(1) { transform: translateY(-5px); }
+  .mbar-burger span:nth-child(3) { transform: translateY(5px); }
+  .mbar-burger[data-open] span:nth-child(1) { transform: rotate(45deg); }
+  .mbar-burger[data-open] span:nth-child(2) { opacity: 0; transform: scaleX(.2); }
+  .mbar-burger[data-open] span:nth-child(3) { transform: rotate(-45deg); }
+  .mbar-brand { flex: 1; min-width: 0; font-size: 21px; gap: 8px; }
+  .mbar-brand .brand-mark { width: 28px; height: 28px; }
+  .mbar-right { flex: none; display: flex; align-items: center; gap: 8px; }
+  .mbar-track { height: 36px; padding: 0 12px; gap: 6px; font-size: 13px; border-radius: 10px; margin: 0; }
+  .mbar-track svg { width: 16px; height: 16px; flex: none; }
+  .mbar .user-menu summary { padding: 0; gap: 0; width: 36px; height: 36px; border-radius: 50%; }
+  .mbar .user-menu summary:hover, .mbar .user-menu[open] summary { background: transparent; }
+  .mbar .user-menu .avatar { width: 36px; height: 36px; }
+  .mbar .user-menu .who-me, .mbar .user-menu .chev, .mbar .user-menu .me-prize { display: none; }
+  .mbar .user-pop { bottom: auto; top: calc(100% + 8px); left: auto; right: 0; width: min(288px, calc(100vw - 24px)); box-shadow: 0 8px 28px rgba(0, 0, 0, .12); }
+  @media (max-width: 360px) {
+    .mbar { gap: 8px; padding: 0 10px; }
+    .mbar-brand .brand-name { display: none; }
+    .mbar-track { padding: 0 10px; }
+    .mbar-track svg { display: none; }
+  }
+
+  /* ----- Dimmed page ----- */
+  .mbar-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .28);
+    opacity: 0; pointer-events: none; transition: opacity 200ms ease;
+  }
+  .mbar-backdrop[data-open] { opacity: 1; pointer-events: auto; }
+
+  /* ----- The drawer: the same left panel, moved off to the side until asked for ----- */
+  .shell .side, .shell[data-side="closed"] .side {
+    position: fixed; z-index: 60; top: 0; left: 0; bottom: 0; height: 100dvh; width: min(84vw, 320px); box-sizing: border-box;
+    display: flex; flex-direction: column; align-items: stretch; gap: 0; min-width: 0;
+    padding: 16px 12px calc(14px + env(safe-area-inset-bottom)); background: var(--a-side);
+    border: 0; border-radius: 0 16px 16px 0; box-shadow: none; touch-action: pan-y; overscroll-behavior: contain;
+    transform: translateX(-100%); visibility: hidden;
+    transition: transform 220ms ease-in, box-shadow 220ms, visibility 0s linear 220ms;
+  }
+  .shell[data-drawer="open"] .side {
+    transform: none; visibility: visible; box-shadow: 0 0 0 1px var(--a-line), 8px 0 40px rgba(0, 0, 0, .14);
+    transition: transform 320ms cubic-bezier(.32,.72,0,1), box-shadow 320ms, visibility 0s;
+  }
+  .shell .side-top, .shell[data-side="closed"] .side-top { flex-direction: row; justify-content: space-between; padding: 0 4px 0 10px; min-height: 40px; }
+  .side .brand { font-size: 22px; }
+  .side .brand-mark, .shell[data-side="closed"] .side .brand-mark { display: block; width: 28px; height: 28px; }
+  .shell[data-side="closed"] .brand-name { display: inline; }
+  .side-toggle.btn { display: none; }
+  .side-close {
+    display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; cursor: pointer;
+    background: transparent; border: 1px solid var(--a-line); color: var(--a-ink-2);
+  }
+  .side-close:hover { background: var(--a-sunken); color: var(--a-ink); }
+
+  .shell .nav, .shell[data-side="closed"] .nav {
+    flex-direction: column; align-items: stretch; gap: 2px; margin: 18px 0 0; overflow-y: auto; overflow-x: hidden; flex: 0 1 auto; min-height: 0;
+  }
+  .shell .nav a, .shell[data-side="closed"] .nav a, .nav a:not([aria-current="page"]) {
+    height: 46px; padding: 0 12px; gap: 14px; width: auto; justify-content: flex-start; font-size: 15px; border-radius: 10px;
+  }
+  .nav a:not([aria-current="page"]) .nav-label { position: static; width: auto; height: auto; margin: 0; clip-path: none; }
+  .nav-label { font-size: 15px; }
+  .shell .nav a[aria-current="page"] { background: var(--a-card); border-color: var(--a-line); }
+  .nav-ic, .nav-ic svg { width: 22px; height: 22px; }
+  .shell .side-track, .shell[data-side="closed"] .side-track { display: inline-flex; width: 100%; height: 46px; margin: 16px 0 0; padding: 0 14px; font-size: 15px; border-radius: 12px; flex: none; }
+  .side-track svg { display: block; width: 18px; height: 18px; }
+  .shell[data-side="closed"] .side-track-label { position: static; width: auto; height: auto; margin: 0; clip-path: none; }
+  .shell .side-foot, .shell[data-side="closed"] .side-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--a-line); width: auto; display: block; }
+  .side .user-menu summary { padding: 8px; gap: 10px; }
+  .side .user-menu .who-me, .shell[data-side="closed"] .side .who-me { display: flex; }
+  .side .user-menu .chev { display: block; }
+  .side .user-menu .me-prize { display: none; }
+  .side .user-pop { left: 0; right: 0; width: auto; bottom: calc(100% + 8px); top: auto; box-shadow: 0 8px 28px rgba(0, 0, 0, .12); }
+  .shell[data-side="closed"] .side .user-pop { left: 0; width: auto; }
+
+  /* Items arrive one after another: a short fade and a 6px rise, 30ms apart. */
+  @keyframes mnav-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .shell[data-drawer="open"] .side .nav a, .shell[data-drawer="open"] .side .side-track, .shell[data-drawer="open"] .side .side-foot {
+    animation: mnav-in 260ms cubic-bezier(.32,.72,0,1) both; animation-delay: calc(90ms + var(--n, 0) * 30ms);
+  }
+  .nav a:nth-child(1) { --n: 0; } .nav a:nth-child(2) { --n: 1; } .nav a:nth-child(3) { --n: 2; } .nav a:nth-child(4) { --n: 3; }
+  .nav a:nth-child(5) { --n: 4; } .nav a:nth-child(6) { --n: 5; } .nav a:nth-child(7) { --n: 6; }
+  .side .side-track { --n: 7; } .side .side-foot { --n: 8; }
+
+  /* Calm mode: everything fades, nothing slides. */
+  @media (prefers-reduced-motion: reduce) {
+    .shell .side, .shell[data-side="closed"] .side { transform: none; opacity: 0; transition: opacity 160ms ease, visibility 0s linear 160ms; }
+    .shell[data-drawer="open"] .side { opacity: 1; transition: opacity 200ms ease, visibility 0s; }
+    .shell[data-drawer="open"] .side .nav a, .shell[data-drawer="open"] .side .side-track, .shell[data-drawer="open"] .side .side-foot { animation: none; }
+    .mbar-burger span { transition: opacity 120ms; }
+  }
+}
+
+/* Team page: Slack reminders card. */
+.slack-card { padding-bottom: 16px; margin-bottom: 16px; }
+.slack-card > p, .slack-card > .notice, .slack-card > .slack-actions, .slack-card > .slack-how { margin-left: 16px; margin-right: 16px; }
+.slack-status { font-size: 13px; color: var(--a-ink-2); }
+.slack-status.is-on { color: var(--a-blue-ink); }
+.slack-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.slack-how { margin-top: 10px; font-size: 14px; color: var(--a-ink-2); }
+.slack-how summary { cursor: pointer; color: var(--a-blue-ink); }
+.slack-how ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }

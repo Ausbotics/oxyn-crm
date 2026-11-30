@@ -1,0 +1,64 @@
+import Link from "next/link";
+import { cookies } from "next/headers";
+import { SettingsForm } from "@/components/onboarding/SettingsForm";
+import { AppearanceSection } from "@/components/settings/AppearanceSection";
+import { GuidesSection, LeaveOrg } from "@/components/settings/GuidesAndDanger";
+import { NotifyPrefsForm } from "@/components/settings/NotifyPrefsForm";
+import { ProfileSection } from "@/components/settings/ProfileSection";
+import { SettingsTabs } from "@/components/settings/SettingsTabs";
+import { PageHead } from "@/components/ui";
+import { SettingsGuide } from "@/components/tour/PageGuides";
+import { requireUser } from "@/lib/auth";
+import { THEME_COOKIE, themeFrom } from "@/lib/theme";
+import { getSettings } from "@/lib/user-settings";
+import { getRepositories } from "@/server/repositories";
+
+export default async function SettingsPage() {
+  const me = await requireUser();
+  const repos = await getRepositories();
+  const [settings, user, jar, owners] = await Promise.all([getSettings(me.id), repos.users.findById(me.id), cookies(), repos.members.countOwners(me.orgId)]);
+  const p = user?.notifyPrefs ?? {};
+  const guideSeen = Boolean(user?.seenGuides?.includes("settings"));
+  // Everything is on unless the person turned it off. Sounds start off.
+  const prefs = { followUps: p.followUps !== false, leads: p.leads !== false, team: p.team !== false, shares: p.shares !== false, sounds: p.sounds === true };
+
+  return (
+    <>
+      <PageHead title="Settings" sub="Your details, what we tell you about, and how the app looks.">
+        <SettingsGuide seen={guideSeen} owner={me.orgRole === "owner"} onlyOwner={me.orgRole === "owner" && owners <= 1} />
+      </PageHead>
+      <SettingsTabs
+        tabs={[
+          { id: "profile", label: "Profile", node: <ProfileSection name={me.name} email={me.email} /> },
+          { id: "notifications", label: "Notifications", node: <NotifyPrefsForm initial={prefs} /> },
+          {
+            id: "follow-ups",
+            label: "Follow-ups & goals",
+            node: (
+              <section className="card">
+                <div className="card-head"><h2>Follow-ups and daily goal</h2></div>
+                <SettingsForm showName={false} initial={{ name: settings.name, followUpAuto: settings.followUpAuto, followUpDays: settings.followUpDays, dailyGoal: settings.dailyGoal }} />
+              </section>
+            ),
+          },
+          { id: "appearance", label: "Appearance", node: <AppearanceSection theme={themeFrom(jar.get(THEME_COOKIE)?.value)} /> },
+          { id: "help", label: "Help & guides", node: <GuidesSection /> },
+          {
+            id: "cookies",
+            label: "Cookies",
+            node: (
+              <section className="card">
+                <div className="card-head"><h2>Cookies</h2></div>
+                <div className="quiet-note">
+                  We store one cookie to keep you signed in, plus small remembered settings if you allow them.{" "}
+                  <Link href="/cookies">See what is stored and change your choice</Link>
+                </div>
+              </section>
+            ),
+          },
+          { id: "danger", label: "Danger zone", node: <LeaveOrg orgId={me.orgId} orgName={me.orgName} onlyOwner={me.orgRole === "owner" && owners <= 1} /> },
+        ]}
+      />
+    </>
+  );
+}

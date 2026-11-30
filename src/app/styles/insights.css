@@ -1,0 +1,42 @@
+/* The Insights page. Time-based charts run full width; the rest sit two to a row with equal heights. */
+.ins-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
+.ins-grid > .chart { min-width: 0; }
+
+/* The whole team (admins only): a plain section heading, then its cards. */
+.ins-team { display: flex; flex-direction: column; gap: var(--gap); }
+.ins-section-head { margin-top: 8px; }
+.ins-section-title { font-family: var(--font-game); font-size: 22px; font-weight: 500; letter-spacing: 0; }
+
+/* How each person is doing: name, a bar as long as their emails sent (to leads darker), then sent, to leads, follow-ups. */
+.who-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.who-row { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr) 64px 80px 96px; gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--a-line-soft); font-size: var(--fs-ui); }
+.who-row:first-child { border-top: 0; padding-top: 0; }
+.who-name { display: inline-flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; color: var(--ink); border-radius: var(--radius-sm); }
+.who-name > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-name .avatar { width: 30px; height: 30px; font-size: 12px; flex-shrink: 0; }
+.who-name:hover > span:last-child { text-decoration: underline; text-decoration-color: var(--rule-hover); }
+.who-name:focus-visible { outline-offset: 3px; }
+.who-bar { position: relative; height: 12px; border-radius: 6px; background: var(--grey-wash); }
+.who-bar-fill { display: flex; gap: 2px; width: var(--w); height: 100%; border-radius: 6px; overflow: hidden; }
+.who-bar-fill > i { flex-basis: 0; min-width: 3px; background: var(--g-blue); }
+.who-bar-fill > i.rest { background: color-mix(in oklab, var(--g-blue) 32%, var(--g-blue-wash)); }
+.who-bar::after { left: 0; transform: none; transition: none; }
+.who-n { text-align: right; color: var(--ink-2); font-size: var(--fs-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.who-n b { color: var(--ink); font-family: var(--font-game); font-weight: 500; font-size: var(--fs-body); }
+
+@media (max-width: 960px) {
+  .ins-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  /* Name on its own line, the bar under it, then the three counts side by side. */
+  .who-row { grid-template-columns: repeat(3, auto) minmax(0, 1fr); gap: 8px 14px; }
+  .who-row .who-name { grid-column: 1 / -1; }
+  .who-row .who-bar { grid-column: 1 / -1; grid-row: 2; }
+  .who-row .who-n { text-align: left; }
+}
+
+/* Nothing sent in the last 30 days: one friendly card instead of a page of empty charts. */
+.ins-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 48px var(--pad); }
+.ins-empty-art { display: grid; place-items: center; width: 80px; height: 80px; border-radius: 24px; background: var(--paper-2); }
+.ins-empty h2 { margin: 0; font-family: var(--font-game); font-size: 20px; }
+.ins-empty p { margin: 0; max-width: 46ch; color: var(--ink-2); font-size: var(--fs-ui); }

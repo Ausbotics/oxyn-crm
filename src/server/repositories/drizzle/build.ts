@@ -1,0 +1,28 @@
+import "server-only";
+import { getDb } from "@/db";
+import type { Repositories } from "../types";
+import { DrizzleAuditRepository, DrizzleInvitationRepository, DrizzleMemberRepository, DrizzleOrganizationRepository, DrizzleUserRepository } from "./core";
+import { DrizzlePlatformUserRepository } from "./platform-users";
+import { DrizzleEmailRepository } from "./email";
+import { DrizzleLeadRepository } from "./lead";
+import { DrizzleNotificationRepository } from "./notification";
+import { DrizzleShareRepository } from "./share";
+import { DrizzleStatsRepository } from "./stats";
+
+/** Every repository, implemented on Postgres through Drizzle, sharing one database connection. */
+export async function buildDrizzleRepositories(): Promise<Repositories> {
+  const db = await getDb();
+  return {
+    users: new DrizzleUserRepository(db),
+    platformUsers: new DrizzlePlatformUserRepository(db),
+    organizations: new DrizzleOrganizationRepository(db),
+    members: new DrizzleMemberRepository(db),
+    audit: new DrizzleAuditRepository(db),
+    invitations: new DrizzleInvitationRepository(db),
+    emails: new DrizzleEmailRepository(db),
+    leads: new DrizzleLeadRepository(db),
+    stats: new DrizzleStatsRepository(db),
+    notifications: new DrizzleNotificationRepository(db),
+    shares: new DrizzleShareRepository(db),
+  };
+}

@@ -1,0 +1,116 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { isEmail } from "@/lib/format";
+import { LEAD_FIELDS, readLeadFilters, type LeadField, type LeadFormState, type LeadInput } from "@/lib/leads";
+import { ctxOf, service } from "@/server/services/base";
+import { LeadDenied, LeadService } from "@/server/services/lead.service";
+
+const TAKEN = "That email is already in your organization's lead list.";
+const BAD_EMAIL = "That email address doesn't look right. It should look like priya@acme.com.";
+const LOCKED = "The email can only change while the lead is open. The other details can still be edited.";
+const TRY_AGAIN = "Couldn't save just now. Please try again.";
+
+/** What was typed, trimmed and cut to length. Empty details become null. */
+function read(form: FormData): { values: Partial<Record<LeadField, string>>; input: LeadInput } {
+  const values: Partial<Record<LeadField, string>> = {};
+  const clean: Record<string, string | null> = {};
+  for (const { key } of LEAD_FIELDS) {
+    const raw = form.get(key);
+    const v = typeof raw === "string" ? raw.replace(/\0/g, "").trim().slice(0, key === "notes" ? 2000 : 200) : "";
+    values[key] = v;
+    clean[key] = v || null;
+  }
+  const email = (values.email ?? "").toLowerCase();
+  values.email = email;
+  return { values, input: { ...(clean as Omit<LeadInput, "email">), email } };
+}
+
+function check(email: string, values: Partial<Record<LeadField, string>>): LeadFormState | null {
+  if (!email) return { error: "Add an email address.", field: "email", values };
+  if (!isEmail(email) || email.length > 254) return { error: BAD_EMAIL, field: "email", values };
+  return null;
+}
+
+async function leadsFor() {
+  const user = await requireUser();
+  return { ctx: ctxOf(user), leads: await service(LeadService) };
+}
+
+/** Back to the list with a plain-words message when the person isn't allowed (an admin action by a member). */
+async function guarded(run: () => Promise<unknown>): Promise<void> {
+  let denied: string | null = null;
+  try {
+    await run();
+  } catch (err) {
+    if (!(err instanceof LeadDenied)) throw err;
+    denied = err.message;
+  }
+  revalidatePath("/leads");
+  if (denied) redirect(`/leads?error=${encodeURIComponent(denied)}`);
+}
+
+/** Anyone in the organization can add a lead. The same address can't be in the organization's list twice. */
+export async function addLead(_prev: LeadFormState, form: FormData): Promise<LeadFormState> {
+  const { ctx, leads } = await leadsFor();
+  const { values, input } = read(form);
+  const bad = check(input.email, values);
+  if (bad) return bad;
+  try {
+    if ((await leads.add(ctx, input)) === "taken") return { error: TAKEN, field: "email", values };
+  } catch (err) {
+    console.error("[openrate] could not add lead", err);
+    return { error: TRY_AGAIN, values };
+  }
+  revalidatePath("/leads");
+  return { saved: Date.now() };
+}
+
+/** Anyone can edit the details. The email itself only changes while the lead is open. */
+export async function updateLead(leadId: string, _prev: LeadFormState, form: FormData): Promise<LeadFormState> {
+  const { ctx, leads } = await leadsFor();
+  const { values, input } = read(form);
+  const bad = check(input.email, values);
+  if (bad) return bad;
+  try {
+    const res = await leads.update(ctx, leadId, input);
+    if (res === "taken") return { error: TAKEN, field: "email", values };
+    if (res === "locked") return { error: LOCKED, field: "email", values };
+    if (res === "missing") return { error: "That lead is no longer in the list.", values };
+  } catch (err) {
+    console.error("[openrate] could not update lead", err);
+    return { error: TRY_AGAIN, values };
+  }
+  revalidatePath("/leads");
+  return { saved: Date.now() };
+}
+
+/** Owner or admin only, and only while the lead is open. */
+export async function deleteLead(leadId: string): Promise<void> {
+  const { ctx, leads } = await leadsFor();
+  await guarded(() => leads.remove(ctx, leadId));
+}
+
+/** Owner or admin only: makes a held or contacted lead open again and tells the person who had it. */
+export async function unlockLead(leadId: string): Promise<void> {
+  const { ctx, leads } = await leadsFor();
+  await guarded(() => leads.unlock(ctx, leadId));
+}
+
+/**
+ * Owner or admin only: deletes every lead that matches the filters in `query` (the page's address bar),
+ * or the whole list when there are none. Held and contacted leads go too; logged emails are not touched.
+ */
+export async function deleteMatchingLeads(query: string): Promise<void> {
+  const { ctx, leads } = await leadsFor();
+  const filters = readLeadFilters(new URLSearchParams(query));
+  await guarded(() => leads.removeMatching(ctx, { ...filters, page: 1 }));
+  redirect("/leads");
+}
+
+/** Owner or admin only: empties the organization's whole lead list. */
+export async function deleteAllLeads(): Promise<void> {
+  await deleteMatchingLeads("");
+}

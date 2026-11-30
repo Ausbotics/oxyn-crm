@@ -1,0 +1,151 @@
+/* Bigger celebration moments. Base styles show the finished picture; keyframes start from the "before" look.
+   Easing curves come from the --cel-* tokens at the top of celebrate.css.
+   Calm mode (.mo-calm, or the device's reduce-motion setting) swaps every motion for a 350ms fade
+   and hides sparkles, shadows and the light sweep. */
+
+.mo-wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; max-width: 300px; min-width: 0; text-align: center; }
+.mo-line { margin: 0; animation: mo-rise 360ms var(--cel-out) var(--d, 0ms) both; }
+@keyframes mo-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
+.mo-av-lg { width: 34px; height: 34px; font-size: 14px; }
+
+/* 1. Moved up */
+.mo-rank { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.mo-rank-item { position: relative; display: block; }
+.mo-rank-me { z-index: 2; }
+.mo-rank-row { position: relative; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--a-line); background: var(--a-card); box-sizing: border-box; text-align: left; font-size: 14px; color: var(--a-ink-2); }
+.mo-rank-row .cel-av { width: 26px; height: 26px; font-size: 12px; }
+.mo-rank-row.mo-me { background: var(--a-blue-wash); border: 2px solid var(--a-blue-line); color: var(--a-blue-ink); }
+.mo-place { width: 18px; text-align: center; font-family: var(--font-game); font-weight: 500; color: var(--a-ink-3); flex-shrink: 0; }
+.mo-me .mo-place { color: var(--a-blue-ink); }
+.mo-rank-name { flex: 1; min-width: 0; font-weight: 600; color: var(--a-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mo-me .mo-rank-name { color: var(--a-blue-ink); }
+.mo-rank-pts { font-variant-numeric: tabular-nums; color: var(--a-ink-3); min-width: 28px; text-align: right; }
+.mo-up { animation: mo-up 680ms var(--cel-out) 300ms both; }
+.mo-down { animation: mo-down 680ms var(--cel-out) 300ms both; }
+@keyframes mo-up { from { transform: translateY(52px); } 68% { transform: translateY(-3px); } 84% { transform: translateY(1px); } to { transform: none; } }
+@keyframes mo-down { from { transform: translateY(-52px); } 68% { transform: translateY(3px); } 84% { transform: translateY(-1px); } to { transform: none; } }
+/* The odometer: the digits that are in between (leaving and arriving) are a little faded, as if blurred by speed. */
+.mo-odo { display: block; height: 22px; line-height: 22px; overflow: hidden; }
+.mo-odo-col { display: flex; flex-direction: column; transform: translateY(-22px); animation: mo-odo 520ms var(--cel-out) 380ms both; }
+.mo-odo-col > span { display: block; height: 22px; }
+.mo-odo-col > span:first-child { animation: mo-odo-out 520ms var(--cel-out) 380ms both; }
+.mo-odo-col > span:last-child { animation: mo-odo-in 520ms var(--cel-out) 380ms both; }
+@keyframes mo-odo { from { transform: translateY(0); } to { transform: translateY(-22px); } }
+@keyframes mo-odo-out { from { opacity: 1; } 50% { opacity: .35; } to { opacity: .35; } }
+@keyframes mo-odo-in { from { opacity: .35; } 50% { opacity: .35; } to { opacity: 1; } }
+.mo-chip { padding: 3px 9px; border-radius: 999px; background: var(--a-green); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; animation: mo-chip 420ms var(--cel-spring) 900ms both; }
+@keyframes mo-chip { from { opacity: 0; transform: scale(.4) translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* 2. Medal: the disc swings first, the ribbon follows a beat behind it (it is tucked under the disc). */
+.mo-medal-wrap { gap: 10px; }
+.mo-medal-svg { overflow: visible; display: block; }
+.mo-swing { transform-origin: 60px 0; animation: mo-swing 1000ms var(--cel-sway) both; }
+.mo-ribbon { animation-delay: 50ms; }
+@keyframes mo-swing {
+  0% { opacity: 0; transform: translateY(-90px) rotate(-30deg); }
+  20% { opacity: 1; transform: translateY(0) rotate(22deg); }
+  40% { transform: rotate(-14deg); }
+  58% { transform: rotate(8deg); }
+  76% { transform: rotate(-3deg); }
+  100% { opacity: 1; transform: none; }
+}
+.mo-medal-shadow { bottom: 6px; width: 60px; margin-left: -30px; height: 8px; animation: mo-medal-shadow 1000ms var(--cel-sway) both; }
+@keyframes mo-medal-shadow {
+  0% { opacity: 0; transform: translateX(-16px) scale(.4); }
+  20% { opacity: 1; transform: translateX(14px) scale(.9); }
+  40% { transform: translateX(-9px) scale(.95); }
+  58% { transform: translateX(5px) scale(1); }
+  76% { transform: translateX(-2px); }
+  100% { opacity: 1; transform: none; }
+}
+.mo-sweep { transform: translateX(-30px) skewX(-18deg); animation: mo-sweep 400ms var(--cel-out) 1000ms both; }
+@keyframes mo-sweep { from { transform: translateX(-30px) skewX(-18deg); opacity: 0; } 15% { opacity: .55; } to { transform: translateX(140px) skewX(-18deg); opacity: 0; } }
+
+/* 3. Daily goals */
+.mo-goals { display: flex; flex-direction: column; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.mo-goal { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--a-ink-2); }
+.mo-goal-name { width: 96px; flex-shrink: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mo-track { flex: 1; min-width: 0; height: 10px; border-radius: 5px; background: var(--a-track); overflow: hidden; }
+.mo-fill { position: relative; display: block; height: 100%; border-radius: 5px; overflow: hidden; background: var(--a-green); animation: mo-fill 340ms var(--cel-out) calc(var(--i) * 220ms) both; }
+.mo-fill::after { left: 3px; right: 3px; top: 1px; height: 30%; background: rgba(255, 255, 255, .32); }
+@keyframes mo-fill { from { width: 0; } to { width: 100%; } }
+.mo-tick { width: 20px; height: 20px; border-radius: 50%; background: var(--a-green); display: grid; place-items: center; flex-shrink: 0; animation: mo-tickpop 300ms var(--cel-spring) calc(var(--i) * 220ms + 280ms) both; }
+@keyframes mo-tickpop { from { transform: scale(0); } to { transform: none; } }
+.mo-chest-zone { position: relative; width: 160px; height: 100px; display: flex; justify-content: center; align-items: flex-start; }
+.mo-chest-obj { margin-top: 4px; position: relative; z-index: 1; }
+.mo-chest { overflow: visible; display: block; transform-origin: 50% 100%; animation: mo-bounce 480ms var(--cel-out) 900ms both; }
+@keyframes mo-bounce {
+  0% { transform: none; }
+  20% { transform: scale(1.07, .93); }
+  54% { transform: translateY(-10px) scale(.97, 1.04); }
+  80% { transform: scale(1.04, .96); }
+  100% { transform: none; }
+}
+.mo-chest-shadow { top: 62px; bottom: auto; width: 76px; margin-left: -38px; animation: mo-chest-shadow 480ms var(--cel-out) 900ms both; }
+@keyframes mo-chest-shadow {
+  0% { transform: none; opacity: 1; }
+  20% { transform: scale(1.1, 1); }
+  54% { transform: scale(.7); opacity: .5; }
+  80% { transform: scale(1.08, 1); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+/* The lid hops open, overshoots, and wobbles once before it rests. */
+.mo-lid { transform-origin: 8px 30px; transform: rotate(-36deg); animation: mo-lid 560ms var(--cel-out) 1000ms both; }
+@keyframes mo-lid { from { transform: rotate(0); } 42% { transform: rotate(-50deg); } 62% { transform: rotate(-32deg); } 80% { transform: rotate(-38deg); } to { transform: rotate(-36deg); } }
+.mo-coin { position: absolute; left: calc(50% - 7px); top: 20px; width: 14px; height: 14px; z-index: 2; transform: translate(var(--dx), var(--dy)); transform-origin: 50% 100%; animation: mo-hop 560ms var(--cel-out) calc(1080ms + var(--k) * 50ms) both; }
+.mo-coin-coin { border-radius: 50%; background: var(--a-yellow); border: 2px solid var(--a-yellow-edge); box-sizing: border-box; }
+.mo-coin-star { background: var(--a-yellow); clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); }
+@keyframes mo-hop {
+  0% { opacity: 0; transform: translate(0, 12px) scale(.3); }
+  15% { opacity: 1; }
+  48% { opacity: 1; transform: translate(calc(var(--dx) * .5), -34px) scale(1); }
+  84% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1); }
+  92% { transform: translate(var(--dx), var(--dy)) scale(1.07, .93); }
+  100% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1); }
+}
+/* A tiny shadow under each coin: small and faint while it is up, full size when it lands. */
+.mo-coin-sh { position: absolute; left: calc(50% - 8px); top: 32px; width: 16px; height: 5px; border-radius: 50%; background: var(--cel-shadow); pointer-events: none; transform: translate(var(--dx), var(--dy)); animation: mo-coin-sh 560ms var(--cel-out) calc(1080ms + var(--k) * 50ms) both; }
+@keyframes mo-coin-sh {
+  0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0); }
+  48% { opacity: .5; transform: translate(var(--dx), var(--dy)) scale(.45); }
+  84% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1); }
+  92% { transform: translate(var(--dx), var(--dy)) scale(1.15, 1); }
+  100% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1); }
+}
+
+/* 4. Lead claimed */
+.mo-lead { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--a-line); background: var(--a-card); box-sizing: border-box; text-align: left; }
+.mo-lead-obj { margin-top: 14px; }
+.mo-lead-text { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: 13px; color: var(--a-ink-3); }
+.mo-lead-text b { color: var(--a-ink); font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mo-lock { flex-shrink: 0; }
+/* The shackle drops, dips a hair past shut, and comes back. */
+.mo-shackle { animation: mo-shackle 380ms var(--cel-out) 480ms both; }
+@keyframes mo-shackle { from { transform: translateY(-6px); } 55% { transform: translateY(1.5px); } 78% { transform: translateY(-.4px); } to { transform: none; } }
+.mo-stamp { position: absolute; right: 44px; top: -14px; padding: 3px 10px; border-radius: 8px; border: 2px solid var(--a-orange); background: var(--a-orange-wash); color: var(--a-orange-ink); font-family: var(--font-game); font-weight: 500; font-size: 13px; white-space: nowrap; transform: rotate(-4deg); animation: mo-stamp 440ms var(--cel-out) 150ms both; }
+@keyframes mo-stamp {
+  0% { opacity: 0; transform: rotate(-4deg) scale(1.4); }
+  48% { opacity: 1; transform: rotate(-4deg) scale(1.05, .94); }
+  72% { transform: rotate(-4deg) scale(.99, 1.02); }
+  100% { opacity: 1; transform: rotate(-4deg) scale(1); }
+}
+.mo-stamp-shadow { left: auto; right: 48px; bottom: auto; top: 12px; width: 76px; margin-left: 0; height: 7px; animation: mo-stamp-shadow 440ms var(--cel-out) 150ms both; }
+@keyframes mo-stamp-shadow { 0% { opacity: 0; transform: scale(.4); } 48% { opacity: 1; transform: scale(1.1, 1); } 72% { transform: scale(1.04, 1); } 100% { opacity: 1; transform: none; } }
+
+/* Calm: every motion becomes a plain 350ms fade */
+.mo-calm .mo-a { animation: mo-fade 350ms var(--cel-out) both !important; }
+.mo-calm .mo-line { animation-delay: 150ms !important; }
+.mo-calm .mo-stamp { animation-name: mo-fade-stamp !important; }
+.mo-calm .mo-sweep, .mo-calm .mo-coin-sh { display: none; }
+.mo-calm .mo-odo-col > span { animation: none; opacity: 1; }
+.mo-calm .mo-coin { transform: translate(var(--dx), var(--dy)); }
+@keyframes mo-fade-stamp { from { opacity: 0; transform: rotate(-4deg); } to { opacity: 1; transform: rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .mo-a { animation: mo-fade 350ms var(--cel-out) both !important; }
+  .mo-line { animation-delay: 150ms !important; }
+  .mo-stamp { animation-name: mo-fade-stamp !important; }
+  .mo-sweep, .mo-coin-sh { display: none; }
+  .mo-odo-col > span { animation: none; opacity: 1; }
+  .mo-coin { transform: translate(var(--dx), var(--dy)); }
+}

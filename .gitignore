@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+
+# build output
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# local tooling output
+agent-logs/
+undefined/
+test-results/
+playwright-report/
+.vercel/
+
+# OS / editor
+.DS_Store
+*.log
+*.pid

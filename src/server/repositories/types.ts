@@ -1,0 +1,21 @@
+import type { AuditRepository, InvitationRepository, MemberRepository, OrganizationRepository, PlatformUserRepository, UserRepository } from "./contracts/core";
+import type { EmailRepository } from "./contracts/email";
+import type { LeadRepository } from "./contracts/lead";
+import type { NotificationRepository } from "./contracts/notification";
+import type { ShareRepository } from "./contracts/share";
+import type { StatsRepository } from "./contracts/stats";
+
+/** Everything the app can read or write, as interfaces. Services receive this, never a database. */
+export interface Repositories {
+  users: UserRepository;
+  platformUsers: PlatformUserRepository;
+  organizations: OrganizationRepository;
+  members: MemberRepository;
+  audit: AuditRepository;
+  invitations: InvitationRepository;
+  emails: EmailRepository;
+  leads: LeadRepository;
+  stats: StatsRepository;
+  notifications: NotificationRepository;
+  shares: ShareRepository;
+}

@@ -1,0 +1,63 @@
+import Link from "next/link";
+import { ConsentControls } from "@/components/consent/ConsentControls";
+import { getConsent } from "@/lib/consent-server";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Cookies · OxynCRM" };
+
+const ROWS = [
+  { name: "openrate.session_token", kind: "Needed", why: "Keeps you signed in.", howLong: "30 days, or until you sign out" },
+  { name: "oxyn_consent", kind: "Needed", why: "Remembers the choice you make on this page.", howLong: "12 months" },
+  { name: "ot_theme", kind: "Remembered settings", why: "Light or dark, if you picked one.", howLong: "12 months" },
+  { name: "ot_side", kind: "Remembered settings", why: "Whether the left menu is folded.", howLong: "12 months" },
+  { name: "ot_game_seen:… (in this browser's storage)", kind: "Remembered settings", why: "Which level-ups and stamps you have already seen, so they celebrate once.", howLong: "Until you clear your browser data" },
+  { name: "ot_live_seen:… (in this browser's storage)", kind: "Remembered settings", why: "Which race places, medals and daily goals you have already seen.", howLong: "Until you clear your browser data" },
+];
+
+export default async function CookiesPage() {
+  const consent = await getConsent();
+  return (
+    <main className="legal" id="main">
+      <p className="legal-back">
+        <Link href="/">Back to OxynCRM</Link>
+      </p>
+      <h1>Cookies</h1>
+      <p className="legal-lead">
+        OxynCRM keeps this short on purpose. There are no adverts, no outside scripts and nothing that counts visits. The small files below are everything we store in your browser.
+      </p>
+
+      <h2>Your choice</h2>
+      <p>The sign-in cookie is always on, because the app cannot work without it. The rest only happens if you say yes. If you say no, the app still works fully: it just starts from its normal look each visit.</p>
+      <ConsentControls initial={consent} />
+
+      <h2>What is stored</h2>
+      <div className="legal-table-wrap">
+        <table className="legal-table">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Kind</th>
+              <th scope="col">What it is for</th>
+              <th scope="col">How long</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ROWS.map((r) => (
+              <tr key={r.name}>
+                <th scope="row"><code>{r.name}</code></th>
+                <td>{r.kind}</td>
+                <td>{r.why}</td>
+                <td>{r.howLong}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>What we do not do</h2>
+      <p>
+        No advertising cookies, no outside analytics, and nothing about the emails you write in Gmail. OxynCRM never sends email for you and never watches who reads it. If we ever add a way to count visits, it will stay switched off until you say yes here.
+      </p>
+    </main>
+  );
+}

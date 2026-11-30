@@ -1,0 +1,55 @@
+import { LEAD_HOLD_MS, leadFiltersQuery, type LeadFilters } from "@/lib/leads";
+
+const HUES = ["a-c-blue", "a-c-pink", "a-c-teal", "a-c-orange", "a-c-purple", "a-c-red", "a-c-green"];
+
+/** A steady colour for each lead, picked from its id so it never changes between visits. */
+export function hue(id: string): string {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return HUES[h % HUES.length];
+}
+
+export function leftMs(heldAt: Date | null): number {
+  return heldAt ? heldAt.getTime() + LEAD_HOLD_MS - Date.now() : 0;
+}
+
+/** "3 hours", "2 days 4 h": how long a hold has left, in plain words. */
+export function span(ms: number): string {
+  if (ms <= 0) return "less than an hour";
+  const hours = Math.ceil(ms / 3_600_000);
+  if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"}`;
+  const days = Math.floor(hours / 24);
+  const rest = hours - days * 24;
+  const d = `${days} ${days === 1 ? "day" : "days"}`;
+  return rest ? `${d} ${rest} h` : d;
+}
+
+export const nf = (n: number) => n.toLocaleString("en-GB");
+
+/** A /leads address for the current filters with some of them changed. */
+export function leadsHref(f: LeadFilters, patch: Parameters<typeof leadFiltersQuery>[1] = {}): string {
+  const s = leadFiltersQuery(f, patch);
+  return s ? `/leads?${s}` : "/leads";
+}
+
+export const splitTags = (s: string) => s.split(",").map((t) => t.trim()).filter(Boolean);
+
+/** "priya.sharma@acme.com" -> "Priya Sharma". Only when it clearly looks like a first and last name. */
+export function nameFromEmail(email: string): string {
+  const local = email.split("@")[0] ?? "";
+  const parts = local.split(/[._-]/);
+  if (parts.length < 2 || parts.length > 3 || !email.includes("@")) return "";
+  if (!parts.every((p) => /^[a-z]{2,}$/i.test(p))) return "";
+  return parts.map((p) => p[0].toUpperCase() + p.slice(1).toLowerCase()).join(" ");
+}
+
+/** "https://www.acme.com/" -> "acme.com", for showing. */
+export function tidySite(s: string): string {
+  return s.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
+}
+
+export function initialsOf(name: string, email: string): string {
+  const words = (name.trim() || email.split("@")[0] || "").split(/[\s._-]+/).filter(Boolean);
+  const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? "").slice(0, 2);
+  return letters.toUpperCase() || "?";
+}

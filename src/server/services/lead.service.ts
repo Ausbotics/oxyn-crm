@@ -1,0 +1,175 @@
+import "server-only";
+import type { Repositories } from "@/server/repositories";
+import type { LeadChoices, LeadCounts } from "@/server/repositories/contracts/lead";
+import type { MemberRecord } from "@/server/repositories/contracts/core";
+import { LEADS_PAGE_SIZE, MAX_IMPORT_ROWS, type LeadFilters, type LeadInput, type LeadRecord, type LeadRow } from "@/lib/leads";
+import type { Ctx } from "./base";
+import { NotificationService } from "./notification.service";
+
+/** Thrown when someone tries a lead action they are not allowed to do. `message` is plain words for the screen. */
+export class LeadDenied extends Error {
+  constructor(message = "Only an organization owner or admin can do that.") {
+    super(message);
+    this.name = "LeadDenied";
+  }
+}
+
+const MAX_EXPORT_ROWS = 50_000;
+const CHOICE_LIMIT = 200;
+const HELD_SHOWN = 10;
+const FORMER = "A former teammate";
+
+/** Monday 00:00 (UTC) of this week. */
+function weekStart(now = new Date()): Date {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d;
+}
+
+export type LeadsPageData = {
+  rows: LeadRow[];
+  matching: number;
+  counts: LeadCounts;
+  myHeld: LeadRecord[];
+  choices: LeadChoices;
+  /** Active people of this organization, for the "Teammate" and "Added by" filters. */
+  people: { id: string; name: string }[];
+  isAdmin: boolean;
+};
+
+/**
+ * The shared lead list of one organization. Anyone in the organization can see, add, edit and import leads;
+ * owners and admins can also unlock, delete, delete in bulk and download the list.
+ * Every call works only inside `ctx.orgId`.
+ */
+export class LeadService {
+  constructor(private readonly repos: Repositories) {}
+
+  isAdmin(ctx: Ctx): boolean {
+    return ctx.orgRole === "owner" || ctx.orgRole === "admin";
+  }
+
+  /** Checks against the stored membership too, so a role changed a moment ago counts. */
+  private async requireAdmin(ctx: Ctx): Promise<void> {
+    if (!this.isAdmin(ctx)) throw new LeadDenied();
+    const m = await this.repos.members.find(ctx.orgId, ctx.userId);
+    if (!m || !m.active || (m.role !== "owner" && m.role !== "admin")) throw new LeadDenied();
+  }
+
+  private names(people: MemberRecord[], me: string) {
+    const byId = new Map(people.map((p) => [p.userId, p.name]));
+    return (id: string | null) => (id ? (id === me ? "You" : (byId.get(id) ?? FORMER)) : null);
+  }
+
+  /** Everything the Leads page shows, in one call. */
+  async page(ctx: Ctx, filters: LeadFilters): Promise<LeadsPageData> {
+    const r = this.repos.leads;
+    const [items, matching, counts, myHeld, choices, people] = await Promise.all([
+      r.list(ctx.orgId, filters, ctx.userId, { limit: LEADS_PAGE_SIZE, offset: (filters.page - 1) * LEADS_PAGE_SIZE }),
+      r.count(ctx.orgId, filters, ctx.userId),
+      r.counts(ctx.orgId, ctx.userId, weekStart()),
+      r.heldBy(ctx.orgId, ctx.userId, HELD_SHOWN),
+      r.choices(ctx.orgId, CHOICE_LIMIT),
+      this.repos.members.listActive(ctx.orgId),
+    ]);
+    const nameOf = this.names(people, ctx.userId);
+    const rows: LeadRow[] = items.map((l) => ({ ...l, heldByName: nameOf(l.heldBy), addedByName: nameOf(l.addedBy) }));
+    return {
+      rows,
+      matching,
+      counts,
+      myHeld,
+      choices,
+      people: people.map((p) => ({ id: p.userId, name: p.name })),
+      isAdmin: this.isAdmin(ctx),
+    };
+  }
+
+  /** Anyone in the organization can add a lead. The same address can't be in this organization's list twice. */
+  async add(ctx: Ctx, input: LeadInput): Promise<"saved" | "taken"> {
+    const res = await this.repos.leads.create(ctx.orgId, ctx.userId, input);
+    return res.result;
+  }
+
+  /** Anyone can edit the details. The email itself only changes while the lead is open. */
+  async update(ctx: Ctx, leadId: string, input: LeadInput) {
+    return this.repos.leads.update(ctx.orgId, leadId, input);
+  }
+
+  /** Adds the rows from a CSV file. Addresses already in this organization's list are skipped. */
+  async importRows(ctx: Ctx, inputs: LeadInput[], info: { fileName: string; skipped: number }): Promise<{ added: number; duplicates: number }> {
+    // The action already limits the file; this keeps any other caller inside the same limit.
+    if (inputs.length > MAX_IMPORT_ROWS) throw new Error("Too many leads in one import.");
+    const added = await this.repos.leads.insertMany(ctx.orgId, ctx.userId, inputs);
+    const duplicates = inputs.length - added;
+    await this.repos.audit.record({
+      orgId: ctx.orgId,
+      actorId: ctx.userId,
+      action: "lead.import",
+      targetType: "lead",
+      meta: { file: info.fileName.slice(0, 120), added, duplicates, skipped: info.skipped },
+    });
+    return { added, duplicates };
+  }
+
+  /** Owner or admin, and only while the lead is open (nobody is emailing it, nobody has contacted it). */
+  async remove(ctx: Ctx, leadId: string): Promise<boolean> {
+    await this.requireAdmin(ctx);
+    const gone = await this.repos.leads.deleteOpen(ctx.orgId, leadId);
+    if (gone) {
+      await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "lead.delete", targetType: "lead", targetId: leadId, meta: { email: gone.email } });
+    }
+    return Boolean(gone);
+  }
+
+  /** Owner or admin: deletes every lead matching the filters (all of them when there are none). Logged emails stay. */
+  async removeMatching(ctx: Ctx, filters: LeadFilters): Promise<number> {
+    await this.requireAdmin(ctx);
+    const n = await this.repos.leads.deleteMatching(ctx.orgId, filters, ctx.userId);
+    const { page: _page, ...shown } = filters;
+    await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "lead.bulk_delete", targetType: "lead", meta: { deleted: n, filters: shown } });
+    return n;
+  }
+
+  /**
+   * Owner or admin: makes a held or contacted lead open again. The old email stays in its owner's results.
+   * The person who held it gets a notice (unless they unlocked it themselves).
+   */
+  async unlock(ctx: Ctx, leadId: string): Promise<boolean> {
+    await this.requireAdmin(ctx);
+    const before = await this.repos.leads.unlock(ctx.orgId, leadId);
+    if (!before) return false;
+    await this.repos.audit.record({
+      orgId: ctx.orgId,
+      actorId: ctx.userId,
+      action: "lead.unlock",
+      targetType: "lead",
+      targetId: leadId,
+      meta: { email: before.email, was: before.state, heldBy: before.heldBy },
+    });
+    if (before.heldBy && before.heldBy !== ctx.userId) {
+      const who = before.name || before.email;
+      const notices = new NotificationService(this.repos);
+      await notices.notify({
+        orgId: ctx.orgId,
+        userId: before.heldBy,
+        kind: "lead",
+        title: `${ctx.userName} unlocked ${who}`,
+        body:
+          before.state === "contacted"
+            ? `${who} is back in the lead list, so anyone on the team can email them. Your email to them stays in your results.`
+            : `You were writing to ${who}. They're back in the lead list, so anyone on the team can email them now.`,
+        href: `/leads?q=${encodeURIComponent(before.email)}`,
+      });
+    }
+    return true;
+  }
+
+  /** Owner or admin: the matching leads as rows for a spreadsheet file (this organization only). */
+  async exportRows(ctx: Ctx, filters: LeadFilters): Promise<{ lead: LeadRecord; heldByName: string | null }[]> {
+    await this.requireAdmin(ctx);
+    const [rows, people] = await Promise.all([this.repos.leads.exportRows(ctx.orgId, filters, ctx.userId, MAX_EXPORT_ROWS), this.repos.members.list(ctx.orgId)]);
+    const byId = new Map(people.map((p) => [p.userId, p.name]));
+    return rows.map((lead) => ({ lead, heldByName: lead.heldBy ? (byId.get(lead.heldBy) ?? FORMER) : null }));
+  }
+}

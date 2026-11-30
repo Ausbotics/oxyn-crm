@@ -1,0 +1,195 @@
+/* Lead quests: the Leads page in the game look. Builds on arcade.css (a-* classes). */
+
+/* Green hero */
+.lq-hero { padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
+.lq-hero-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.lq-hero-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lq-hero-text p { margin: 0; color: #dcf3e4; max-width: 400px; }
+.lq-hero-art { flex: none; }
+.lq-pill { align-self: flex-start; background: #fff; color: var(--a-green-edge); border-radius: 8px; padding: 4px 9px; }
+.lq-goal { border: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.lq-goal-title { font-weight: 600; color: var(--a-ink); }
+.lq-goal-line { display: flex; align-items: center; gap: 10px; }
+.lq-error { margin: 0; padding: 12px 16px; border: 2px solid var(--a-red); border-radius: 12px; color: var(--a-red-edge); background: var(--a-sunken); }
+
+/* Quest in progress */
+.lq-quest { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 18px; border-color: var(--a-orange-line); box-shadow: 0 4px 0 var(--a-orange-line); }
+.lq-quest .a-avatar { width: 44px; height: 44px; }
+.lq-quest-main { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.lq-quest-main .a-row-title { white-space: normal; }
+.lq-quest-sub { font-weight: 400; color: var(--a-ink-3); }
+.lq-left { color: var(--a-orange-ink); }
+.lq-steps { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--a-ink-3); }
+.lq-steps li { display: inline-flex; align-items: center; gap: 6px; }
+.lq-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--a-track); display: grid; place-items: center; box-sizing: border-box; }
+.lq-done { color: var(--a-green-ink); font-weight: 600; }
+.lq-done .lq-dot { background: var(--a-green); }
+.lq-now { color: var(--a-orange-ink); font-weight: 600; }
+.lq-now .lq-dot { background: transparent; border: 3px solid var(--a-orange); }
+.lq-steps .lq-line { width: 24px; height: 2px; background: var(--a-line); }
+
+/* The list */
+.lq-list-head { flex-wrap: wrap; align-items: center; }
+.lq-search { width: 260px; max-width: 100%; height: 40px; }
+.lq-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.lq-list { overflow: visible; } /* not hidden: the Share panel opens below its button */
+.lq-list .a-list > .a-row:first-child { border-top-left-radius: 15px; border-top-right-radius: 15px; }
+.lq-list .a-list > .a-row:last-child { border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; }
+.lq-row { flex-wrap: wrap; }
+.lq-main { flex: 1 1 200px; }
+.lq-row.a-muted .a-row-title { color: var(--a-grey-ink); }
+.lq-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+.lq-tag { padding: 1px 8px; border-radius: 8px; background: var(--a-green-wash); color: var(--a-green-ink); font-size: 12px; font-weight: 500; }
+.lq-row.a-muted .lq-tag { background: var(--a-track); color: var(--a-grey-ink); }
+.lq-acts { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.lq-acts form { display: contents; }
+.lq-pts { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 14px; color: var(--a-yellow-ink); white-space: nowrap; }
+.lq-pts-orange { color: var(--a-orange-ink); font-size: 13px; }
+.lq-lock { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--a-grey-ink); }
+.lq-lock svg { flex: none; color: #c5cad1; }
+.lq-quiet { border: 0; background: transparent; color: var(--a-ink-3); cursor: pointer; padding: 6px 8px; border-radius: 8px; font-size: 11px; }
+.lq-quiet:hover { color: var(--a-ink); background: var(--a-track); }
+.lq-quiet[data-armed] { color: var(--a-red); background: var(--a-sunken); }
+.lq-icon { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; color: var(--a-ink-3); cursor: pointer; }
+.lq-icon:hover { color: var(--a-blue-ink); background: var(--a-blue-wash); }
+.lq-icon svg { display: block; }
+.lq-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 13px; }
+.lq-pager { display: inline-flex; gap: 10px; }
+.lq-empty { padding: 32px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.lq-empty p { margin: 0; color: var(--a-ink-3); }
+.lq-empty-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+
+/* Right column */
+.lq-top { display: flex; gap: 10px; }
+.lq-top > * { flex: 1; min-width: 0; }
+.lq-top .a-btn { width: 100%; }
+.lq-top form { display: block; }
+.lq-card { display: flex; flex-direction: column; gap: 14px; }
+.lq-rule { height: 2px; background: var(--a-line-soft); }
+.lq-cap { color: var(--a-ink-3); }
+.lq-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lq-fchip { padding: 0 8px 0 14px; max-width: 100%; }
+.lq-x { display: grid; place-items: center; text-decoration: none; }
+.lq-clear { padding: 0 4px; }
+.lq-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.lq-pick { flex: 1 1 130px; min-width: 0; }
+.lq-select { width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--a-line); border-radius: 12px; background: var(--a-sunken); color: var(--a-ink); font: inherit; font-size: 14px; cursor: pointer; }
+.lq-select:focus-visible { outline: 0; border-color: var(--a-blue-line); }
+.lq-pay { display: flex; align-items: center; gap: 12px; }
+.lq-pay .a-badge { width: 30px; height: 30px; border-radius: 9px; font-size: 14px; }
+.lq-pay-label { flex: 1; font-size: 14px; }
+.lq-pay-pts { color: var(--a-yellow-ink); font-weight: 600; }
+.lq-stats .a-tile { padding: 12px 14px; }
+.lq-stats .a-num { font-size: 22px; }
+
+/* "Delete all" (admin): quiet until armed, then red. */
+.lead-delete-all { color: var(--a-ink-3); font-size: 12px; padding: 0 8px; }
+.lead-delete-all[data-armed] { color: #fff; background: var(--a-red); border-color: var(--a-red); box-shadow: 0 4px 0 var(--a-red-edge); }
+
+/* Add and Edit pop-ups */
+.lf-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; height: auto; min-height: 40px; padding: 5px 8px; cursor: text; }
+.lf-tags:focus-within { outline: 2px solid var(--a-blue); outline-offset: -1px; }
+.lf-tag-input { flex: 1 1 80px; min-width: 80px; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; padding: 3px 2px; }
+.lf-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px 2px 10px; border-radius: 8px; background: var(--a-green-wash); color: var(--a-green-ink); font-size: 13px; font-weight: 500; }
+.lf-chip button { display: grid; place-items: center; width: 16px; height: 16px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; padding: 0; }
+.lf-chip button:hover { background: var(--a-track); }
+.lf-chip:not(:has(button)) { padding: 2px 10px; }
+.lp { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1px solid var(--a-line); border-radius: 16px; background: var(--a-card); }
+.lp-avatar { width: 40px; height: 40px; font-size: 15px; }
+.lp-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.lp-body b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--a-ink); font-weight: 600; }
+.lp-sub { font-size: 13px; color: var(--a-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.lp-status { flex-shrink: 0; color: var(--a-yellow-ink); }
+.lf-again { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.lf-note { margin: 0; font-size: 13px; color: var(--a-ink-3); }
+
+@media (max-width: 640px) {
+  .lq-hero-art { display: none; }
+  .lq-search { width: 100%; }
+  .lq-acts { margin-left: 0; justify-content: flex-start; width: 100%; }
+  .lq-steps { flex-wrap: wrap; }
+}
+
+/* Row actions stay on one line next to the lead on wider screens. */
+@media (min-width: 641px) {
+  .lq-acts { flex: 0 1 auto; flex-wrap: nowrap; }
+  /* The lead's name keeps its room; a long "has this · frees in …" note wraps onto two lines instead. */
+  .lq-main { min-width: 11rem; }
+  .lq-lock { white-space: normal; max-width: 15rem; line-height: 1.35; }
+}
+/* Admin "Delete" on each open row only shows when you point at the row (always on touch screens). */
+@media (hover: hover) {
+  .lq-row .lq-del { opacity: 0; transition: opacity .12s; }
+  .lq-row:hover .lq-del, .lq-row:focus-within .lq-del, .lq-del[data-armed] { opacity: 1; }
+}
+@media (min-width: 641px) {
+  .lq-main { flex: 1 1 0; min-width: 0; }
+  .lq-row { flex-wrap: nowrap; }
+}
+
+/* A new organization's empty list: what leads are and how to start. */
+.lq-start { padding: 28px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.lq-start-art { flex: none; margin-bottom: 4px; }
+.lq-start-lead { margin: 0; max-width: 440px; color: var(--a-ink-2); line-height: 1.5; }
+.lq-start-steps { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 440px; text-align: left; }
+.lq-start-steps li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--a-line-soft, var(--a-line)); border-radius: 14px; background: var(--a-sunken); }
+.lq-start-steps .a-badge { width: 28px; height: 28px; border-radius: 9px; font-size: 14px; }
+.lq-start-steps b { display: block; color: var(--a-ink); font-weight: 600; }
+.lq-start-text { display: block; margin-top: 2px; font-size: 14px; color: var(--a-ink-3); line-height: 1.45; }
+.lq-start-note { margin: 4px 0 0; font-size: 13px; color: var(--a-ink-3); }
+.lq-start-note a { color: var(--a-blue-ink); }
+
+/* Tools and filters move into the main column when the right column drops below it (narrow screens). */
+.lq { container-type: inline-size; }
+.lq-mtools, .lq-mfilters { display: none; }
+.lq-mfilters { padding: 0; }
+.lq-mfilters summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; cursor: pointer; font-weight: 600; color: var(--a-ink); list-style: none; }
+.lq-mfilters summary::-webkit-details-marker { display: none; }
+.lq-mfilters summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--a-ink-3); border-bottom: 2px solid var(--a-ink-3); transform: rotate(45deg); margin: -4px 4px 0 auto; transition: transform .15s; }
+.lq-mfilters[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.lq-mfilters-n { font-size: 12px; font-weight: 600; color: var(--a-blue-ink); background: var(--a-blue-wash); padding: 2px 8px; border-radius: 8px; }
+.lq-mfilters-body { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
+@container (max-width: 859px) {
+  .lq-mtools, .lq-mfilters { display: block; }
+  .lq-side-tools, .lq-side-filters { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .lq-mfilters summary::after { transition: none; } }
+@media (max-width: 640px) {
+  .lq-start { padding: 22px 16px; }
+  .lq-empty-acts { flex-direction: column; align-self: stretch; }
+  .lq-empty-acts .a-btn { width: 100%; }
+}
+
+/* The Share button on a lead's line: a quiet icon like the pencil next to it (the words stay for screen readers). */
+.lq-tools .shm > .btn {
+  position: relative; width: 34px; height: 34px; min-width: 0; padding: 0; border: 0; border-radius: 10px;
+  background: transparent; box-shadow: none; color: transparent; font-size: 0; overflow: visible;
+}
+.lq-tools .shm > .btn::before {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 17px; height: 17px; background: var(--a-ink-3);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V4'/%3E%3Cpath d='M7.5 8.5 12 4l4.5 4.5'/%3E%3Cpath d='M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V4'/%3E%3Cpath d='M7.5 8.5 12 4l4.5 4.5'/%3E%3Cpath d='M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.lq-tools .shm > .btn:hover, .lq-tools .shm > .btn[aria-expanded="true"] { background: var(--a-blue-wash); }
+.lq-tools .shm > .btn:hover::before, .lq-tools .shm > .btn[aria-expanded="true"]::before { background: var(--a-blue-ink); }
+.lq-tools .shm > .btn::after { font-size: 13px; } /* the data-tip tooltip keeps its own size */
+
+/* A lead's own tools (unlock or delete, share, edit) stay together at the end of its line. */
+.lq-tools { display: flex; align-items: center; gap: 2px; flex: none; }
+.lq-tools form { display: contents; }
+.lq-mtools { display: none; }
+.lq-mtools .lq-admin { margin-top: 10px; }
+@container (max-width: 859px) {
+  .lq-mtools { display: block; }
+}
+@media (max-width: 640px) {
+  /* Phone: name and the small tools on the first line, the main action under them. */
+  .lq-row { flex-wrap: wrap; }
+  .lq-row .lq-main { flex: 1 1 0; min-width: 0; }
+  .lq-tools { order: 2; margin-left: auto; }
+  .lq-row .lq-acts { order: 3; padding-left: 56px; box-sizing: border-box; }
+  .lq-acts .lq-quiet { margin-left: auto; }
+  .lq-row .lq-acts:empty { display: none; }
+  .a-tiles.lq-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

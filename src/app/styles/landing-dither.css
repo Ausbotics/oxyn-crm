@@ -1,0 +1,77 @@
+/* The landing hero's dithered ball (HeroDither.tsx). A sphere shaded with small square dots, drawn on a tiny
+   canvas and scaled up without smoothing, so every dot is a crisp square. It sits behind the hero's words and
+   the recording, tucked behind the recording's top right corner. The script sets where the canvas goes.
+
+   The colour is tuned here. The script reads it off the canvas's own text colour, which the browser has
+   already resolved for the current light or dark theme. */
+
+.ld-hero { position: relative; isolation: isolate; }
+
+.ld-dither {
+  /* The logo's blue-violet (lighter on the dark page), at part strength. */
+  --dither-ink: light-dark(rgb(78 70 200 / .46), rgb(150 140 245 / .5));
+
+  position: absolute; inset: 0; z-index: -1;
+  overflow: hidden; pointer-events: none; user-select: none;
+}
+
+.ld-dither canvas {
+  position: absolute; left: 0; top: 0;
+  display: block;
+  color: var(--dither-ink);
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ld-dither[data-ready] canvas { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-dither canvas { transition: none; }
+}
+
+/* Where the visitor asked for stronger contrast or their own colours, and on paper: a plain background. */
+@media (prefers-contrast: more), (forced-colors: active), print {
+  .ld-dither { display: none; }
+}
+
+/* ---------- Dotted horizons (DitherEdge.tsx) ----------
+   A strip just above a coloured band, in that band's own colour: dots thicken downward until they are solid
+   and meet the band with no seam. The canvas is sized to whole dots and sits on the strip's bottom edge. */
+.ld-edge {
+  position: absolute; left: 0; right: 0; bottom: 100%;
+  height: clamp(44px, 7vw, 104px);
+  overflow: hidden; pointer-events: none; user-select: none;
+}
+.ld-edge canvas {
+  position: absolute; left: 0; bottom: 0; display: block;
+  image-rendering: crisp-edges; image-rendering: pixelated;
+}
+.ld-edge-league canvas { color: var(--ld-field); }
+.ld-edge-footer canvas { color: var(--ld-deep); }
+
+/* ---------- The rising ball (DitherSun.tsx) ----------
+   The hero ball's ink and dot size, a little right of the middle, its foot sunk into the footer's horizon. */
+.ld-sun {
+  --sun-r: clamp(60px, 9.5vw, 136px);
+  position: absolute; bottom: 0; left: 70%;
+  width: calc(var(--sun-r) * 2); height: calc(var(--sun-r) * 1.3);
+  transform: translateX(-50%);
+  pointer-events: none; user-select: none;
+}
+.ld-sun canvas {
+  position: absolute; left: 0; bottom: 0; display: block;
+  color: light-dark(rgb(78 70 200 / .46), rgb(150 140 245 / .5));
+  image-rendering: crisp-edges; image-rendering: pixelated;
+  opacity: 0; transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ld-sun[data-ready] canvas { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-sun canvas { transition: none; }
+}
+
+/* Stronger contrast, the visitor's own colours, and paper: plain edges and no ball. */
+@media (prefers-contrast: more), (forced-colors: active), print {
+  .ld-edge, .ld-sun { display: none; }
+}

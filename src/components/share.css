@@ -1,0 +1,65 @@
+/* Share card on one email's page. Uses the colours and buttons from globals.css. */
+.share-card { padding: 16px var(--pad) 18px; display: flex; flex-direction: column; gap: 12px; }
+.share-text { color: var(--ink-2); font-size: var(--fs-small); max-width: 46ch; }
+/* "Link is on": a soft green pill. */
+.share-on { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 999px; font-size: var(--fs-small); font-weight: 500; line-height: 1.2; color: var(--g-green-ink); background: var(--g-green-wash); }
+.share-on::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--g-green); }
+.share-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.share-input {
+  flex: 1 1 160px; min-width: 0; height: 36px; padding: 6px 10px;
+  font-size: var(--fs-small); color: var(--ink-2); font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.share-note { font-size: var(--fs-small); color: var(--ink-3); }
+.share-note-bad { color: var(--red-ink); }
+.share-quiet {
+  display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  padding-top: 12px; border-top: 1px solid var(--rule);
+}
+.share-quiet .btn-quiet:first-child { margin-left: -10px; }
+.share-quiet .sbtn-stack { justify-items: start; }
+
+/* The Share button and its panel. */
+.shm { position: relative; display: inline-block; }
+.shm-panel {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; width: min(380px, calc(100vw - 32px));
+  display: flex; flex-direction: column; gap: 14px; padding: 16px;
+  background: var(--card, var(--a-card)); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 8px 28px rgba(0, 0, 0, .18);
+  text-align: left;
+}
+.shm-sec { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.shm-sec + .shm-sec { padding-top: 14px; border-top: 1px solid var(--rule); }
+.shm-sec h3 { font-size: var(--fs-small); font-weight: 600; color: var(--ink); }
+.shm-sec .share-row { width: 100%; }
+.shm-lbl { font-size: var(--fs-small); color: var(--ink-3); }
+.shm-select { height: 36px; padding: 0 10px; width: auto; flex: 1 1 110px; min-width: 0; }
+.shm-wide { width: 100%; flex: none; }
+.shm-stop { margin-left: -10px; }
+@media (max-width: 600px) {
+  .shm-panel { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; max-height: 80vh; overflow-y: auto; }
+}
+
+/* The Shared page. */
+.shared-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.shared-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.shared-item { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px var(--pad); border-top: 1px solid var(--rule); }
+.shared-item:first-child { border-top: 0; }
+.shared-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 220px; }
+.shared-main b { font-weight: 600; overflow-wrap: anywhere; }
+.shared-meta { font-size: var(--fs-small); color: var(--ink-3); }
+.shared-msg { font-size: var(--fs-small); color: var(--ink-2); font-style: italic; overflow-wrap: anywhere; }
+.shared-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.shared-off { color: var(--ink-3); }
+
+/* Public pages for a shared leaderboard or report. */
+.pub-list { list-style: none; margin: 0; padding: 0; }
+.pub-row { display: flex; align-items: center; gap: 12px; padding: 12px var(--pad); border-top: 1px solid var(--rule); }
+.pub-row:first-child { border-top: 0; }
+.pub-pos { width: 28px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.pub-name { flex: 1; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 2px; }
+.pub-counts { font-size: var(--fs-small); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.pub-lvl { font-size: var(--fs-small); color: var(--ink-3); }
+.pub-pts { font-weight: 700; font-variant-numeric: tabular-nums; }
+.pub-bars { display: flex; align-items: flex-end; gap: 3px; height: 110px; padding: 12px var(--pad) 0; }
+.pub-bar { flex: 1; min-width: 0; background: var(--a-blue); border-radius: 4px 4px 0 0; min-height: 2px; }
+.pub-bar-lbl { display: flex; justify-content: space-between; padding: 4px var(--pad) 14px; font-size: var(--fs-small); color: var(--ink-3); }

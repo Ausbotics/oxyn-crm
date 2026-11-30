@@ -1,0 +1,32 @@
+/* League colours: a main tone, a darker edge and a lighter top highlight for each league. */
+:root {
+  --lg-bronze: #c98a52;   --lg-bronze-edge: #8f5a2b;   --lg-bronze-light: #e8b384;
+  --lg-silver: #9aa4b2;   --lg-silver-edge: #6c7686;   --lg-silver-light: #d5dae1;
+  --lg-gold: #e8b100;     --lg-gold-edge: #b88600;     --lg-gold-light: #ffd84d;
+  --lg-crystal: #2bb3b0;  --lg-crystal-edge: #6b57c9;  --lg-crystal-light: #9be8e4;
+  --lg-master: #475466;   --lg-master-edge: #2b3544;   --lg-master-light: #8b99ad;
+  --lg-champion: #c23a45; --lg-champion-edge: #86232c; --lg-champion-light: #f08a90;
+  --lg-titan: #7c5cd6;    --lg-titan-edge: #5f43b0;    --lg-titan-light: #b9a4f0;
+  --lg-legend: #1e2d55;   --lg-legend-edge: #121c38;   --lg-legend-light: #f5c000;
+}
+
+.lg-badge { display: inline-block; flex: none; vertical-align: middle; }
+.lg-badge svg { display: block; width: 100%; height: auto; }
+.lg-badge[data-state="later"] { filter: saturate(.55); opacity: .5; }
+.lg-badge[data-state="next"] { filter: saturate(.8); opacity: .8; }
+
+/* The Leagues card on the leaderboard. */
+.lg-path { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 6px; margin: 14px 0 0; padding: 0; list-style: none; }
+.lg-step { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border: 1px solid transparent; border-radius: 12px; text-align: center; }
+.lg-step[aria-current="step"] { border-color: var(--a-blue-line); background: var(--a-blue-wash); }
+.lg-step-name { font-size: 13px; font-weight: 500; color: var(--a-ink); font-family: var(--font-game); }
+.lg-step[data-state="later"] .lg-step-name { color: var(--a-ink-3); }
+.lg-step-sub { font-size: 12px; color: var(--a-ink-3); }
+
+/* Small league badge beside a name in the ranking. */
+.lg-inline { display: inline-flex; align-items: center; margin-left: 6px; }
+
+/* Home hero: the badge and the league name above the headline. */
+.h-league { display: inline-flex; align-items: center; gap: 8px; }
+.h-league .lg-badge { background: rgba(255, 255, 255, .92); border-radius: 10px; padding: 3px 4px; box-sizing: content-box; }
+.h-league-name { font-family: var(--font-game); font-weight: 500; font-size: 15px; }

@@ -1,0 +1,138 @@
+/* Setup flow and Settings choices. Soft page, white hairline cards, one big pressable button. */
+
+.ob { min-height: 100dvh; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; background: var(--a-page); color: var(--a-ink); font-size: 16px; }
+body:has(.ob) { background: var(--a-page); }
+
+/* Top: back arrow and the progress line */
+.ob-top { display: flex; align-items: center; gap: 12px; padding: max(16px, env(safe-area-inset-top)) 16px 8px; }
+.ob-back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--a-ink-3); cursor: pointer; }
+.ob-back:hover:not(:disabled) { background: var(--a-sunken); color: var(--a-ink); }
+.ob-back:disabled { opacity: .35; cursor: default; }
+.ob-progress { flex: 1; height: 14px; border-radius: 99px; background: var(--a-track); overflow: hidden; }
+.ob-progress > span { display: block; height: 100%; border-radius: 99px; background: var(--a-blue); transition: width 320ms cubic-bezier(.32,.72,0,1); }
+
+.ob-main { flex: 1; padding: 12px 16px 24px; overflow-x: hidden; }
+
+/* Steps slide out, then in */
+.ob-step { display: grid; gap: 18px; align-content: start; }
+@keyframes ob-in-fwd { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+@keyframes ob-in-back { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+.ob-dir-fwd { animation: ob-in-fwd 320ms cubic-bezier(.32,.72,0,1) both; }
+.ob-step.ob-dir-back { animation: ob-in-back 320ms cubic-bezier(.32,.72,0,1) both; }
+.ob-step.is-leaving { animation: none; opacity: 0; transition: opacity 140ms ease, transform 140ms ease-in; }
+.ob-step.ob-dir-fwd.is-leaving { transform: translateX(-40px); }
+.ob-step.ob-dir-back.is-leaving { transform: translateX(40px); }
+
+/* The friend and the bubble */
+.ob-speaker { display: flex; align-items: center; gap: 12px; }
+.ob-mascot { flex: none; display: block; overflow: visible; }
+.ob-m-shadow { fill: var(--a-line); }
+.ob-m-tile { fill: var(--a-blue); }
+.ob-m-body { fill: var(--a-card); }
+.ob-m-flap { fill: none; stroke: var(--a-blue-line); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ob-m-eyes { fill: #2b2f36; }
+.ob-m-smile { fill: none; stroke: #2b2f36; stroke-width: 2.6; stroke-linecap: round; }
+.ob-m-dot { fill: var(--a-green); stroke: var(--a-page); stroke-width: 3; }
+.ob-speaker .ob-mascot { animation: ob-bob 3.2s ease-in-out infinite; }
+@keyframes ob-bob { 50% { transform: translateY(-3px); } }
+.ob-bubble {
+  position: relative; margin: 0; padding: 14px 16px; border: 2px solid var(--a-line); border-radius: 16px; background: var(--a-card);
+  font-family: var(--font-game); font-weight: 500; font-size: 19px; line-height: 1.3; color: var(--a-ink); outline: none;
+}
+.ob-bubble::before {
+  content: ""; position: absolute; left: -8px; top: 50%; width: 12px; height: 12px; margin-top: -6px; rotate: 45deg;
+  background: var(--a-card); border-left: 2px solid var(--a-line); border-bottom: 2px solid var(--a-line); border-radius: 0 0 0 3px;
+}
+.ob-hero { display: grid; gap: 22px; padding-top: 8vh; }
+.ob-hero .ob-speaker { flex-direction: column; align-items: stretch; gap: 16px; }
+.ob-hero .ob-mascot { width: 120px; height: 120px; margin: 0 auto; }
+.ob-hero .ob-bubble { text-align: center; font-size: 22px; }
+.ob-hero .ob-bubble::before { left: 50%; top: -8px; margin: 0 0 0 -6px; border: 0; border-top: 2px solid var(--a-line); border-left: 2px solid var(--a-line); border-radius: 3px 0 0 0; }
+.ob-lede { margin: 0; text-align: center; color: var(--a-ink-2); line-height: 1.5; }
+/* Which organization you're setting up in: a small pill under the greeting. */
+.ob-org { align-self: center; margin: 0; padding: 5px 12px; border-radius: 999px; background: var(--a-blue-wash); color: var(--a-blue-ink); font-size: var(--fs-small); text-align: center; overflow-wrap: anywhere; }
+.ob-org b { font-weight: 600; }
+.ob-help { margin: 0; color: var(--a-ink-2); font-size: 14px; line-height: 1.45; }
+
+/* Name */
+.ob-field { display: grid; gap: 10px; }
+.ob-input {
+  width: 100%; box-sizing: border-box; height: 56px; padding: 0 16px; border-radius: 14px; font: inherit; font-size: 18px; color: var(--a-ink);
+  background: var(--a-card); border: 2px solid var(--a-line); box-shadow: 0 2px 0 var(--a-line); outline: none;
+}
+.ob-input:focus { border-color: var(--a-blue); box-shadow: 0 2px 0 var(--a-blue-edge); background: var(--a-blue-wash); }
+.ob-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Choice cards */
+.ob-choices { display: grid; gap: 10px; }
+.ob-choices.is-compact { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.ob-choice { position: relative; display: block; cursor: pointer; }
+.ob-choice input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.ob-face {
+  display: flex; align-items: center; gap: 14px; min-height: 64px; box-sizing: border-box; padding: 12px 16px; border-radius: 16px;
+  background: var(--a-card); border: 2px solid var(--a-line); box-shadow: 0 2px 0 var(--a-line); transition: background .12s, border-color .12s, box-shadow .12s, transform .06s;
+}
+.ob-choice:hover .ob-face { background: var(--a-sunken); }
+.ob-choice:active .ob-face { transform: translateY(1px); box-shadow: 0 1px 0 var(--a-line); }
+.ob-ico { flex: none; display: grid; place-items: center; min-width: 40px; color: var(--a-blue-ink); }
+.ob-txt { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.ob-txt b { font-family: var(--font-game); font-weight: 500; font-size: 17px; color: var(--a-ink); }
+.ob-txt small { font-size: 14px; color: var(--a-ink-2); }
+.ob-tag { flex: none; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--a-blue); color: #fff; }
+.ob-choice input:checked + .ob-face { background: var(--a-blue-wash); border-color: var(--a-blue); box-shadow: 0 2px 0 var(--a-blue-edge); animation: ob-pop 260ms cubic-bezier(.32,.72,0,1); }
+.ob-choice input:checked + .ob-face .ob-txt b { color: var(--a-blue-ink); }
+.ob-choice input:focus-visible + .ob-face { outline: 3px solid var(--a-blue-line); outline-offset: 2px; }
+@keyframes ob-pop { 0% { transform: scale(.98); } 55% { transform: scale(1.02); } 100% { transform: scale(1); } }
+.is-compact .ob-face { flex-direction: column; justify-content: center; text-align: center; gap: 8px; padding: 12px 10px; }
+.is-compact .ob-txt { flex: none; justify-items: center; }
+.ob-flame { fill: var(--a-track); }
+.ob-flame.is-lit { fill: var(--a-orange); }
+.ob-preview { display: block; border-radius: 8px; border: 1px solid var(--a-line); overflow: hidden; }
+.ob-pv-light .pv-bg { fill: #f6f6f4; } .ob-pv-light .pv-side { fill: #fbfbfa; } .ob-pv-light .pv-card { fill: #fff; stroke: #e9e9e6; stroke-width: .6; }
+.ob-pv-light .pv-line { fill: #d8dbe0; } .ob-pv-light .pv-dot { fill: #3b6bc0; } .ob-pv-light .pv-blue { fill: #3b6bc0; }
+.ob-pv-dark .pv-bg { fill: #121315; } .ob-pv-dark .pv-side { fill: #161719; } .ob-pv-dark .pv-card { fill: #1b1c1f; stroke: #2a2c30; stroke-width: .6; }
+.ob-pv-dark .pv-line { fill: #3a3d43; } .ob-pv-dark .pv-dot { fill: #93c5fd; } .ob-pv-dark .pv-blue { fill: #93c5fd; }
+
+/* Recap */
+.ob-recap { margin: 0; display: grid; gap: 10px; }
+.ob-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 16px; background: var(--a-card); border: 2px solid var(--a-line); }
+.ob-row dt { font-size: 14px; color: var(--a-ink-2); }
+.ob-row dd { margin: 2px 0 0; font-family: var(--font-game); font-weight: 500; font-size: 17px; color: var(--a-ink); overflow-wrap: anywhere; }
+.ob-change { flex: none; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--a-blue-ink); font: inherit; font-weight: 600; cursor: pointer; border-radius: 10px; }
+.ob-change:hover { background: var(--a-blue-wash); }
+.ob-problem { margin: 0; color: var(--a-red); font-size: 15px; }
+
+/* One big button, pinned at the bottom */
+.ob-foot { position: sticky; bottom: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--a-page); border-top: 1px solid var(--a-line); }
+.ob .a-btn.ob-go { height: 54px; font-family: var(--font-game); font-weight: 500; font-size: 18px; letter-spacing: 0; text-transform: none; border-radius: 16px; }
+
+/* The finish */
+.ob-party { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 14px; background: var(--a-page); animation: ob-fade 200ms ease both; }
+@keyframes ob-fade { from { opacity: 0; } }
+.ob-party-art { position: relative; display: grid; place-items: center; width: 140px; height: 140px; }
+.ob-m-big { animation: ob-land 600ms cubic-bezier(.32,.72,0,1) both; }
+@keyframes ob-land { 0% { transform: translateY(-40px) scale(.8); opacity: 0; } 60% { transform: translateY(4px) scale(1.06); opacity: 1; } 100% { transform: none; } }
+.ob-party-title { font-size: 24px; animation: ob-fade 400ms 500ms ease both; }
+.ob-stamp { padding: 6px 18px; border: 2px solid var(--a-green); border-radius: 10px; color: var(--a-green-ink); background: var(--a-green-wash); font-family: var(--font-game); font-weight: 500; font-size: 18px; rotate: -4deg; animation: ob-stamp 360ms 800ms cubic-bezier(.32,.72,0,1) both; }
+@keyframes ob-stamp { from { transform: scale(1.8); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Settings (Account page) */
+.st-form { display: grid; gap: 22px; }
+.st-group { display: grid; gap: 10px; }
+.st-group[hidden] { display: none; }
+.st-label { margin: 0; font-size: 14px; font-weight: 600; color: var(--a-ink); }
+.st-form .ob-face { min-height: 52px; padding: 8px 12px; }
+.st-form .ob-choices.is-compact { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+
+/* Calm mode: just fade */
+@media (prefers-reduced-motion: reduce) {
+  .ob-dir-fwd, .ob-step.ob-dir-back { animation: ob-fade 160ms ease both; }
+  .ob-step.is-leaving, .ob-step.ob-dir-fwd.is-leaving, .ob-step.ob-dir-back.is-leaving { transform: none; transition: opacity 100ms; }
+  .ob-progress > span { transition: opacity 160ms; }
+  .ob-speaker .ob-mascot, .ob-m-big { animation: none; }
+  .ob-choice input:checked + .ob-face { animation: none; }
+  .ob-stamp { animation: ob-fade 200ms 300ms ease both; }
+  .ob-party-title { animation: ob-fade 200ms ease both; }
+}
+@media (max-width: 400px) { .ob-bubble { font-size: 17px; } .ob-hero .ob-bubble { font-size: 20px; } }
+a.pop-item { text-decoration: none; box-sizing: border-box; }

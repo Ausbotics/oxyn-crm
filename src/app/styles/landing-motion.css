@@ -1,0 +1,78 @@
+/* The landing page's motion graphics, in CSS only: no scripts run any of this.
+
+   Each picture of the app plays one small story on a loop, and only small parts move:
+   - the hero: the dots in the headline's pills beat, like a status light;
+   - the lead list: the points mark on a free lead sparks now and then;
+   - follow-ups: the morning message pings, one follow-up is pressed, its label turns to Done and the count
+     drops from 2 to 1, then it all resets;
+   - the league: the streak fills in day by day, and the league badges rise one after another;
+   - insights: the bars grow as the row scrolls into view (where the browser can tie motion to scrolling).
+
+   Every rule starts from the finished, fully visible picture, so with reduced motion (where the page switches
+   all animation off) nothing is missing. */
+
+/* A pair of words that take turns in one place: the first shows, the second only while its story plays. */
+.ld-swap { display: inline-grid; justify-items: end; }
+.ld-swap > i { grid-area: 1 / 1; font-style: normal; }
+.ld-swap > i + i { opacity: 0; }
+.ld-swap-done { color: var(--a-green-ink); }
+.ld-due-count .ld-swap { justify-items: center; }
+
+@keyframes ld-spark {
+  0%, 86%, 100% { transform: none; }
+  91% { transform: scale(1.4) rotate(-12deg); }
+  96% { transform: scale(.94) rotate(5deg); }
+}
+/* Follow-ups: one 12 second story. Pressed at 2.5s, done from 3s to 10.5s, back by 11s. */
+@keyframes ld-fu-press {
+  0%, 19%, 24%, 100% { transform: none; box-shadow: 0 4px 0 var(--a-edge); }
+  21.5% { transform: translateY(3px); box-shadow: 0 1px 0 var(--a-edge); }
+}
+@keyframes ld-fu-before {
+  0%, 24% { opacity: 1; transform: none; }
+  27%, 88% { opacity: 0; transform: translateY(-5px); }
+  92%, 100% { opacity: 1; transform: none; }
+}
+@keyframes ld-fu-after {
+  0%, 24% { opacity: 0; transform: translateY(5px); }
+  27%, 88% { opacity: 1; transform: none; }
+  92%, 100% { opacity: 0; transform: translateY(5px); }
+}
+@keyframes ld-fu-rest {
+  0%, 25%, 92%, 100% { opacity: 1; }
+  30%, 88% { opacity: .5; }
+}
+@keyframes ld-fu-ping {
+  0%, 2% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--a-blue) 50%, transparent); }
+  14%, 100% { box-shadow: 0 0 0 12px transparent; }
+}
+/* The league: a day switches on, holds, and dims again; each day starts a little after the one before. */
+@keyframes ld-day-fill {
+  0%, 4% { opacity: .3; transform: scale(.84); }
+  9% { opacity: 1; transform: scale(1.12); }
+  13%, 84% { opacity: 1; transform: none; }
+  90%, 100% { opacity: .3; transform: scale(.84); }
+}
+@keyframes ld-climb {
+  0%, 16%, 100% { transform: none; }
+  8% { transform: translateY(-7px); }
+}
+@keyframes ld-grow { from { transform: scaleY(.15); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ld-lead-pts svg { transform-origin: 50% 70%; animation: ld-spark 6s var(--ld-ease) infinite; }
+  .ld-leadrow:nth-child(n + 3) .ld-lead-pts svg { animation-delay: 3s; }
+
+  .ld-due-first .ld-fakebtn { animation: ld-fu-press 12s var(--ld-ease) infinite; }
+  .ld-due .ld-swap > i { animation: ld-fu-before 12s var(--ld-ease) infinite; }
+  .ld-due .ld-swap > i + i { animation-name: ld-fu-after; }
+  .ld-due-first .ld-due-who, .ld-due-first .ld-due-quiet { animation: ld-fu-rest 12s var(--ld-ease) infinite; }
+  .ld-slack-av .brand-mark { border-radius: 9px; animation: ld-fu-ping 12s ease-out infinite; }
+
+  .ld-day-on > span { animation: ld-day-fill 9s var(--ld-ease) infinite both; animation-delay: calc(var(--i, 0) * .42s); }
+  .ld-ladder-tile { animation: ld-climb 6.4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * .2s); }
+
+  @supports (animation-timeline: view()) {
+    .ld-bar i { transform-origin: 50% 100%; animation: ld-grow linear both; animation-timeline: view(); animation-range: entry 10% cover 32%; }
+  }
+}

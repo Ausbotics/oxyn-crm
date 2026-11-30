@@ -1,0 +1,134 @@
+/* Small touches: tiny feedback moments. Flat, springy, short. Easing curves come from the --cel-* tokens
+   at the top of celebrate.css. Calm mode (.sm-calm, or the device's "reduce motion" setting) removes all
+   movement: changes are instant, with at most a 200ms fade. */
+
+.sm-root { --sm-spring: var(--cel-spring); display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; max-width: 300px; min-width: 0; }
+.sm-root button:focus-visible { outline: 2px solid var(--a-blue); outline-offset: 3px; }
+@keyframes sm-fade { from { opacity: 0; } to { opacity: 1; } }
+/* A small quiet text button for putting a finished demo back to the start. It keeps its space so nothing jumps. */
+.sm-reset { border: 0; background: transparent; font: inherit; font-size: 13px; color: var(--a-ink-3); padding: 4px 10px; border-radius: 8px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 200ms var(--cel-out), color 150ms var(--cel-out); }
+.sm-reset[data-show] { opacity: 1; pointer-events: auto; }
+.sm-reset:hover { color: var(--a-ink); text-decoration: underline; }
+/* The button plus whatever floats off it (the +1 or the Copied tag). */
+.sm-anchor { position: relative; display: inline-block; }
+
+/* ---------- 1. Mark as sent ---------- */
+.sm-sent-wrap .sm-sent { position: relative; min-width: 168px; overflow: visible; }
+.a-btn.sm-sent:not(.a-btn-ghost) { transition: background-color .18s var(--cel-out), box-shadow 260ms var(--cel-spring), transform 260ms var(--cel-spring); }
+.a-btn.sm-sent:not(.a-btn-ghost):active { transition-duration: 40ms; }
+.a-btn.sm-sent[data-done]:not(.a-btn-ghost) { background: var(--a-green); box-shadow: 0 3px 0 var(--a-green-edge); animation: sm-squash 300ms var(--cel-spring); }
+.a-btn.sm-sent[data-done]:not(.a-btn-ghost):active { transform: translateY(2px); box-shadow: 0 1px 0 var(--a-green-edge); }
+.sm-sent-label { transition: opacity .12s var(--cel-out), transform .2s var(--cel-spring); }
+.sm-sent[data-done] .sm-sent-label { opacity: 0; transform: scale(.7); }
+.sm-sent-check { position: absolute; inset: 0; margin: auto; opacity: 0; }
+.sm-sent[data-done] .sm-sent-check { opacity: 1; }
+.sm-sent-check path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.sm-sent[data-done] .sm-sent-check path { animation: sm-draw 340ms var(--cel-out) 140ms forwards; }
+@keyframes sm-draw { to { stroke-dashoffset: 0; } }
+/* No end value, so the press-down is not held back once the squash is over. */
+@keyframes sm-squash {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.06, .92); }
+  65% { transform: scale(.98, 1.04); }
+}
+.sm-plus { position: absolute; right: -6px; top: -6px; padding: 2px 9px; border-radius: 999px; background: var(--a-green-wash); color: var(--a-green-ink); border: 1px solid var(--a-green-edge); font-family: var(--font-game); font-weight: 500; font-size: 13px; pointer-events: none; animation: sm-float 800ms var(--cel-out) 100ms both; }
+@keyframes sm-float {
+  0% { opacity: 0; transform: translateY(8px) scale(.6); }
+  25% { opacity: 1; transform: translateY(-6px) scale(1.08); }
+  70% { opacity: 1; transform: translateY(-22px) scale(1); }
+  100% { opacity: 0; transform: translateY(-34px) scale(1); }
+}
+
+/* ---------- 2. Copy a tracked link ---------- */
+.sm-copy { gap: 8px; }
+.sm-copy-icon { position: relative; width: 20px; height: 20px; display: block; perspective: 120px; }
+.sm-copy-icon svg { position: absolute; inset: 0; transition: transform .26s var(--cel-spring), opacity .12s var(--cel-out); backface-visibility: hidden; }
+.sm-copy-tick { opacity: 0; transform: rotateY(-180deg); color: var(--a-green-ink); }
+.sm-copy[data-on] .sm-copy-clip { opacity: 0; transform: rotateY(180deg); }
+.sm-copy[data-on] .sm-copy-tick { opacity: 1; transform: rotateY(0); }
+/* Pressing again while the tag is showing: the check gives a small pop (two copies so it can restart). */
+.sm-copy[data-on] .sm-pop-1 { animation: sm-tickpop-a 320ms var(--cel-spring); }
+.sm-copy[data-on] .sm-pop-2 { animation: sm-tickpop-b 320ms var(--cel-spring); }
+@keyframes sm-tickpop-a { 0% { transform: rotateY(0) scale(.7); } 50% { transform: rotateY(0) scale(1.18); } 100% { transform: rotateY(0) scale(1); } }
+@keyframes sm-tickpop-b { 0% { transform: rotateY(0) scale(.7); } 50% { transform: rotateY(0) scale(1.18); } 100% { transform: rotateY(0) scale(1); } }
+.sm-pill { position: absolute; left: calc(100% + 8px); top: 50%; margin-top: -13px; height: 26px; display: inline-flex; align-items: center; padding: 0 11px; border-radius: 999px; background: var(--a-green-wash); color: var(--a-green-ink); border: 1px solid var(--a-green-edge); font-size: 13px; font-weight: 500; white-space: nowrap; pointer-events: none; animation: sm-pill 1700ms var(--cel-out) both; }
+@keyframes sm-pill {
+  0% { opacity: 0; transform: translateX(-14px) scale(.8); }
+  8% { opacity: 1; transform: translateX(2px) scale(1.04); }
+  14%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+@media (max-width: 480px) { .sm-pill { left: 50%; top: calc(100% + 10px); margin: 0; translate: -50% 0; } }
+
+/* ---------- 3. Progress bar step ---------- */
+.sm-prog { gap: 16px; }
+.sm-prog-nums { margin: 0; font-size: 14px; color: var(--a-ink-3); font-variant-numeric: tabular-nums; }
+.sm-prog-nums b { font-family: var(--font-game); font-weight: 500; font-size: 26px; color: var(--a-ink); }
+.sm-prog-wrap { position: relative; width: 100%; padding: 0 10px; box-sizing: border-box; }
+.sm-prog-bar { position: relative; height: 16px; border-radius: 8px; background: var(--a-track); overflow: hidden; }
+/* The fill has a rounded leading edge and a faint flat lighter band along its top third. */
+.sm-prog-fill { position: relative; height: 100%; border-radius: 8px; overflow: hidden; background: var(--a-yellow); box-shadow: inset 0 -3px 0 var(--a-yellow-edge); transition: width 600ms var(--cel-spring); }
+.sm-prog-fill::after { content: ""; position: absolute; left: 6px; right: 6px; top: 2px; height: 30%; border-radius: 2px; background: rgba(255, 255, 255, .4); }
+.sm-prog-fill[data-instant] { transition: none; }
+.sm-spark { position: absolute; top: 50%; margin: -11px 0 0 -1px; width: 22px; height: 22px; display: block; pointer-events: none; transition: left 600ms var(--cel-spring); animation: sm-spark 520ms var(--cel-spring) 260ms both; }
+.sm-spark svg { display: block; }
+@keyframes sm-spark {
+  0% { opacity: 0; transform: scale(.2) rotate(-30deg); }
+  45% { opacity: 1; transform: scale(1.25) rotate(8deg); }
+  100% { opacity: 0; transform: scale(.8) rotate(0); }
+}
+
+/* ---------- 4. Tab and filter press ---------- */
+.sm-chips { max-width: 340px; }
+.sm-chip-row { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sm-chip-pill { position: absolute; left: 0; top: 0; border-radius: 12px; background: var(--a-blue-wash); border: 1px solid var(--a-blue-line); box-sizing: border-box; pointer-events: none; }
+.sm-chip-pill[data-ready] { transition: transform 320ms var(--cel-spring), width 320ms var(--cel-spring), height 320ms var(--cel-spring); }
+.a-chip.sm-chip, .a-chip.sm-chip:hover { position: relative; background: transparent; border-color: transparent; box-shadow: none; }
+.a-chip.sm-chip:hover { color: var(--a-ink); }
+.a-chip.sm-chip[aria-pressed="true"] { background: transparent; border-color: transparent; box-shadow: none; color: var(--a-blue-ink); }
+.sm-n { display: inline-block; }
+.sm-bump { animation: sm-bump 350ms var(--cel-spring) both; }
+@keyframes sm-bump { 0% { transform: scale(1); } 35% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+/* ---------- 5. Streak at risk ---------- */
+.sm-risk { gap: 14px; text-align: center; }
+.sm-flame { width: 56px; height: 56px; border-radius: 50%; background: var(--a-orange); box-shadow: 0 3px 0 var(--a-orange-edge); display: grid; place-items: center; transform-origin: 50% 90%; animation: sm-breath 1000ms var(--cel-out), sm-flicker 420ms var(--cel-out) 1000ms; }
+@keyframes sm-breath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes sm-flicker { 0%, 100% { transform: none; } 35% { transform: rotate(2deg) scale(.98, 1.03); } 70% { transform: rotate(-1deg) scale(1.01, .99); } }
+.sm-nudge { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--a-orange-wash); border: 1px solid var(--a-orange-line); color: var(--a-orange-ink); font-size: 14px; font-weight: 500; line-height: 1.45; box-sizing: border-box; max-width: 100%; animation: sm-rise 400ms var(--cel-out) 300ms both; }
+@keyframes sm-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* One tiny wiggle. It has no end hold, so the press-down still works afterwards. */
+.sm-track { transform-origin: 50% 60%; animation: sm-wiggle 480ms var(--cel-out) 700ms; }
+.sm-track:active { animation: none; }
+@keyframes sm-wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-4deg); } 45% { transform: rotate(3.5deg); } 70% { transform: rotate(-2deg); } }
+
+/* ---------- Calm mode: no movement, at most a 200ms fade ---------- */
+.sm-calm .sm-plus { animation: sm-fade 200ms var(--cel-out) both; opacity: 1; transform: none; }
+.sm-calm .a-btn.sm-sent[data-done]:not(.a-btn-ghost) { animation: none; transition: none; }
+.sm-calm .a-btn, .sm-calm .sm-reset { transition: none; }
+.sm-calm .sm-sent-label, .sm-calm .sm-copy-icon svg { transition: none; }
+.sm-calm .sm-sent[data-done] .sm-sent-label { transform: none; }
+.sm-calm .sm-sent-check path { stroke-dashoffset: 0; animation: none !important; }
+.sm-calm .sm-copy[data-on] .sm-copy-clip, .sm-calm .sm-copy-tick { transform: none; }
+.sm-calm .sm-copy[data-on] .sm-pop-1, .sm-calm .sm-copy[data-on] .sm-pop-2 { animation: none; }
+.sm-calm .sm-pill { animation: sm-pill-calm 1700ms var(--cel-out) both; }
+@keyframes sm-pill-calm { 0% { opacity: 0; } 12%, 88% { opacity: 1; } 100% { opacity: 0; } }
+.sm-calm .sm-prog-fill, .sm-calm .sm-spark, .sm-calm .sm-chip-pill[data-ready] { transition: none; }
+.sm-calm .sm-spark { display: none; }
+.sm-calm .sm-bump, .sm-calm .sm-flame, .sm-calm .sm-track { animation: none; }
+.sm-calm .sm-nudge { animation: sm-fade 200ms var(--cel-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  .sm-plus { animation: sm-fade 200ms var(--cel-out) both; opacity: 1; transform: none; }
+  .a-btn.sm-sent[data-done]:not(.a-btn-ghost) { animation: none; transition: none; }
+  .sm-root .a-btn, .sm-reset { transition: none; }
+  .sm-sent-label, .sm-copy-icon svg { transition: none; }
+  .sm-sent[data-done] .sm-sent-label { transform: none; }
+  .sm-sent-check path { stroke-dashoffset: 0; animation: none !important; }
+  .sm-copy[data-on] .sm-copy-clip, .sm-copy-tick { transform: none; }
+  .sm-copy[data-on] .sm-pop-1, .sm-copy[data-on] .sm-pop-2 { animation: none; }
+  .sm-pill { animation: sm-pill-calm 1700ms var(--cel-out) both; }
+  .sm-prog-fill, .sm-spark, .sm-chip-pill[data-ready] { transition: none; }
+  .sm-spark { display: none; }
+  .sm-bump, .sm-flame, .sm-track { animation: none; }
+  .sm-nudge { animation: sm-fade 200ms var(--cel-out) both; }
+}

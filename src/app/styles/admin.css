@@ -1,0 +1,68 @@
+/* The platform console (/admin): a plain top bar, the sections as a switch, then the page.
+   Same building blocks as the app (cards, tables, buttons), with an orange "Platform" badge
+   so it's always clear this is not inside one organization. */
+.adm { min-height: 100vh; background: var(--a-page); }
+.adm-top {
+  position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 24px; background: var(--a-page); border-bottom: 1px solid var(--a-line);
+}
+.adm-brand { font-size: 22px; gap: 10px; }
+.adm-brand .brand-mark { display: block; width: 28px; height: 28px; }
+.adm-badge {
+  font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 999px; background: var(--a-orange-wash); color: var(--a-orange-ink);
+}
+.adm-me { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.adm-me form { margin: 0; }
+.adm-who { font-size: var(--fs-small); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+.adm-main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 80px; display: flex; flex-direction: column; gap: var(--gap); }
+.adm-nav { align-self: flex-start; max-width: 100%; }
+
+.adm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+.adm-list { list-style: none; margin: 0; padding: 0; }
+.adm-list > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px var(--pad); border-bottom: 1px solid var(--a-line-soft); }
+.adm-list > li:last-child { border-bottom: 0; }
+.adm-list .who b { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.adm-when, .adm-muted { font-size: var(--fs-small); color: var(--ink-3); white-space: nowrap; }
+.adm-list > li.adm-muted { justify-content: center; padding: 24px; }
+
+.adm-search { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; max-width: 520px; }
+.adm-search .input { height: 36px; }
+.adm-table td { vertical-align: top; }
+.adm-table .who b { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.adm-table tr.is-paused .who b { color: var(--ink-2); }
+.adm-email { font-size: var(--fs-small); color: var(--ink-2); overflow-wrap: anywhere; }
+.adm-acts { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; min-width: 260px; }
+.adm-acts form { margin: 0; }
+.adm-acts .role-select.input { height: 32px; padding: 0 26px 0 10px; font-size: var(--fs-small); font-weight: 500; border-radius: 10px; width: auto; }
+.adm-acts [data-tip]::after { left: auto; right: 0; transform: none; }
+.adm-error { flex-basis: 100%; margin: 2px 0 0; text-align: right; font-size: var(--fs-small); color: var(--red-ink); }
+.adm-pager { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px var(--pad); border-top: 1px solid var(--a-line-soft); }
+.adm-pager:empty { display: none; }
+
+@media (max-width: 960px) {
+  .adm-grid { grid-template-columns: minmax(0, 1fr); }
+  .adm .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm .stats .stat:nth-child(odd):last-child { grid-column: 1 / -1; }
+  .adm .stats .stat { border-bottom: 1px solid var(--a-line-soft); }
+}
+@media (max-width: 640px) {
+  .adm-top { padding: 10px 16px; }
+  .adm-brand .brand-name { display: none; }
+  .adm-who { display: none; }
+  .adm-main { padding: 20px 16px 64px; }
+  .adm-nav { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .adm-nav a { text-align: center; }
+  /* Tables become one card per row: the name on top, numbers and buttons under it. */
+  .adm-table thead { display: none; }
+  .adm-table, .adm-table tbody, .adm-table tr, .adm-table td { display: block; width: 100%; }
+  .adm-table tr { padding: 12px var(--pad); border-bottom: 1px solid var(--a-line-soft); }
+  .adm-table td { padding: 2px 0; border: 0; text-align: left; }
+  .adm-table td:first-child, .adm-table td:last-child { padding-inline: 0; }
+  .adm-table td.r { text-align: left; }
+  .adm-table td.num { font-size: var(--fs-small); color: var(--ink-2); }
+  .adm-table td.r::before { content: attr(data-label) " "; color: var(--ink-3); }
+  .adm-acts { justify-content: flex-start; min-width: 0; margin-top: 8px; }
+  .adm-error { text-align: left; }
+  .adm-search { max-width: none; }
+}

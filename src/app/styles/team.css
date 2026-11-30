@@ -1,0 +1,149 @@
+/* The Team page: the numbers at the top, the list of people, the add form and the invite link.
+   The list and the form size themselves to the room they have (container queries), not to the
+   screen, so they also behave when the menu on the left is open or closed. */
+
+/* ---------- Numbers at the top ---------- */
+@media (max-width: 960px) {
+  /* Three numbers in two columns: let the last one take the whole bottom row. */
+  .team-stats .stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* ---------- People list and form ---------- */
+.team-area { container: team / inline-size; }
+.team-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
+@container team (min-width: 1010px) {
+  .team-grid { grid-template-columns: minmax(0, 1fr) 340px; }
+}
+
+.members { container: members / inline-size; }
+.member-list { list-style: none; margin: 0; padding: 0; }
+.member {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 14px; align-items: center;
+  padding: 16px var(--pad); border-bottom: 1px solid var(--a-line-soft);
+}
+.member:last-child { border-bottom: 0; }
+.member .avatar { width: 42px; height: 42px; font-size: 15px; }
+/* Not joined yet: the same colour, drawn dashed (the app's "not yet" look). Paused: the colour is switched off. */
+.member-pending .avatar:not(.avatar-admin) { background: transparent; border: 1.5px dashed color-mix(in oklab, var(--av, var(--ink-3)) 70%, transparent); }
+.member-paused .avatar { filter: grayscale(1); opacity: 0.6; }
+.member-paused .member-title { color: var(--ink-2); }
+
+.member-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.member .pill { font-size: 12px; padding: 3px 9px; }
+.member-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; line-height: 1.4; }
+.member-title { font-size: var(--fs-body); font-weight: 500; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member-you { font-size: var(--fs-small); color: var(--ink-3); }
+.member-email { font-size: var(--fs-small); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The level prize, small, then its number in words. */
+.member .member-level { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: var(--ink-2); white-space: nowrap; }
+.member-stats { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: var(--fs-small); color: var(--ink-2); min-width: 0; }
+.member-stats .num { white-space: nowrap; }
+.member-bar { flex: 0 1 200px; min-width: 72px; }
+
+/* Buttons sit in fixed slots so they line up from row to row:
+   role, results, edit, pause (or turn on), remove. */
+.member-actions { display: grid; grid-template-columns: 112px 92px 52px 84px 84px; gap: 4px; align-items: center; }
+.member-actions .act-role { grid-column: 1; }
+.member-actions .act-main { grid-column: 2; }
+.member-actions .act-edit { grid-column: 3; }
+.member-actions .act-second { grid-column: 4; }
+.member-actions .act-delete { grid-column: 5; }
+.member-actions form { display: flex; justify-content: center; margin: 0; }
+.member-actions form .btn:not(.btn-quiet) { flex: 1; }
+/* A button keeps room for its "Pausing…" label even when idle. Here it only takes the room of what it says now,
+   so the slots stay narrow (it grows for a moment once it is clicked). */
+.member-actions .sbtn-stack > span:last-child.sbtn-hidden { display: none; }
+/* While a button is asking "are you sure?" its longer label gets its own line, right-aligned. */
+.member-actions .confirm:has(> button[type="submit"]) { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
+
+/* The role: a small menu when you may change it, plain words when you can't. */
+.role-pick { display: block; min-width: 0; }
+.role-select.input { height: 32px; padding: 0 28px 0 10px; font-size: var(--fs-small); font-weight: 500; border-radius: 10px; cursor: pointer; }
+.role-fixed { font-size: var(--fs-small); font-weight: 500; color: var(--ink-2); padding-left: 11px; }
+.pill-owner { background: var(--a-orange-wash); color: var(--a-orange-ink); }
+.member-error { margin: 6px 0 0; font-size: var(--fs-small); color: var(--red-ink); }
+.members-head-right { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+
+@container members (max-width: 759px) {
+  .member { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .member-actions { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+  .member-actions form { display: block; }
+  .member-actions .btn-quiet { padding: 0 8px; }
+  .member-actions .role-pick { width: 116px; }
+  .member-actions .role-fixed { padding-left: 0; margin-right: 6px; }
+  .member-bar { flex-basis: 160px; }
+}
+
+/* ---------- Sections (People, Invites, Organization, Activity) ---------- */
+.team-tabs { align-self: flex-start; max-width: 100%; }
+.team-tabs a { display: inline-flex; align-items: center; }
+@media (max-width: 480px) {
+  .team-tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .team-tabs a { justify-content: center; }
+}
+
+/* ---------- Invites ---------- */
+.team-invites { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; container: invites / inline-size; }
+.invite-error { font-size: var(--fs-small); }
+.invite-list { list-style: none; margin: 0; padding: 0; }
+.invite-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: 14px var(--pad); border-bottom: 1px solid var(--a-line-soft); }
+.invite-row:last-child { border-bottom: 0; }
+.invite-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 220px; }
+.invite-who b { font-weight: 500; font-size: var(--fs-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.invite-who > span { font-size: var(--fs-small); color: var(--ink-3); }
+.invite-late { color: var(--red-ink); }
+.invite-row.is-expired .invite-who b { color: var(--ink-2); }
+.invite-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.invite-acts form { margin: 0; }
+
+/* ---------- Organization ---------- */
+.org-area { display: flex; flex-direction: column; gap: var(--gap); max-width: 720px; }
+.org-form .field { max-width: 560px; }
+.saved-tick { font-size: var(--fs-small); font-weight: 600; color: var(--a-green-ink); background: var(--a-green-wash); padding: 3px 10px; border-radius: 999px; }
+.slack-status { font-size: var(--fs-small); color: var(--ink-3); }
+.slack-status.is-on { color: var(--a-green-ink); }
+.danger-card { border-color: var(--red-line); }
+.danger-card .card-head h2 { color: var(--red-ink); }
+.danger-name { font-weight: 700; color: var(--ink); }
+.btn-danger-solid { background: var(--a-red); border-color: var(--a-red); color: #fff; box-shadow: 0 4px 0 var(--a-red-edge); }
+.btn-danger-solid:hover { background: var(--a-red); color: #fff; filter: brightness(1.05); }
+.btn-danger-solid:disabled { background: var(--a-grey); border-color: var(--a-grey-edge); color: var(--a-grey-ink); box-shadow: 0 4px 0 var(--a-grey-edge); cursor: default; filter: none; }
+.org-owner-note { border-top: 0; padding: 0; }
+
+/* ---------- Activity ---------- */
+.activity-list .tl-dot.act-people { background: var(--a-blue); }
+.activity-list .tl-dot.act-invite { background: var(--a-green); }
+.activity-list .tl-dot.act-settings { background: var(--a-grey-ink); }
+.activity-list .tl-dot.act-warn { background: var(--a-red); }
+.activity-when { font-size: var(--fs-small); color: var(--ink-3); white-space: nowrap; }
+.activity-list .tl-main b { font-weight: 400; color: var(--ink); }
+
+/* ---------- Add someone ---------- */
+.invite-card { container: invite / inline-size; }
+.invite-card .invite-form { padding: var(--pad); }
+@container invite (min-width: 600px) {
+  /* Wide (the form sits under the list): name, email and button on one line. */
+  .invite-card .invite-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 16px; }
+  .invite-card .invite-lead { grid-column: 1 / -1; }
+  .invite-card .invite-form .btn-primary { height: 43px; }
+}
+
+/* ---------- The invite link, after adding someone ----------
+ */
+.notice.invite-notice {
+  display: block; padding: 18px var(--pad); color: var(--ink-2);
+}
+.invite-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.invite-notice .card-title { color: var(--ink); }
+.invite-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: -8px; }
+.invite-link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+.invite-link .code-line { flex: 1 1 280px; min-width: 0; background: var(--card); border: 1px solid color-mix(in oklab, var(--g-teal) 38%, var(--rule-strong)); }
+.invite-link .btn { flex-shrink: 0; min-width: 136px; }
+
+/* Password reset link under a person */
+.member-reset { margin-top: 6px; }
+.member-reset .btn { padding-left: 0; }
+.reset-link { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; max-width: 640px; }
+.reset-link p { margin: 0; }
+.reset-error { margin-top: 4px; }
+.member:has(.reset-link) { align-items: start; }

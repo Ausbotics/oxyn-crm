@@ -1,0 +1,273 @@
+import { and, asc, desc, eq, gt, gte, ilike, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import type { Db } from "@/db";
+import { emails, leads } from "@/db/schema";
+import { newId } from "@/lib/ids";
+import { LEAD_HOLD_MS, leadState, type LeadFilters, type LeadFollowUp, type LeadInput, type LeadRecord } from "@/lib/leads";
+import { followUpDue } from "./shared/follow-up-due";
+import type { LeadChoices, LeadCounts, LeadListItem, LeadRepository, LeadSaveResult } from "../contracts/lead";
+
+/** The viewer's emails in this organization whose follow-up reminder is due now (the shared rule). */
+function dueFor(orgId: string, ownerId: string, now = new Date()): SQL {
+  return and(eq(emails.orgId, orgId), eq(emails.ownerId, ownerId), followUpDue(now))!;
+}
+
+/* ---------- The lead states in SQL (the same rule as leadState() in src/lib/leads.ts) ---------- */
+
+/** A hold younger than LEAD_HOLD_DAYS that hasn't been sent. */
+function heldNow(now = Date.now()): SQL {
+  return and(isNull(leads.contactedAt), isNotNull(leads.heldAt), gt(leads.heldAt, new Date(now - LEAD_HOLD_MS)))!;
+}
+function contactedNow(): SQL {
+  return isNotNull(leads.contactedAt);
+}
+/** Not sent, and either never held or the hold has run out. */
+function openNow(now = Date.now()): SQL {
+  return and(isNull(leads.contactedAt), or(isNull(leads.heldAt), lte(leads.heldAt, new Date(now - LEAD_HOLD_MS))))!;
+}
+
+const escapeLike = (v: string) => v.replace(/[\\%_]/g, "\\$&");
+
+/** Matches one whole tag inside the comma separated `tags` column, any capitals, with or without a space after commas. */
+function hasTag(tag: string): SQL {
+  const t = escapeLike(tag);
+  return or(
+    ilike(leads.tags, t),
+    ilike(leads.tags, `${t},%`),
+    ilike(leads.tags, `${t}, %`),
+    ilike(leads.tags, `%,${t}`),
+    ilike(leads.tags, `%, ${t}`),
+    ilike(leads.tags, `%,${t},%`),
+    ilike(leads.tags, `%, ${t},%`),
+    ilike(leads.tags, `%,${t}, %`),
+    ilike(leads.tags, `%, ${t}, %`),
+  )!;
+}
+
+/** The WHERE part: always this organization, plus the filters (shared by the list, the counts, the export and bulk delete). */
+function scoped(orgId: string, f: LeadFilters | null, me: string): SQL {
+  const parts: (SQL | undefined)[] = [eq(leads.orgId, orgId)];
+  if (f) {
+    const now = Date.now();
+    const heldOrContacted = or(heldNow(now), contactedNow());
+    if (f.tab === "open") parts.push(openNow(now));
+    if (f.tab === "held") parts.push(heldNow(now));
+    if (f.tab === "contacted") parts.push(contactedNow());
+    if (f.tab === "mine") parts.push(and(eq(leads.heldBy, me), heldOrContacted));
+    if (f.q) {
+      const like = `%${escapeLike(f.q)}%`;
+      parts.push(or(ilike(leads.email, like), ilike(leads.name, like), ilike(leads.company, like)));
+    }
+    if (f.company) parts.push(eq(leads.company, f.company));
+    if (f.industry) parts.push(eq(leads.industry, f.industry));
+    if (f.country) parts.push(eq(leads.country, f.country));
+    if (f.source) parts.push(eq(leads.source, f.source));
+    if (f.tag) parts.push(hasTag(f.tag));
+    if (f.by) parts.push(and(eq(leads.heldBy, f.by), heldOrContacted));
+    if (f.added) parts.push(eq(leads.addedBy, f.added));
+  }
+  return and(...parts)!;
+}
+
+const cols = {
+  id: leads.id,
+  email: leads.email,
+  name: leads.name,
+  company: leads.company,
+  title: leads.title,
+  phone: leads.phone,
+  website: leads.website,
+  city: leads.city,
+  country: leads.country,
+  industry: leads.industry,
+  source: leads.source,
+  tags: leads.tags,
+  notes: leads.notes,
+  createdAt: leads.createdAt,
+  addedBy: leads.addedBy,
+  heldBy: leads.heldBy,
+  heldAt: leads.heldAt,
+  contactedAt: leads.contactedAt,
+  emailId: leads.emailId,
+};
+
+const asRecord = <R extends { heldAt: Date | null; contactedAt: Date | null }>(r: R, now = Date.now()) => ({ ...r, state: leadState(r, now) });
+
+/** Every detail column, from a cleaned input. */
+const details = (v: LeadInput) => ({
+  email: v.email,
+  name: v.name,
+  company: v.company,
+  title: v.title,
+  phone: v.phone,
+  website: v.website,
+  city: v.city,
+  country: v.country,
+  industry: v.industry,
+  source: v.source,
+  tags: v.tags,
+  notes: v.notes,
+});
+
+function codeOf(err: unknown): string | undefined {
+  return (err as { cause?: { code?: string } })?.cause?.code ?? (err as { code?: string })?.code;
+}
+
+export class DrizzleLeadRepository implements LeadRepository {
+  constructor(private readonly db: Db) {}
+
+  async list(orgId: string, filters: LeadFilters, viewerId: string, page: { limit: number; offset: number }): Promise<LeadListItem[]> {
+    // The viewer's own due reminder for this address (only looked for on leads the viewer contacted).
+    const due = this.db
+      .select({ j: sql`json_build_object('emailId', ${emails.id}, 'step', ${emails.step}, 'subject', ${emails.label})` })
+      .from(emails)
+      .where(and(dueFor(orgId, viewerId), sql`lower(${emails.recipientEmail}) = lower(${leads.email})`))
+      .orderBy(asc(emails.followUpAt))
+      .limit(1);
+    const followUp = sql<LeadFollowUp | null>`CASE WHEN ${leads.heldBy} = ${viewerId} AND ${leads.contactedAt} IS NOT NULL THEN (${due}) END`;
+    const rows = await this.db
+      .select({ ...cols, followUp })
+      .from(leads)
+      .where(scoped(orgId, filters, viewerId))
+      .orderBy(desc(leads.createdAt), desc(leads.id))
+      .limit(page.limit)
+      .offset(page.offset);
+    const now = Date.now();
+    return rows.map((r) => ({ ...asRecord(r, now), followUp: (typeof r.followUp === "string" ? JSON.parse(r.followUp) : r.followUp) ?? null }));
+  }
+
+  async count(orgId: string, filters: LeadFilters, viewerId: string): Promise<number> {
+    const [row] = await this.db.select({ n: sql<number>`count(*)::int` }).from(leads).where(scoped(orgId, filters, viewerId));
+    return Number(row?.n ?? 0);
+  }
+
+  async counts(orgId: string, viewerId: string, since: Date): Promise<LeadCounts> {
+    const now = Date.now();
+    const mine = eq(leads.heldBy, viewerId);
+    const n = (where: SQL | undefined) => sql<number>`count(*) filter (where ${where})::int`;
+    const [row] = await this.db
+      .select({
+        open: n(openNow(now)),
+        held: n(heldNow(now)),
+        contacted: n(contactedNow()),
+        mine: n(and(mine, or(heldNow(now), contactedNow()))),
+        mineContacted: n(and(mine, contactedNow())),
+        mineSince: n(and(mine, contactedNow(), gte(leads.contactedAt, since))),
+      })
+      .from(leads)
+      .where(eq(leads.orgId, orgId));
+    const z = (v: number | undefined) => Number(v ?? 0);
+    return { open: z(row?.open), held: z(row?.held), contacted: z(row?.contacted), mine: z(row?.mine), mineContacted: z(row?.mineContacted), mineSince: z(row?.mineSince) };
+  }
+
+  async heldBy(orgId: string, userId: string, limit: number): Promise<LeadRecord[]> {
+    const rows = await this.db
+      .select(cols)
+      .from(leads)
+      .where(and(eq(leads.orgId, orgId), eq(leads.heldBy, userId), heldNow()))
+      .orderBy(asc(leads.heldAt))
+      .limit(limit);
+    return rows.map((r) => asRecord(r));
+  }
+
+  async choices(orgId: string, limit: number): Promise<LeadChoices> {
+    const distinct = async (col: typeof leads.company | typeof leads.industry | typeof leads.country | typeof leads.source) => {
+      const rows = await this.db.selectDistinct({ v: col }).from(leads).where(and(eq(leads.orgId, orgId), isNotNull(col))).orderBy(col).limit(limit);
+      return rows.map((r) => r.v ?? "").filter((v) => v.trim() !== "");
+    };
+    const tags = async () => {
+      const rows = await this.db.selectDistinct({ v: leads.tags }).from(leads).where(and(eq(leads.orgId, orgId), isNotNull(leads.tags))).limit(limit * 5);
+      const seen = new Map<string, string>();
+      for (const r of rows)
+        for (const t of (r.v ?? "").split(",")) {
+          const tag = t.trim();
+          if (tag && !seen.has(tag.toLowerCase())) seen.set(tag.toLowerCase(), tag);
+        }
+      return [...seen.values()].sort((x, y) => x.localeCompare(y)).slice(0, limit);
+    };
+    const [companies, industries, countries, sources, tagList] = await Promise.all([
+      distinct(leads.company),
+      distinct(leads.industry),
+      distinct(leads.country),
+      distinct(leads.source),
+      tags(),
+    ]);
+    return { companies, industries, countries, sources, tags: tagList };
+  }
+
+  async find(orgId: string, id: string): Promise<LeadRecord | null> {
+    const [row] = await this.db.select(cols).from(leads).where(and(eq(leads.orgId, orgId), eq(leads.id, id))).limit(1);
+    return row ? asRecord(row) : null;
+  }
+
+  async create(orgId: string, addedBy: string, input: LeadInput): Promise<{ result: "saved"; id: string } | { result: "taken" }> {
+    const id = newId();
+    try {
+      await this.db.insert(leads).values({ id, orgId, ...details(input), addedBy });
+      return { result: "saved", id };
+    } catch (err) {
+      // The database itself refuses a second copy of an address in one organization, even from two saves at once.
+      if (codeOf(err) === "23505") return { result: "taken" };
+      throw err;
+    }
+  }
+
+  async update(orgId: string, id: string, input: LeadInput): Promise<LeadSaveResult> {
+    try {
+      // One statement: the row changes only if the email is unchanged or the lead is open.
+      const [done] = await this.db
+        .update(leads)
+        .set(details(input))
+        .where(and(eq(leads.orgId, orgId), eq(leads.id, id), or(sql`lower(${leads.email}) = ${input.email}`, openNow())))
+        .returning({ id: leads.id });
+      if (done) return "saved";
+    } catch (err) {
+      if (codeOf(err) === "23505") return "taken";
+      throw err;
+    }
+    return (await this.find(orgId, id)) ? "locked" : "missing";
+  }
+
+  async insertMany(orgId: string, addedBy: string, inputs: LeadInput[]): Promise<number> {
+    if (!inputs.length) return 0;
+    // One statement, so it is all-or-nothing. onConflictDoNothing() with no target also covers the (org, lower(email)) unique index.
+    const res = await this.db
+      .insert(leads)
+      .values(inputs.map((v) => ({ id: newId(), orgId, ...details(v), addedBy })))
+      .onConflictDoNothing()
+      .returning({ id: leads.id });
+    return res.length;
+  }
+
+  async deleteOpen(orgId: string, id: string): Promise<LeadRecord | null> {
+    const [row] = await this.db.delete(leads).where(and(eq(leads.orgId, orgId), eq(leads.id, id), openNow())).returning(cols);
+    return row ? asRecord(row) : null;
+  }
+
+  async deleteMatching(orgId: string, filters: LeadFilters, viewerId: string): Promise<number> {
+    const rows = await this.db.delete(leads).where(scoped(orgId, filters, viewerId)).returning({ id: leads.id });
+    return rows.length;
+  }
+
+  async unlock(orgId: string, id: string): Promise<LeadRecord | null> {
+    const before = await this.find(orgId, id);
+    if (!before || before.state === "open" || !before.heldAt) return null;
+    // Only if nobody changed it in between (the same person and email), so the notice goes to the right person.
+    const same = and(
+      before.heldBy ? eq(leads.heldBy, before.heldBy) : isNull(leads.heldBy),
+      before.emailId ? eq(leads.emailId, before.emailId) : isNull(leads.emailId),
+      isNotNull(leads.heldAt),
+    );
+    const [done] = await this.db
+      .update(leads)
+      .set({ heldBy: null, heldAt: null, emailId: null, contactedAt: null })
+      .where(and(eq(leads.orgId, orgId), eq(leads.id, id), same))
+      .returning({ id: leads.id });
+    return done ? before : null;
+  }
+
+  async exportRows(orgId: string, filters: LeadFilters, viewerId: string, limit: number): Promise<LeadRecord[]> {
+    const rows = await this.db.select(cols).from(leads).where(scoped(orgId, filters, viewerId)).orderBy(desc(leads.createdAt), desc(leads.id)).limit(limit);
+    const now = Date.now();
+    return rows.map((r) => asRecord(r, now));
+  }
+}
