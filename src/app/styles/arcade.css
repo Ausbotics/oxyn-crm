@@ -227,13 +227,7 @@ th { font-size: 13px; font-weight: 500; }
 .a-block, .a-tile.a-filled { box-shadow: 0 3px 0 var(--a-edge, var(--a-blue-edge)); }
 .input, input.input, select.input, textarea.input { border-width: 1px; }
 
-/* Sidebar: a barely tinted panel with a hairline edge; the current page is a small white card. */
-.side { background: var(--a-side); border-right-width: 1px; border-right-color: var(--a-line); }
-.nav a { height: 42px; gap: 12px; border-width: 1px; font-size: 14px; font-weight: 500; color: var(--a-ink-2); }
-.nav a:hover { background: light-dark(#f1f1ef, #1f2023); }
-.nav a[aria-current="page"] { background: var(--a-card); border-color: var(--a-line); color: var(--a-ink); box-shadow: var(--a-shadow); }
-.nav-ic, .nav-ic svg { width: 22px; height: 22px; }
-.side-foot { border-top-width: 1px; }
+/* Sidebar: styled in shell.css (quiet rows, line icons, the current page as a small white card). */
 
 /* ==========================================================================
    APP IN A BOX (2026-11-28, from the "Direction A" artifact): on wide screens the menu
@@ -242,17 +236,7 @@ th { font-size: 13px; font-weight: 500; }
    ========================================================================== */
 @media (min-width: 961px) {
   .shell { background: var(--a-page); }
-  .side { background: transparent; border-right: 0; padding: 18px 12px 14px; }
-  .side-foot { border-top: 0; }
-  .nav { gap: 2px; margin-top: 18px; }
-  .nav a { height: 38px; padding: 0 10px; border-radius: 9px; }
-  .nav a:hover { background: light-dark(rgba(24, 24, 22, .045), rgba(255, 255, 255, .05)); }
-  .nav a[aria-current="page"] {
-    background: var(--a-card); border-color: transparent; color: var(--a-ink);
-    box-shadow: 0 0 0 1px var(--a-line), 0 1px 2px light-dark(rgba(24, 24, 22, .06), rgba(0, 0, 0, .35));
-  }
-  .nav-ic, .nav-ic svg { width: 20px; height: 20px; }
-  .side-track { margin-top: 16px; height: 40px; border-radius: 10px; }
+  .side { background: transparent; border-right: 0; }
 
   .main {
     width: auto; max-width: none; margin: 10px 10px 10px 0; box-sizing: border-box;
@@ -346,19 +330,22 @@ th { font-size: 13px; font-weight: 500; }
   .side-close:hover { background: var(--a-sunken); color: var(--a-ink); }
 
   .shell .nav, .shell[data-side="closed"] .nav {
-    flex-direction: column; align-items: stretch; gap: 2px; margin: 18px 0 0; overflow-y: auto; overflow-x: hidden; flex: 0 1 auto; min-height: 0;
+    flex-direction: column; align-items: stretch; gap: 16px; margin: 16px 0 0; overflow-y: auto; overflow-x: hidden; flex: 0 1 auto; min-height: 0;
   }
+  .shell[data-side="closed"] .nav-group { align-items: stretch; }
+  .shell[data-side="closed"] .nav-heading { display: block; }
+  .shell[data-side="closed"] .nav-group + .nav-group { margin-top: 0; padding-top: 0; border-top: 0; }
   .shell .nav a, .shell[data-side="closed"] .nav a, .nav a:not([aria-current="page"]) {
-    height: 46px; padding: 0 12px; gap: 14px; width: auto; justify-content: flex-start; font-size: 15px; border-radius: 10px;
+    height: 44px; padding: 0 12px; gap: 12px; width: auto; justify-content: flex-start; border-radius: 10px;
   }
   .nav a:not([aria-current="page"]) .nav-label { position: static; width: auto; height: auto; margin: 0; clip-path: none; }
   .nav-label { font-size: 15px; }
-  .shell .nav a[aria-current="page"] { background: var(--a-card); border-color: var(--a-line); }
-  .nav-ic, .nav-ic svg { width: 22px; height: 22px; }
-  .shell .side-track, .shell[data-side="closed"] .side-track { display: inline-flex; width: 100%; height: 46px; margin: 16px 0 0; padding: 0 14px; font-size: 15px; border-radius: 12px; flex: none; }
+  .nav-heading { padding-inline: 12px; }
+  .nav-ic svg { width: 19px; height: 19px; }
+  .shell .side-track, .shell[data-side="closed"] .side-track { display: inline-flex; width: 100%; height: 46px; margin: 14px 0 0; padding: 0 14px; font-size: 15px; border-radius: 12px; flex: none; }
   .side-track svg { display: block; width: 18px; height: 18px; }
   .shell[data-side="closed"] .side-track-label { position: static; width: auto; height: auto; margin: 0; clip-path: none; }
-  .shell .side-foot, .shell[data-side="closed"] .side-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--a-line); width: auto; display: block; }
+  .shell .side-foot, .shell[data-side="closed"] .side-foot { margin-top: auto; padding-top: 12px; width: auto; display: block; }
   .side .user-menu summary { padding: 8px; gap: 10px; }
   .side .user-menu .who-me, .shell[data-side="closed"] .side .who-me { display: flex; }
   .side .user-menu .chev { display: block; }
@@ -371,9 +358,8 @@ th { font-size: 13px; font-weight: 500; }
   .shell[data-drawer="open"] .side .nav a, .shell[data-drawer="open"] .side .side-track, .shell[data-drawer="open"] .side .side-foot {
     animation: mnav-in 260ms cubic-bezier(.32,.72,0,1) both; animation-delay: calc(90ms + var(--n, 0) * 30ms);
   }
-  .nav a:nth-child(1) { --n: 0; } .nav a:nth-child(2) { --n: 1; } .nav a:nth-child(3) { --n: 2; } .nav a:nth-child(4) { --n: 3; }
-  .nav a:nth-child(5) { --n: 4; } .nav a:nth-child(6) { --n: 5; } .nav a:nth-child(7) { --n: 6; }
-  .side .side-track { --n: 7; } .side .side-foot { --n: 8; }
+  /* Each menu row carries its own --n (set in Nav.tsx); the Log button goes first, your name last. */
+  .side .side-track { --n: 0; } .side .side-foot { --n: 11; }
 
   /* Calm mode: everything fades, nothing slides. */
   @media (prefers-reduced-motion: reduce) {

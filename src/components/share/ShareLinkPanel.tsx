@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { createShareLink, stopSharing } from "@/app/share-actions";
 import type { ShareState } from "@/server/services/share.service";
 import type { ShareOps } from "./share-ops";
@@ -17,6 +17,8 @@ export function ShareLinkPanel({ ops, state, base }: { ops: ShareOps; state: Sha
   const [expiry, setExpiry] = useState("never");
   const [copied, setCopied] = useState(false);
   const [, start] = useTransition();
+  // Stop sharing switches the link off at once. If the server says no, the link comes back.
+  const [shown, switchOff] = useOptimistic<ShareState, ShareState>(state, (_before, next) => next);
   const field = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -25,8 +27,8 @@ export function ShareLinkPanel({ ops, state, base }: { ops: ShareOps; state: Sha
     return () => window.clearTimeout(t);
   }, [copied]);
 
-  const link = state.link ? `${base}${state.link.path}` : null;
-  const legacy = state.legacyPath ? `${base}${state.legacyPath}` : null;
+  const link = shown.link ? `${base}${shown.link.path}` : null;
+  const legacy = shown.legacyPath ? `${base}${shown.legacyPath}` : null;
 
   const copy = async (url: string) => {
     try {
@@ -57,6 +59,7 @@ export function ShareLinkPanel({ ops, state, base }: { ops: ShareOps; state: Sha
     setBusy("stop");
     setError(null);
     start(async () => {
+      switchOff({ ...state, link: null, legacyPath: null });
       const r = await stopSharing(kind, targetId);
       if (!r.ok) setError(r.message);
       else {
@@ -80,7 +83,7 @@ export function ShareLinkPanel({ ops, state, base }: { ops: ShareOps; state: Sha
             </button>
           </div>
           <p className="share-note">
-            {when(state.link!.expiresAt)} · opened {state.link!.views} {state.link!.views === 1 ? "time" : "times"}
+            {when(shown.link!.expiresAt)} · opened {shown.link!.views} {shown.link!.views === 1 ? "time" : "times"}
           </p>
         </>
       ) : legacy ? (

@@ -96,6 +96,19 @@ export class LeadService {
     return this.repos.leads.update(ctx.orgId, leadId, input);
   }
 
+  /**
+   * Anyone in the organization can lock an open lead for themselves, without logging an email. It is held
+   * the same way an email hold is (and frees on the same timer, or when someone unlocks it). False when it
+   * is already held, contacted or missing.
+   */
+  async lock(ctx: Ctx, leadId: string): Promise<boolean> {
+    const ok = await this.repos.leads.hold(ctx.orgId, leadId, ctx.userId);
+    if (ok) {
+      await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "lead.lock", targetType: "lead", targetId: leadId });
+    }
+    return ok;
+  }
+
   /** Adds the rows from a CSV file. Addresses already in this organization's list are skipped. */
   async importRows(ctx: Ctx, inputs: LeadInput[], info: { fileName: string; skipped: number }): Promise<{ added: number; duplicates: number }> {
     // The action already limits the file; this keeps any other caller inside the same limit.

@@ -1,6 +1,6 @@
 "use client";
 
-import { POINTS_LEAD, POINTS_SENT } from "@/lib/game";
+import { POINTS_SENT } from "@/lib/game";
 import { FormModal } from "../FormModal";
 import { TrackEmailForm } from "./TrackEmailForm";
 import { useTrackEmail } from "./useTrackEmail";
@@ -33,7 +33,7 @@ export function TrackEmailModal() {
       submitLabel="Log email"
       pendingText="Saving…"
       error={fresh ? state.message : undefined}
-      note={`Earns ${POINTS_SENT} point once sent, ${POINTS_LEAD} more when it's to a lead from the lead list.`}
+      note={`Earns ${POINTS_SENT} point once sent.`}
     >
       <TrackEmailForm t={t} />
     </FormModal>

@@ -90,13 +90,31 @@ export async function updateLead(leadId: string, _prev: LeadFormState, form: For
 /** Owner or admin only, and only while the lead is open. */
 export async function deleteLead(leadId: string): Promise<void> {
   const { ctx, leads } = await leadsFor();
-  await guarded(() => leads.remove(ctx, leadId));
+  let gone = false;
+  await guarded(async () => {
+    gone = await leads.remove(ctx, leadId);
+  });
+  // Someone else may have held or emailed it first. The row comes back with this notice.
+  if (!gone) redirect(`/leads?error=${encodeURIComponent("This lead is no longer open, so it can't be deleted.")}`);
+}
+
+/** Anyone in the organization: holds an open lead for themselves without logging an email. */
+export async function lockLead(leadId: string): Promise<void> {
+  const { ctx, leads } = await leadsFor();
+  const held = await leads.lock(ctx, leadId);
+  revalidatePath("/leads");
+  // Someone else got there first. The row comes back with this notice.
+  if (!held) redirect(`/leads?error=${encodeURIComponent("Someone else has this lead now, so it can't be locked for you.")}`);
 }
 
 /** Owner or admin only: makes a held or contacted lead open again and tells the person who had it. */
 export async function unlockLead(leadId: string): Promise<void> {
   const { ctx, leads } = await leadsFor();
-  await guarded(() => leads.unlock(ctx, leadId));
+  let freed = false;
+  await guarded(async () => {
+    freed = await leads.unlock(ctx, leadId);
+  });
+  if (!freed) redirect(`/leads?error=${encodeURIComponent("This lead changed before it could be unlocked. Check the list and try again.")}`);
 }
 
 /**

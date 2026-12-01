@@ -2,6 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { FormRow, FormSection } from "@/components/FormModal";
+import { SearchBar } from "@/components/SearchBar";
 import { isEmail } from "@/lib/format";
 import type { LeadField, LeadFormState } from "@/lib/leads";
 import { nameFromEmail, tidySite } from "./lead-format";
@@ -170,7 +171,16 @@ export function LeadFields({
 
         <FormSection title="Company">
           <FormRow>
-            <Text idPrefix={idPrefix} name="company" label="Company" values={values} set={set} list={dl("company")} suggestions={suggestions.companies} placeholder="Acme" />
+            <SearchBar
+              id={`${idPrefix}-company`}
+              name="company"
+              label="Company"
+              value={values.company}
+              onChange={(v) => set("company", v)}
+              suggestions={suggestions.companies}
+              placeholder="Search or type a company"
+              hint={suggestions.companies?.length ? "Matches companies already in your list." : undefined}
+            />
             <Text
               idPrefix={idPrefix}
               name="website"

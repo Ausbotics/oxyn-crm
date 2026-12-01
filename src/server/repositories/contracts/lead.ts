@@ -52,6 +52,8 @@ export interface LeadRepository {
   deleteMatching(orgId: string, filters: LeadFilters, viewerId: string): Promise<number>;
   /** Makes a held or contacted lead open again. Returns the lead as it was before, or null when it was already open or isn't there. */
   unlock(orgId: string, id: string): Promise<LeadRecord | null>;
+  /** Holds an open lead for this person without an email (one statement). False when it is held, contacted or missing. */
+  hold(orgId: string, id: string, userId: string): Promise<boolean>;
   /** Leads matching the filters for a spreadsheet file, newest first. */
   exportRows(orgId: string, filters: LeadFilters, viewerId: string, limit: number): Promise<LeadRecord[]>;
 }

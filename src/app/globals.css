@@ -106,10 +106,19 @@
   --gap: 24px; /* between cards */
   --gap-page: 28px; /* between the big blocks of a page */
 
-  --font-head: var(--font-instrument), "Helvetica Neue", Arial, sans-serif;
-  --font-body: var(--font-inter), -apple-system, "Segoe UI", sans-serif;
-  /* Game pieces only (levels, prizes, points, stamps, places). */
-  --font-game: var(--font-fredoka), var(--font-instrument), "Helvetica Neue", sans-serif;
+  /* The app's type is Satoshi everywhere. The landing page (/welcome) sets its own fonts in landing.css. */
+  --font-head: "Satoshi", -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Satoshi", -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-game: "Satoshi", -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Satoshi by Indian Type Foundry (Fontshare, OFL-style FFL licence in public/fonts/satoshi). Variable 300–900. */
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/satoshi/Satoshi-Variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }

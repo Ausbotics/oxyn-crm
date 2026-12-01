@@ -1,27 +1,27 @@
-import { POINTS_LEAD, POINTS_SENT } from "@/lib/game";
+import { POINTS_SENT } from "@/lib/game";
 import type { LeadCounts } from "@/server/repositories/contracts/lead";
+import { Bolt } from "./LeadIcons";
 import { nf } from "./lead-format";
 
-const PAY = [
-  { n: 1, label: "You log the email", pts: POINTS_SENT, c: "a-c-blue" },
-  { n: 2, label: "Extra because it's a lead from the list", pts: POINTS_LEAD, c: "a-c-pink" },
-];
+const PAY = [{ n: 1, label: "You log the email", pts: POINTS_SENT, c: "a-c-blue" }];
 
-/** "How a quest pays": the points for each step. */
-export function LeadPayCard() {
+/** "How a quest pays", in one line for the page header: the points for each step. */
+export function LeadPayNote() {
   return (
-    <section className="a-card a-card-pad lq-card" aria-label="How a quest pays">
-      <h3 className="a-title a-title-md">How a quest pays</h3>
+    <p className="lq-paynote" aria-label="How a quest pays">
+      <span className="lq-paynote-k">How a quest pays</span>
       {PAY.map((p) => (
-        <div className="lq-pay" key={p.n}>
+        <span className="lq-paynote-step" key={p.n}>
           <span className={`a-badge ${p.c}`} aria-hidden="true">
             {p.n}
           </span>
-          <span className="lq-pay-label">{p.label}</span>
-          <b className="lq-pay-pts">+{p.pts}</b>
-        </div>
+          {p.label}
+          <b className="lq-pay-pts">
+            <Bolt />+{p.pts}
+          </b>
+        </span>
       ))}
-    </section>
+    </p>
   );
 }
 

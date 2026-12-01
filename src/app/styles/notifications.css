@@ -65,8 +65,4 @@ a.nt-item:hover, button.nt-item:hover { background: var(--a-sunken); }
 @media (max-width: 600px) { .nt-acts { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .nt-badge, .nt-pop svg, .nt-panel { animation: none; } }
 
-/* Make room in the side bar header so the name stays whole next to the bell. */
-.side-top { gap: 4px; padding-left: 10px; }
-.shell:not([data-side="closed"]) .side-top .side-toggle.btn,
-.shell:not([data-side="closed"]) .side-top .nt-bell.btn { width: 28px; }
 .nt-bell[aria-expanded="true"]::after { display: none !important; }

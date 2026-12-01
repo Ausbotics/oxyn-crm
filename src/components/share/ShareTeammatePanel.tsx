@@ -1,29 +1,39 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { shareWithTeammate } from "@/app/share-actions";
 import type { ShareState } from "@/server/services/share.service";
 import type { ShareOps } from "./share-ops";
 
 /** The "Share with a teammate" part. */
 export function ShareTeammatePanel({ ops, state }: { ops: ShareOps; state: ShareState }) {
-  const { kind, targetId, busy, setBusy, setError, setNote } = ops;
+  const { kind, targetId, busy, setBusy, setError } = ops;
   const [mate, setMate] = useState("");
   const [message, setMessage] = useState("");
+  // The "Sent" line is the sent-with-you confirmation. It shows at once, and goes away if the server says no.
+  const [sentLine, setSentLine] = useState<string | null>(null);
+  const [shownSent, showSent] = useOptimistic<string | null, string | null>(sentLine, (_before, next) => next);
   const [, start] = useTransition();
 
   const send = () => {
     if (!mate) return;
+    const sendTo = mate;
+    const sendMessage = message;
+    const first = state.mates.find((m) => m.id === mate)?.name.split(" ")[0] ?? "They";
     setBusy("mate");
     setError(null);
-    setNote(null);
     start(async () => {
-      const r = await shareWithTeammate(kind, targetId, mate, message);
-      if (!r.ok) setError(r.message);
-      else {
-        setNote(`Sent. ${r.name.split(" ")[0]} will see it under Shared with me.`);
-        setMate("");
-        setMessage("");
+      showSent(`Sent. ${first} will see it under Shared with me.`);
+      setMate("");
+      setMessage("");
+      const r = await shareWithTeammate(kind, targetId, sendTo, sendMessage);
+      if (!r.ok) {
+        // Put the choice back so they can try again.
+        setError(r.message);
+        setMate(sendTo);
+        setMessage(sendMessage);
+      } else {
+        setSentLine(`Sent. ${r.name.split(" ")[0]} will see it under Shared with me.`);
       }
       setBusy(null);
     });
@@ -49,6 +59,11 @@ export function ShareTeammatePanel({ ops, state }: { ops: ShareOps; state: Share
             {busy === "mate" ? "Sending…" : "Send to teammate"}
           </button>
         </>
+      )}
+      {shownSent && (
+        <p className="share-note" role="status">
+          {shownSent}
+        </p>
       )}
     </section>
   );

@@ -248,6 +248,17 @@ export class DrizzleLeadRepository implements LeadRepository {
     return rows.length;
   }
 
+  async hold(orgId: string, id: string, userId: string): Promise<boolean> {
+    // Only an open lead (never sent, and no live hold) can be taken; the same rule the email claim uses.
+    const cutoff = new Date(Date.now() - LEAD_HOLD_MS);
+    const [row] = await this.db
+      .update(leads)
+      .set({ heldBy: userId, heldAt: new Date(), emailId: null, contactedAt: null })
+      .where(and(eq(leads.orgId, orgId), eq(leads.id, id), isNull(leads.contactedAt), or(isNull(leads.heldBy), lte(leads.heldAt, cutoff))))
+      .returning({ id: leads.id });
+    return Boolean(row);
+  }
+
   async unlock(orgId: string, id: string): Promise<LeadRecord | null> {
     const before = await this.find(orgId, id);
     if (!before || before.state === "open" || !before.heldAt) return null;

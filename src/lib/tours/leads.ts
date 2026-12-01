@@ -34,8 +34,8 @@ export function leadsOverview(f: LeadsFlags): TourStep[] {
     {
       anchor: "leads-tools",
       title: "Add leads",
-      description: "<b>Add lead</b> types one person in. <b>Import CSV</b> adds many at once from a spreadsheet saved as CSV.",
-      side: "left",
+      description: "<b>Add lead</b> types one person in. The <b>⋯</b> menu has <b>Import CSV</b> to add many at once, plus the guides.",
+      side: "bottom",
     },
     {
       anchor: "leads-tools-m",
@@ -71,7 +71,7 @@ export function addLeadGuide(tools: LeadTools, f: LeadsFlags): TourStep[] {
   return [
     f.fresh
       ? { anchor: "leads-start", title: "Press Add a lead", description: "It opens a short form for one person.", side: "top", prepare: () => (closeDialogs(), tools?.open(null)) }
-      : { anchor: "leads-tools", title: "Press Add lead", description: "It opens a short form for one person.", side: "left", prepare: () => (closeDialogs(), tools?.open(null)) },
+      : { anchor: "leads-tools", title: "Press Add lead", description: "It opens a short form for one person.", side: "bottom", prepare: () => (closeDialogs(), tools?.open(null)) },
     { anchor: "lead-add-fields", title: "Fill in what you know", description: "Only the <b>Email</b> is needed. Name, company, website, source and tags help your team choose who to write to. Earlier answers are suggested so everyone spells things the same way.", side: "right", prepare: open },
     { anchor: "lead-add-another", title: "Adding several?", description: "<b>Save and add another</b> saves this one and clears the form, keeping the source and tags so a batch from the same place is quick.", side: "left", prepare: open },
     { anchor: "modal-foot", title: "Save the lead", description: "Press <b>Add lead</b> to save. The lead joins the shared list as open. <b>Cancel</b> saves nothing.", side: "top", prepare: open },
@@ -84,7 +84,7 @@ export function importLeadsGuide(tools: LeadTools, f: LeadsFlags): TourStep[] {
   return [
     f.fresh
       ? { anchor: "leads-start", title: "Press Import a CSV", description: "A CSV is a plain spreadsheet file. In Google Sheets or Excel choose File, then Download or Save as, then CSV.", side: "top", prepare: () => (closeDialogs(), tools?.open(null)) }
-      : { anchor: "leads-tools", title: "Press Import CSV", description: "A CSV is a plain spreadsheet file. In Google Sheets or Excel choose File, then Download or Save as, then CSV.", side: "left", prepare: () => (closeDialogs(), tools?.open(null)) },
+      : { anchor: "leads-tools", title: "Open ⋯, then Import CSV", description: "A CSV is a plain spreadsheet file. In Google Sheets or Excel choose File, then Download or Save as, then CSV.", side: "left", prepare: () => (closeDialogs(), tools?.open(null)) },
     { anchor: "lead-import-sample", title: "Not sure how it should look?", description: "<b>Download a sample file</b> gives you a small CSV with every column we understand. You need an <b>Email</b> column. Name, company, job title, phone, website, city, country, industry, source, tags and notes are optional.", side: "bottom", prepare: open },
     { anchor: "lead-import-file", title: "Choose your file", description: "Press the file box and pick your CSV. Anything in a column we do not know is ignored.", side: "bottom", prepare: open },
     { anchor: "modal-foot", title: "Import", description: "Press <b>Import</b>. You then see how many leads were added, how many were skipped because the address was already on your list, and any rows skipped because the email did not look right. <b>Cancel</b> adds nothing.", side: "top", prepare: open },
@@ -104,7 +104,7 @@ export function emailLeadGuide(): TourStep[] {
 /** Task: find the right leads. */
 export function findLeadsGuide(f: LeadsFlags): TourStep[] {
   return [
-    { anchor: "leads-tabs", title: "Start with a tab", description: "<b>All</b>, <b>Open</b>, <b>Held</b>, <b>Contacted</b> or <b>Mine</b>. The number is how many are in each.", side: "bottom", prepare: closeDialogs },
+    { anchor: "leads-tabs", title: "Start with a tab", description: "<b>All</b>, <b>Open</b>, <b>Held</b>, <b>Contacted</b> or <b>Mine</b>. The totals above the tabs show how many are in each.", side: "bottom", prepare: closeDialogs },
     { anchor: "leads-search", title: "Search", description: "Looks through names, email addresses and companies.", side: "bottom" },
     { anchor: f.fresh ? "leads-start" : "leads-filters", title: "Add filters", description: "Choose a company, country, industry, source, tag, or a teammate. Several filters work together. Press the small x on a chip to remove one, or <b>Clear all</b>.", side: "left" },
     { anchor: "leads-filters-m", title: "Add filters", description: "Open <b>Filters</b> and choose from the lists. Several filters work together.", side: "bottom" },

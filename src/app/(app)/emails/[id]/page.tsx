@@ -10,7 +10,7 @@ import { EmailGuide } from "@/components/tour/PageGuides";
 import { requireUser } from "@/lib/auth";
 import { seenGuide } from "@/lib/tours/seen";
 import { iso } from "@/lib/format";
-import { POINTS_LEAD, POINTS_SENT } from "@/lib/game";
+import { POINTS_SENT } from "@/lib/game";
 import { LEAD_HOLD_DAYS } from "@/lib/leads";
 import { baseUrl } from "@/lib/request";
 import { ctxOf, service } from "@/server/services/base";
@@ -93,9 +93,7 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
       }}
       steps={{
         firstName: firstName || "this person",
-        worth: email.forLead
-          ? `Worth ${POINTS_SENT + POINTS_LEAD} points${isMine ? "" : ` to ${email.ownerName.split(" ")[0]}`} once it's sent: it's to a lead from the list.`
-          : `Worth ${POINTS_SENT} point${isMine ? "" : ` to ${email.ownerName.split(" ")[0]}`} once it's sent.`,
+        worth: `Worth ${POINTS_SENT} point${isMine ? "" : ` to ${email.ownerName.split(" ")[0]}`} once it's sent.`,
       }}
       share={readOnly ? null : <ShareCard emailId={email.id} shareUrl={email.shareToken ? `${base}/share/${email.shareToken}` : null} />}
       readOnly={readOnly}

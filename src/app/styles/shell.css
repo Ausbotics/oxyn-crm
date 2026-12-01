@@ -1,60 +1,71 @@
-/* The app shell (arcade look: white, 2px lines, flat colour): the menu down the left, the page on the right.
-   Each page in the menu has a small line drawing; the page you are on is marked in the app's blue.
-   Closed, the menu folds to a narrow strip (the mark, the open button, the page drawings, your initials).
-   Below 960px it becomes a compact top bar. */
-.shell { --side-w: 248px; display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100vh; }
-.shell[data-side="closed"] { --side-w: 68px; }
+/* The app shell: the menu down the left, the page on the right.
+   The menu is quiet (after Attio, Linear, Twenty on Mobbin): compact 32px rows, thin line icons in a
+   muted ink, small section labels, and the current page lifted as a small white card with a blue icon.
+   Closed, it folds to a narrow strip of icons with hover notes. Below 960px it becomes a drawer (arcade.css). */
+.shell { --side-w: 244px; display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100vh; }
+.shell[data-side="closed"] { --side-w: 60px; }
 
 .side {
-  position: sticky; top: 0; height: 100vh; z-index: 10; min-width: 0;
+  --side-hover: light-dark(rgba(24, 24, 22, .045), rgba(255, 255, 255, .055));
+  --side-press: light-dark(rgba(24, 24, 22, .07), rgba(255, 255, 255, .08));
+  --side-card-ring: 0 0 0 1px var(--a-line), 0 1px 2px light-dark(rgba(24, 24, 22, .06), rgba(0, 0, 0, .4));
+  position: sticky; top: 0; height: 100vh; z-index: 10; min-width: 0; box-sizing: border-box;
   display: flex; flex-direction: column;
-  padding: 24px 16px 14px; background: var(--a-page); border-right: 1px solid var(--a-line);
+  padding: 14px 10px 12px; background: var(--a-page); border-right: 1px solid var(--a-line);
 }
 
-/* Brand and the fold button share the top line. */
-.side-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 36px; padding-left: 6px; }
-.brand { display: flex; align-items: center; gap: 9px; min-width: 0; text-decoration: none; white-space: nowrap; font-family: var(--font-game); font-weight: 500; font-size: 23px; letter-spacing: 0; line-height: 1; color: var(--a-blue); border-radius: var(--radius-sm); }
-/* The logo sits before the name; when the menu is folded only the logo shows. */
+/* Brand, the bell and the fold button share the top line. */
+.side-top { display: flex; align-items: center; gap: 2px; min-height: 32px; padding: 0 2px 0 8px; }
+.side-top .brand { flex: 1; }
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; text-decoration: none; white-space: nowrap; font-family: var(--font-game); font-weight: 500; font-size: 18px; letter-spacing: -0.01em; line-height: 1; color: var(--a-ink); border-radius: 6px; }
 .brand-name { overflow: hidden; text-overflow: ellipsis; padding-bottom: 1px; }
-.brand-mark { width: 30px; height: 30px; flex-shrink: 0; display: block; object-fit: contain; }
-.side-toggle.btn { width: 32px; height: 32px; padding: 0; flex-shrink: 0; color: var(--ink-3); border-radius: 10px; }
-.side-toggle.btn:hover { color: var(--ink); }
+.brand-mark { width: 24px; height: 24px; flex-shrink: 0; display: block; object-fit: contain; }
+.side-top .side-toggle.btn, .side-top .nt-bell.btn {
+  width: 28px; height: 28px; padding: 0; flex-shrink: 0; border-radius: 7px; color: var(--a-ink-3);
+  background: transparent; border: 0; box-shadow: none; transition: background-color .12s, color .12s;
+}
+.side-top .side-toggle.btn:hover, .side-top .nt-bell.btn:hover { color: var(--a-ink); background: var(--side-hover); }
+.side-top .side-toggle svg, .side-top .nt-bell svg { width: 17px; height: 17px; }
 .side-toggle[data-tip]::after { top: 50%; bottom: auto; left: calc(100% + 8px); transform: translateY(-50%); }
 
-/* Pages, as words with a flat coloured picture. The current page: a blue wash with a 2px blue line. */
-.nav { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin-top: 22px; }
+/* The main action, right under the workspace: the app's blue pressable button. */
+.side-track { margin-top: 12px; width: 100%; height: 40px; gap: 9px; flex: none; border-radius: 10px; }
+.side-track svg { width: 18px; height: 18px; flex: none; }
+
+/* Pages, in small groups with a muted label. */
+.nav { display: flex; flex-direction: column; gap: 14px; min-width: 0; margin-top: 16px; }
+.nav-group { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.nav-heading { padding: 0 10px 5px; font-size: 12px; font-weight: 500; line-height: 1.2; color: var(--a-ink-3); white-space: nowrap; overflow: hidden; }
 .nav a {
-  display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px;
-  text-decoration: none; color: var(--a-ink-2); border: 2px solid transparent;
-  border-radius: 12px; white-space: nowrap;
-  transition: background-color 0.12s, color 0.12s;
+  position: relative; display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px;
+  text-decoration: none; color: var(--a-ink-2); border: 0; border-radius: 8px; white-space: nowrap;
+  transition: background-color .12s, color .12s, box-shadow .12s;
 }
-.nav a:hover { color: var(--a-ink); background: var(--a-sunken); }
-.nav-ic { width: 26px; height: 26px; flex: none; display: grid; place-items: center; }
-.nav-ic svg { display: block; width: 26px; height: 26px; }
-.nav a[aria-current="page"] { color: var(--a-blue-ink); background: var(--a-blue-wash); border-color: var(--a-blue-line); }
-.nav a:focus-visible { outline-offset: -2px; border-radius: 12px; }
-.nav-label { overflow: hidden; text-overflow: ellipsis; }
+.nav a:hover { color: var(--a-ink); background: var(--side-hover); }
+.nav a:active { background: var(--side-press); }
+.nav-ic { width: 18px; height: 18px; flex: none; display: grid; place-items: center; color: var(--a-ink-3); transition: color .12s; }
+.nav-ic svg { display: block; width: 17px; height: 17px; }
+.nav a:hover .nav-ic { color: var(--a-ink-2); }
+.nav-label { overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 500; line-height: 1.2; letter-spacing: -0.005em; }
+.nav a[aria-current="page"] { color: var(--a-ink); background: var(--a-card); box-shadow: var(--side-card-ring); }
+.nav a[aria-current="page"] .nav-ic { color: var(--a-blue-ink); }
+.nav a:focus-visible { outline-offset: -2px; border-radius: 8px; }
 /* The page name is a hover note only when the menu is folded (the words are hidden then). */
 .nav a[data-tip]::after { display: none; }
 
-/* The main action, under the pages. */
-.side-track { margin-top: 18px; width: 100%; gap: 9px; flex: none; }
-.side-track svg { width: 18px; height: 18px; flex: none; }
-
 /* Your name at the bottom: click for your level, appearance and signing out. */
-.side-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--a-line); }
+.side-foot { margin-top: auto; padding-top: 10px; }
 .user-menu { position: relative; }
 .user-menu summary {
-  list-style: none; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 12px;
+  list-style: none; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px;
   cursor: pointer; color: var(--ink); transition: background-color 0.12s;
 }
 .user-menu summary::-webkit-details-marker { display: none; }
-.user-menu summary:hover, .user-menu[open] summary { background: var(--a-sunken); }
+.user-menu summary:hover, .user-menu[open] summary { background: var(--side-hover, var(--a-sunken)); }
 .user-menu summary:focus-visible { outline-offset: -2px; border-radius: 12px; }
-.user-menu .avatar { width: 32px; height: 32px; font-size: var(--fs-micro); }
+.user-menu .avatar { width: 30px; height: 30px; font-size: var(--fs-micro); }
 .who-me { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
-.who-me .name { font-size: var(--fs-ui); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-me .name { font-size: 13.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Your level under your name: the prize you hold, then a short line. A thin bar in the prize's colour runs to the next level. */
 .who-me .lvl { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--fs-micro); color: var(--ink-2); }
 .who-me .lvl .lv-prize { margin-left: -1px; }
@@ -68,9 +79,9 @@
 .user-menu[open] .chev { transform: rotate(180deg); }
 
 .user-pop {
-  position: absolute; z-index: 40; bottom: calc(100% + 8px); left: -6px; right: -6px;
+  position: absolute; z-index: 40; bottom: calc(100% + 8px); left: -6px; right: auto; width: 300px; max-width: calc(100vw - 24px);
   display: flex; flex-direction: column; gap: 8px; padding: 10px;
-  background: var(--a-card); border: 1px solid var(--a-line); border-radius: 16px; box-shadow: 0 4px 0 var(--a-line);
+  background: var(--a-card); border: 1px solid var(--a-line); border-radius: 12px; box-shadow: var(--pop-shadow);
 }
 .user-pop hr { border: 0; border-top: 1px solid var(--a-line-soft); margin: 2px -10px; }
 .pop-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; padding: 2px 6px 0; }
@@ -107,25 +118,29 @@
 .pop-item { text-transform: uppercase; letter-spacing: .07em; font-size: 12px; font-weight: 600; }
 .pop-item:focus-visible { outline-offset: -2px; }
 
-/* ---------- Folded: a narrow strip ---------- */
+/* ---------- Folded: a narrow strip of icons ---------- */
 .shell[data-side="closed"] .side { padding-inline: 10px; align-items: center; }
-.shell[data-side="closed"] .side-top { flex-direction: column; gap: 14px; padding-left: 0; }
+.shell[data-side="closed"] .side-top { flex-direction: column; gap: 8px; padding: 0; }
+.shell[data-side="closed"] .side-top .brand { flex: none; margin-bottom: 4px; }
 .shell[data-side="closed"] .brand-name,
 .shell[data-side="closed"] .who-me,
 .shell[data-side="closed"] .user-menu .chev { display: none; }
 .shell[data-side="closed"] .side-foot { width: 100%; display: flex; justify-content: center; }
 .shell[data-side="closed"] .user-menu summary { padding: 4px; }
-.shell[data-side="closed"] .user-pop { left: 0; right: auto; width: 252px; }
+.shell[data-side="closed"] .user-pop { left: 0; right: auto; width: 300px; }
 @media (min-width: 961px) {
-  /* The page drawings stay: just the tiles, with the page name as a hover note. */
-  .shell[data-side="closed"] .nav { align-items: center; margin-top: 22px; }
-  .shell[data-side="closed"] .nav a { width: 48px; padding: 0; justify-content: center; }
+  .shell[data-side="closed"] .nav { align-items: center; gap: 0; margin-top: 12px; }
+  .shell[data-side="closed"] .nav-group { align-items: center; }
+  /* Group labels give way to a short hairline. */
+  .shell[data-side="closed"] .nav-heading { display: none; }
+  .shell[data-side="closed"] .nav-group + .nav-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--a-line); }
+  .shell[data-side="closed"] .nav a { width: 36px; height: 34px; padding: 0; justify-content: center; }
   .shell[data-side="closed"] .nav-label,
   .shell[data-side="closed"] .side-track-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .shell[data-side="closed"] .nav a[data-tip]:hover::after,
   .shell[data-side="closed"] .nav a[data-tip]:focus-visible::after { display: block; top: 50%; bottom: auto; left: calc(100% + 10px); transform: translateY(-50%); }
-  /* The main action stays too, as its drawing. */
-  .shell[data-side="closed"] .side-track { width: 48px; padding: 0; margin-top: 14px; }
+  /* The main action stays too, as its icon. */
+  .shell[data-side="closed"] .side-track { width: 40px; padding: 0; margin-top: 12px; }
 }
 
 /* Phones and small tablets (960px and below): the top bar and the slide-in menu are styled in arcade.css ("MOBILE MENU"). */

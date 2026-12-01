@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { markAllNoticesRead } from "@/app/notification-actions";
+import { MarkAllButton, NoticesProvider, UnreadChip } from "@/components/notifications/NoticesContext";
 import { NoticeRow } from "@/components/notifications/NoticeRow";
-import { SubmitButton } from "@/components/SubmitButton";
 import { Empty, PageHead } from "@/components/ui";
 import { NotificationsGuide } from "@/components/tour/PageGuides";
 import { requireUser } from "@/lib/auth";
@@ -45,19 +44,15 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   );
 
   return (
-    <>
+    <NoticesProvider unread={unread}>
       <PageHead title="Notifications" sub="Follow-up reminders, lead news and news from your team.">
         <NotificationsGuide seen={guideSeen} hasAny={items.length > 0} />
-        {unread > 0 && (
-          <form action={markAllNoticesRead} data-tour="notes-markall">
-            <SubmitButton className="btn" pendingText="Marking…">Mark all as read</SubmitButton>
-          </form>
-        )}
+        <MarkAllButton />
       </PageHead>
 
       <nav className="nt-chips" aria-label="Filter notifications" data-tour="notes-filters">
         {chip("All", "/notifications", !kind && !unreadOnly)}
-        {chip("Unread", href({ filter: "unread" }), unreadOnly && !kind, unread)}
+        <UnreadChip to={href({ filter: "unread" })} on={unreadOnly && !kind} />
         {FILTER_KINDS.map((k) => chip(KIND_LABELS[k], href({ kind: k, filter: unreadOnly ? "unread" : undefined }), kind === k))}
       </nav>
 
@@ -77,6 +72,6 @@ export default async function NotificationsPage({ searchParams }: { searchParams
           </div>
         )}
       </section>
-    </>
+    </NoticesProvider>
   );
 }

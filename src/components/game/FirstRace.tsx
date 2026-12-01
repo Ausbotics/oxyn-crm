@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LeagueBadge } from "@/components/league/LeagueBadge";
 import { TrackButton } from "@/components/TrackEmail";
-import { POINTS_LEAD, POINTS_SENT } from "@/lib/game";
+import { POINTS_SENT } from "@/lib/game";
 
 /**
  * The leaderboard for an organization where nobody has logged an email yet: one friendly card
@@ -23,9 +23,6 @@ export function FirstRace({ alone, canInvite }: { alone: boolean; canInvite: boo
       <ol className="lb-first-steps" aria-label="How points are earned">
         <li>
           <b className="a-num">+{POINTS_SENT}</b> You log the email
-        </li>
-        <li>
-          <b className="a-num">+{POINTS_LEAD}</b> It&apos;s to a lead from the list
         </li>
       </ol>
       <div className="lb-first-actions">

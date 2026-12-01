@@ -67,6 +67,19 @@
 }
 .guide-menu button:hover, .guide-menu button:focus-visible { background: var(--hover); }
 .guide-menu-sep { height: 1px; margin: 4px 6px; background: var(--rule-strong); }
+/* The "⋯" form of the menu (a page's secondary actions, then its guides). */
+.guide-dots { padding: 0; width: 36px; height: 36px; justify-content: center; }
+.guide-menu-acts { display: flex; flex-direction: column; }
+.guide-menu-acts form { display: block; margin: 0; }
+.guide-menu a.guide-menu-link {
+  display: block; padding: 9px 12px; border-radius: 10px; color: var(--ink); font-size: 14px; text-decoration: none;
+}
+.guide-menu a.guide-menu-link:hover, .guide-menu a.guide-menu-link:focus-visible { background: var(--hover); }
+.guide-menu button.guide-menu-danger { color: var(--red-ink, #b8343a); }
+.guide-menu button.guide-menu-danger[data-armed] { background: var(--hover); font-weight: 600; }
+.guide-menu-label { padding: 6px 12px 2px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.guide-menu button svg { vertical-align: -3px; margin-right: 8px; color: var(--ink-3); }
+.guide-menu button.guide-menu-sub { padding-left: 36px; font-size: 13.5px; color: var(--ink-2); }
 
 /* Where a page has no header bar of its own, the Guide button sits on its own quiet line at the top, on the right. */
 .guide-row { display: flex; justify-content: flex-end; }

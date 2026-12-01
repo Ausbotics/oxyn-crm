@@ -1,9 +1,6 @@
-import { LEVELS, leagueFor, POINTS_LEAD, POINTS_SENT } from "@/lib/game";
+import { LEVELS, leagueFor, POINTS_SENT } from "@/lib/game";
 
-const RULES = [
-  { label: "You log the email", pts: POINTS_SENT, c: "blue" },
-  { label: "It's to a lead from the list", pts: POINTS_LEAD, c: "pink" },
-] as const;
+const RULES = [{ label: "You log the email", pts: POINTS_SENT, c: "blue" }] as const;
 
 /** How points work, in plain words, from the real point values. */
 export function HowPoints({ level }: { level: number }) {

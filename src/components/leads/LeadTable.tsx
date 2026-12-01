@@ -21,7 +21,7 @@ export function LeadNoMatch({ f }: { f: LeadFilters }) {
   );
 }
 
-/** The page of leads, then "Showing 1-100 of N" with Previous / Show more. */
+/** The page of leads as a list with column headings, and the count and pager in its footer. */
 export function LeadTable({
   rows,
   myHeld,
@@ -51,12 +51,27 @@ export function LeadTable({
     <>
       <div className="a-card lq-list" data-tour="leads-list">
         <div className="a-list">
+          <div className="lq-thead" aria-hidden="true">
+            <span className="lq-th-lead">Lead</span>
+            <span>Company</span>
+            <span>Status</span>
+            <span />
+          </div>
           {rows.map((r) => (
             <LeadRowItem key={r.id} r={r} meId={meId} isAdmin={isAdmin} suggestions={suggestions} />
           ))}
         </div>
         <HeldSeen userId={meId} ids={heldIds} />
+        <ListFoot f={f} from={from} to={to} matching={matching} total={total} narrowed={narrowed} />
       </div>
+    </>
+  );
+}
+
+/** Under the rows, inside the card: "Showing 1–100 of N" with Previous / Show more. */
+function ListFoot({ f, from, to, matching, total, narrowed }: { f: LeadFilters; from: number; to: number; matching: number; total: number; narrowed: boolean }) {
+  return (
+    <>
       <div className="lq-foot">
         <span className="a-muted-text">
           {narrowed ? `Showing ${nf(from)}–${nf(to)} of ${nf(matching)} (${nf(total)} in all)` : `Showing ${nf(from)}–${nf(to)} of ${nf(matching)}`}

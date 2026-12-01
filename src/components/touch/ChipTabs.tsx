@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Announce } from "@/components/celebrate/parts";
 
-export type ChipTab = { key: string; label: string; count: number; href: string };
+/** `count` is optional: leave it out when the totals are shown elsewhere on the page. */
+export type ChipTab = { key: string; label: string; count?: number; href: string };
 
 /**
  * Filter tabs that are real links (they work without scripts). On press, one soft highlight slides to the pressed
@@ -61,12 +62,14 @@ export function ChipTabs({ tabs, current, label, className = "", tour }: { tabs:
           }}
         >
           {t.label}
-          <span key={t.key === active ? tick : 0} className={`a-chip-n tt-n${t.key === active && tick > 0 ? " sm-bump" : ""}`}>
-            {t.count}
-          </span>
+          {t.count !== undefined && (
+            <span key={t.key === active ? tick : 0} className={`a-chip-n tt-n${t.key === active && tick > 0 ? " sm-bump" : ""}`}>
+              {t.count}
+            </span>
+          )}
         </Link>
       ))}
-      {tick > 0 && now && <Announce key={tick} text={`Showing ${now.label.toLowerCase()}, ${now.count}`} delay={0} />}
+      {tick > 0 && now && <Announce key={tick} text={now.count === undefined ? `Showing ${now.label.toLowerCase()}` : `Showing ${now.label.toLowerCase()}, ${now.count}`} delay={0} />}
     </nav>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { Announce } from "@/components/celebrate/parts";
 import { doneFollowUp, setFollowUp, snoozeFollowUp } from "@/app/actions";
 import { TrackButton } from "@/components/TrackEmail";
@@ -33,6 +34,7 @@ export function FollowUpCard({ emailId, pick, reminder, nextId }: Props) {
   const [choice, setChoice] = useState<string>("2d");
   const [custom, setCustom] = useState("");
   const [, start] = useTransition();
+  const [error, setError] = useState("");
   const now = useNow();
   // Done pops a check and the row slides away; Snooze slides it out to the right. Then the new state slides in.
   const [out, setOut] = useState<"done" | "snooze" | null>(null);
@@ -41,18 +43,32 @@ export function FollowUpCard({ emailId, pick, reminder, nextId }: Props) {
   useEffect(() => {
     calm.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }, []);
-  const later = (kind: "done" | "snooze", fn: () => void) => {
+  // Plays the slide-out for Done or Snooze. The save runs at the same moment, so the slide never waits for the server.
+  const slide = (kind: "done" | "snooze") => {
     if (out) return;
     setOut(kind);
     window.setTimeout(
       () => {
         setOut(null);
         setEntered((n) => n + 1);
-        fn();
       },
       calm.current ? 120 : kind === "done" ? 420 : 300,
     );
   };
+
+  // Shows the new reminder at once, then saves it. If saving fails, the reminder goes back and says why.
+  function saveNow(next: Reminder, run: () => Promise<void>) {
+    setError("");
+    start(async () => {
+      change(next);
+      try {
+        await run();
+      } catch (err) {
+        if (isRedirectError(err)) throw err;
+        setError("Couldn't save that just now. Please try again.");
+      }
+    });
+  }
 
   const active = shown.at && !shown.doneAt;
   const customIso = pickedDayIso(custom);
@@ -61,32 +77,19 @@ export function FollowUpCard({ emailId, pick, reminder, nextId }: Props) {
   function save() {
     const at = choice === "custom" ? customIso! : dayStartIso(CHOICES.find((c) => c.key === choice)!.days);
     setEditing(false);
-    start(async () => {
-      change({ at, doneAt: null });
-      await setFollowUp(emailId, at);
-    });
+    saveNow({ at, doneAt: null }, () => setFollowUp(emailId, at));
   }
 
   function snooze(days: number) {
-    later("snooze", () => snoozeNow(days));
-  }
-
-  function snoozeNow(days: number) {
-    start(async () => {
-      change({ ...shown, at: new Date(Date.now() + days * 86_400_000).toISOString(), doneAt: null });
-      await snoozeFollowUp(emailId, days);
-    });
+    if (out) return;
+    slide("snooze");
+    saveNow({ ...shown, at: new Date(Date.now() + days * 86_400_000).toISOString(), doneAt: null }, () => snoozeFollowUp(emailId, days));
   }
 
   function done() {
-    later("done", doneNow);
-  }
-
-  function doneNow() {
-    start(async () => {
-      change({ ...shown, doneAt: new Date().toISOString() });
-      await doneFollowUp(emailId);
-    });
+    if (out) return;
+    slide("done");
+    saveNow({ ...shown, doneAt: new Date().toISOString() }, () => doneFollowUp(emailId));
   }
 
   const choosing = editing || (!shown.at && !nextId);
@@ -139,7 +142,8 @@ export function FollowUpCard({ emailId, pick, reminder, nextId }: Props) {
               )}
             </div>
           </div>
-        ) : active ? (
+        ) : (active || out) ? (
+          // While the slide-out plays, keep this view on screen even though the reminder has already changed.
           <div className={`tt-swap${out ? ` tt-out-${out}` : entered ? " tt-in" : ""}`} key={entered}>
             <p className="small muted">We&apos;ll remind you to follow up with {pick.name}.</p>
             <div className="fu-actions">
@@ -175,6 +179,12 @@ export function FollowUpCard({ emailId, pick, reminder, nextId }: Props) {
               </button>
             </div>
           </div>
+        )}
+
+        {error && (
+          <p className="tt-error" role="alert">
+            {error}
+          </p>
         )}
 
         {!nextId && (

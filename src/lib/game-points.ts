@@ -2,27 +2,25 @@
 
 // ---------- Points ----------
 
-/** Every email logged and marked sent. */
+/** Every email logged and marked sent. Leads from the lead list earn no extra points. */
 export const POINTS_SENT = 1;
-/** Added when that email was for a lead from the shared lead list. */
-export const POINTS_LEAD = 2;
 /** The most one email can earn. */
-export const POINTS_MAX = POINTS_SENT + POINTS_LEAD;
+export const POINTS_MAX = POINTS_SENT;
 
-/** "1 point for each email you log, and 2 more when it's to a lead from the lead list." */
-export const POINTS_RULE = `${POINTS_SENT} point for each email you log, and ${POINTS_LEAD} more when it's to a lead from the lead list.`;
+/** "1 point for each email you log." */
+export const POINTS_RULE = `${POINTS_SENT} point for each email you log.`;
 
 export type EmailOutcome = "draft" | "sent";
 
-/** Points one email earned: 0 if not sent yet, 1 sent, 3 sent to a lead from the lead list. */
-export function pointsForEmail(status: EmailOutcome, forLead: boolean): number {
+/** Points one email earned: 0 if not sent yet, 1 once sent. */
+export function pointsForEmail(status: EmailOutcome, _forLead: boolean): number {
   if (status === "draft") return 0;
-  return forLead ? POINTS_SENT + POINTS_LEAD : POINTS_SENT;
+  return POINTS_SENT;
 }
 
-/** Points from totals. `leadEmails` counts sent emails that were for a lead from the lead list. */
-export function points(t: { sent: number; leadEmails: number }): number {
-  return t.sent * POINTS_SENT + t.leadEmails * POINTS_LEAD;
+/** Points from totals. `leadEmails` is kept for the stats; it earns nothing. */
+export function points(t: { sent: number; leadEmails?: number }): number {
+  return t.sent * POINTS_SENT;
 }
 
 // ---------- Ranking ----------
@@ -75,16 +73,12 @@ export function howLong(ms: number): string {
 }
 
 
-/** Which of an email's two point steps it has earned so far: sent (+1), and sent to a lead (+2). */
-export function emailPointSteps(status: EmailOutcome, forLead: boolean): { key: "sent" | "lead"; label: string; points: number; earned: boolean }[] {
-  return [
-    { key: "sent", label: "Sent", points: POINTS_SENT, earned: status !== "draft" },
-    { key: "lead", label: "To a lead from the list", points: POINTS_LEAD, earned: status !== "draft" && forLead },
-  ];
+/** The one point step an email can earn: sent (+1). */
+export function emailPointSteps(status: EmailOutcome, _forLead: boolean): { key: "sent"; label: string; points: number; earned: boolean }[] {
+  return [{ key: "sent", label: "Sent", points: POINTS_SENT, earned: status !== "draft" }];
 }
 
 /** One plain line explaining an email's points so far, for a hover note. */
-export function emailPointsNote(status: EmailOutcome, forLead: boolean): string {
-  if (status === "draft") return forLead ? `Worth ${POINTS_MAX} points once it's sent` : `Worth ${POINTS_SENT} point once it's sent`;
-  return forLead ? `${POINTS_SENT} for sending, ${POINTS_LEAD} for writing to a lead from the list` : `${POINTS_SENT} for sending`;
+export function emailPointsNote(status: EmailOutcome, _forLead: boolean): string {
+  return status === "draft" ? `Worth ${POINTS_SENT} point once it's sent` : `${POINTS_SENT} for sending`;
 }

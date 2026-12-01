@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { doneFollowUp, snoozeFollowUp } from "@/app/actions";
 import { TrackButton } from "@/components/TrackEmail";
 import { SNOOZE_CHOICES, dueWords, type DueItem } from "@/lib/follow-up-time";
@@ -23,8 +24,12 @@ export function FollowUpsDue({ items }: { items: DueItem[] }) {
   const [, start] = useTransition();
   const now = useNow();
   const calm = useRef(false);
+  // The pending "fold away" timers, so a failed save can cancel its timer and bring the row back for good.
+  const timers = useRef(new Map<string, number>());
   useEffect(() => {
     calm.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const pending = timers.current;
+    return () => pending.forEach((t) => window.clearTimeout(t));
   }, []);
   // Once the page has caught up, forget the ones that are really gone.
   useEffect(() => {
@@ -43,17 +48,25 @@ export function FollowUpsDue({ items }: { items: DueItem[] }) {
     setFailed(false);
     setLeaving((l) => ({ ...l, [id]: kind }));
     const wait = calm.current ? 200 : kind === "done" ? 860 : 600;
-    window.setTimeout(() => {
-      setGone((g) => new Set(g).add(id));
-      setLeaving((l) => {
-        const { [id]: _drop, ...rest } = l;
-        return rest;
-      });
-    }, wait);
+    timers.current.set(
+      id,
+      window.setTimeout(() => {
+        timers.current.delete(id);
+        setGone((g) => new Set(g).add(id));
+        setLeaving((l) => {
+          const { [id]: _drop, ...rest } = l;
+          return rest;
+        });
+      }, wait),
+    );
     start(async () => {
       try {
         await run();
-      } catch {
+      } catch (err) {
+        if (isRedirectError(err)) throw err;
+        // Cancel the fold-away timer so the row is not hidden after the failure.
+        window.clearTimeout(timers.current.get(id));
+        timers.current.delete(id);
         setGone((g) => {
           const n = new Set(g);
           n.delete(id);

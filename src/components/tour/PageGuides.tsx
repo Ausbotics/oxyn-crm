@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { useLeadTools } from "@/components/leads/tools-context";
 import { GuideButton } from "@/components/tour/GuideButton";
 import { usePageTour } from "@/components/tour/usePageTour";
@@ -51,12 +53,21 @@ export function EmailGuide({ seen, ...f }: { seen: boolean } & EmailFlags) {
 }
 
 /** Must sit inside the Leads page's tools (it opens the Add and Import pop-ups through them). */
-export function LeadsGuide({ seen, ...f }: { seen: boolean } & LeadsFlags) {
+/** The Leads page's "⋯" menu: Import CSV and any extra actions (admins: export, delete), then the guides. */
+export function LeadsGuide({ seen, actions, ...f }: { seen: boolean; actions?: ReactNode } & LeadsFlags) {
   const tools = useLeadTools();
   const tour = usePageTour("leads", leadsOverview(f), { seen });
   return (
     <GuideButton
       tour={tour}
+      actions={
+        <>
+          <button type="button" role="menuitem" onClick={() => tools?.open("import")}>
+            Import CSV
+          </button>
+          {actions}
+        </>
+      }
       guides={[
         { label: "Add a lead", steps: addLeadGuide(tools, f) },
         { label: "Import leads from a CSV", steps: importLeadsGuide(tools, f) },

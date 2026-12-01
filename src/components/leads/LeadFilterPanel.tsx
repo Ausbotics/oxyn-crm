@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { LEAD_FILTER_KEYS, type LeadFilterKey, type LeadFilters } from "@/lib/leads";
 import type { LeadChoices } from "@/server/repositories/contracts/lead";
 import { FilterBar, type FilterChoice } from "./FilterBar";
@@ -25,9 +24,8 @@ export function activeFilters(f: LeadFilters, people: Person[], meId: string) {
   return LEAD_FILTER_KEYS.filter((k) => f[k]).map((k) => ({ key: k, text: `${FILTER_LABEL[k]}: ${k === "by" || k === "added" ? personName(f[k]) : f[k]}` }));
 }
 
-/** The filter chips and drop-downs. Shown in the side column on wide screens and in a folding panel on narrow ones. */
+/** The filter pills over the list. "Clear filters" keeps the tab and the search. */
 export function LeadFilterPanel({ f, choices, people, meId }: { f: LeadFilters; choices: LeadChoices; people: Person[]; meId: string }) {
-  const chips = activeFilters(f, people, meId);
   const opts = (xs: string[]) => xs.map((v) => ({ value: v, label: v }));
   const teammates = people.map((p) => ({ value: p.id, label: p.id === meId ? "You" : p.name }));
   const picks: FilterChoice[] = [
@@ -39,24 +37,5 @@ export function LeadFilterPanel({ f, choices, people, meId }: { f: LeadFilters; 
     { key: "by", label: "Emailed by", value: f.by ?? "", options: teammates },
     { key: "added", label: "Added by", value: f.added ?? "", options: teammates },
   ];
-  return (
-    <>
-      {chips.length > 0 && (
-        <div className="lq-chips">
-          {chips.map((c) => (
-            <span className="a-chip lq-fchip" key={c.key}>
-              {c.text}
-              <Link href={leadsHref(f, { [c.key]: "", page: "" })} className="a-chip-x lq-x" aria-label={`Remove ${c.text}`} data-tip="Remove">
-                ×
-              </Link>
-            </span>
-          ))}
-          <Link href={leadsHref(f, CLEAR_FILTERS)} className="a-link a-cap lq-clear">
-            Clear all
-          </Link>
-        </div>
-      )}
-      <FilterBar show={f.tab === "all" ? "" : f.tab} q={f.q} choices={picks} />
-    </>
-  );
+  return <FilterBar show={f.tab === "all" ? "" : f.tab} q={f.q} choices={picks} clearHref={leadsHref(f, { ...CLEAR_FILTERS, show: f.tab === "all" ? "" : f.tab, q: f.q })} />;
 }

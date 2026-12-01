@@ -29,31 +29,23 @@
 .lq-steps .lq-line { width: 24px; height: 2px; background: var(--a-line); }
 
 /* The list */
-.lq-list-head { flex-wrap: wrap; align-items: center; }
-.lq-search { width: 260px; max-width: 100%; height: 40px; }
 .lq-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .lq-list { overflow: visible; } /* not hidden: the Share panel opens below its button */
-.lq-list .a-list > .a-row:first-child { border-top-left-radius: 15px; border-top-right-radius: 15px; }
-.lq-list .a-list > .a-row:last-child { border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; }
-.lq-row { flex-wrap: wrap; }
-.lq-main { flex: 1 1 200px; }
-.lq-row.a-muted .a-row-title { color: var(--a-grey-ink); }
+.lq-row { transition: background-color 0.12s; }
+.lq-row:hover { background: light-dark(rgba(24, 24, 22, .025), rgba(255, 255, 255, .03)); }
+/* Taken leads stay readable: the name steps back a little, the details step back more. */
+.lq-row.a-muted .a-row-title { color: var(--a-ink-2); }
+.lq-row.a-muted .a-row-sub { color: var(--a-ink-3); }
 .lq-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
-.lq-tag { padding: 1px 8px; border-radius: 8px; background: var(--a-green-wash); color: var(--a-green-ink); font-size: 12px; font-weight: 500; }
+.lq-tag { padding: 1px 8px; border-radius: 8px; background: var(--a-green-wash); color: var(--a-green-ink); font-size: 12.5px; font-weight: 500; }
 .lq-row.a-muted .lq-tag { background: var(--a-track); color: var(--a-grey-ink); }
 .lq-acts { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .lq-acts form { display: contents; }
 .lq-pts { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 14px; color: var(--a-yellow-ink); white-space: nowrap; }
-.lq-pts-orange { color: var(--a-orange-ink); font-size: 13px; }
-.lq-lock { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--a-grey-ink); }
-.lq-lock svg { flex: none; color: #c5cad1; }
-.lq-quiet { border: 0; background: transparent; color: var(--a-ink-3); cursor: pointer; padding: 6px 8px; border-radius: 8px; font-size: 11px; }
-.lq-quiet:hover { color: var(--a-ink); background: var(--a-track); }
-.lq-quiet[data-armed] { color: var(--a-red); background: var(--a-sunken); }
+/* One filled action per row (Email, Finish draft). Share and the other row tools stay quiet, so the eye lands on one button. */
 .lq-icon { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; color: var(--a-ink-3); cursor: pointer; }
 .lq-icon:hover { color: var(--a-blue-ink); background: var(--a-blue-wash); }
 .lq-icon svg { display: block; }
-.lq-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 13px; }
 .lq-pager { display: inline-flex; gap: 10px; }
 .lq-empty { padding: 32px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .lq-empty p { margin: 0; color: var(--a-ink-3); }
@@ -67,20 +59,10 @@
 .lq-card { display: flex; flex-direction: column; gap: 14px; }
 .lq-rule { height: 2px; background: var(--a-line-soft); }
 .lq-cap { color: var(--a-ink-3); }
-.lq-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.lq-fchip { padding: 0 8px 0 14px; max-width: 100%; }
-.lq-x { display: grid; place-items: center; text-decoration: none; }
-.lq-clear { padding: 0 4px; }
-.lq-filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.lq-pick { flex: 1 1 130px; min-width: 0; }
-.lq-select { width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--a-line); border-radius: 12px; background: var(--a-sunken); color: var(--a-ink); font: inherit; font-size: 14px; cursor: pointer; }
-.lq-select:focus-visible { outline: 0; border-color: var(--a-blue-line); }
 .lq-pay { display: flex; align-items: center; gap: 12px; }
 .lq-pay .a-badge { width: 30px; height: 30px; border-radius: 9px; font-size: 14px; }
 .lq-pay-label { flex: 1; font-size: 14px; }
 .lq-pay-pts { color: var(--a-yellow-ink); font-weight: 600; }
-.lq-stats .a-tile { padding: 12px 14px; }
-.lq-stats .a-num { font-size: 22px; }
 
 /* "Delete all" (admin): quiet until armed, then red. */
 .lead-delete-all { color: var(--a-ink-3); font-size: 12px; padding: 0 8px; }
@@ -106,27 +88,9 @@
 
 @media (max-width: 640px) {
   .lq-hero-art { display: none; }
-  .lq-search { width: 100%; }
-  .lq-acts { margin-left: 0; justify-content: flex-start; width: 100%; }
   .lq-steps { flex-wrap: wrap; }
 }
 
-/* Row actions stay on one line next to the lead on wider screens. */
-@media (min-width: 641px) {
-  .lq-acts { flex: 0 1 auto; flex-wrap: nowrap; }
-  /* The lead's name keeps its room; a long "has this · frees in …" note wraps onto two lines instead. */
-  .lq-main { min-width: 11rem; }
-  .lq-lock { white-space: normal; max-width: 15rem; line-height: 1.35; }
-}
-/* Admin "Delete" on each open row only shows when you point at the row (always on touch screens). */
-@media (hover: hover) {
-  .lq-row .lq-del { opacity: 0; transition: opacity .12s; }
-  .lq-row:hover .lq-del, .lq-row:focus-within .lq-del, .lq-del[data-armed] { opacity: 1; }
-}
-@media (min-width: 641px) {
-  .lq-main { flex: 1 1 0; min-width: 0; }
-  .lq-row { flex-wrap: nowrap; }
-}
 
 /* A new organization's empty list: what leads are and how to start. */
 .lq-start { padding: 28px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
@@ -140,56 +104,172 @@
 .lq-start-note { margin: 4px 0 0; font-size: 13px; color: var(--a-ink-3); }
 .lq-start-note a { color: var(--a-blue-ink); }
 
-/* Tools and filters move into the main column when the right column drops below it (narrow screens). */
-.lq { container-type: inline-size; }
-.lq-mtools, .lq-mfilters { display: none; }
-.lq-mfilters { padding: 0; }
-.lq-mfilters summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; cursor: pointer; font-weight: 600; color: var(--a-ink); list-style: none; }
-.lq-mfilters summary::-webkit-details-marker { display: none; }
-.lq-mfilters summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--a-ink-3); border-bottom: 2px solid var(--a-ink-3); transform: rotate(45deg); margin: -4px 4px 0 auto; transition: transform .15s; }
-.lq-mfilters[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
-.lq-mfilters-n { font-size: 12px; font-weight: 600; color: var(--a-blue-ink); background: var(--a-blue-wash); padding: 2px 8px; border-radius: 8px; }
-.lq-mfilters-body { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
-@container (max-width: 859px) {
-  .lq-mtools, .lq-mfilters { display: block; }
-  .lq-side-tools, .lq-side-filters { display: none; }
-}
-@media (prefers-reduced-motion: reduce) { .lq-mfilters summary::after { transition: none; } }
 @media (max-width: 640px) {
   .lq-start { padding: 22px 16px; }
   .lq-empty-acts { flex-direction: column; align-self: stretch; }
   .lq-empty-acts .a-btn { width: 100%; }
 }
 
-/* The Share button on a lead's line: a quiet icon like the pencil next to it (the words stay for screen readers). */
-.lq-tools .shm > .btn {
-  position: relative; width: 34px; height: 34px; min-width: 0; padding: 0; border: 0; border-radius: 10px;
-  background: transparent; box-shadow: none; color: transparent; font-size: 0; overflow: visible;
+/* ==========================================================================
+   LEADS PAGE LAYOUT (2026-12-01, after Attio, Twenty, HubSpot and Unify on Mobbin)
+   A header with one main button and a "⋯" menu; the totals once, over the tabs; filters as
+   small pills; the list as a table with column headings and a "⋯" per row; count and pager in
+   the card's footer. Colours, buttons and the game pieces are unchanged.
+   ========================================================================== */
+/* One column, as wide as 80rem (max-w-7xl), centred in the page panel. */
+.lq.a-page { display: block; width: 100%; max-width: 80rem; margin-inline: auto; }
+.lq .a-col-main { max-width: none; }
+@media (min-width: 961px) {
+  .main:has(> .lq), .main:has(> * > .lq) { padding-inline: max(36px, calc((100% - 80rem) / 2)); }
 }
-.lq-tools .shm > .btn::before {
-  content: ""; position: absolute; inset: 0; margin: auto; width: 17px; height: 17px; background: var(--a-ink-3);
+
+/* Header: how a quest pays on the left; "⋯" and the one main button on the right. */
+.lq-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+.lq-head-acts { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.lq-head .guide-dots { width: 40px; height: 40px; padding: 0; justify-content: center; }
+.lq-paynote { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 0; font-size: 14px; color: var(--a-ink-2); }
+.lq-paynote-k { font-size: 13px; font-weight: 500; color: var(--a-ink-3); }
+.lq-paynote-step { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border: 1px solid var(--a-line); border-radius: 999px; background: var(--a-card); color: var(--a-ink); font-weight: 500; }
+.lq-paynote-step .a-badge { width: 22px; height: 22px; border-radius: 50%; font-size: 12px; }
+.lq-paynote-step .lq-pay-pts { display: inline-flex; align-items: center; gap: 2px; }
+
+.lq-section { gap: 12px; }
+
+/* Totals: four small tiles in one row (two by two on a phone). */
+.lq-section .lq-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.lq-section .lq-stats .a-tile { padding: 10px 14px; border-radius: 12px; }
+.lq-section .lq-stats .a-num { font-size: 20px; }
+.lq-section .lq-stats .a-tile-label { font-size: 13px; }
+
+/* Toolbar: tabs on the left, search on the right. */
+.lq-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px; margin-top: 4px; }
+.lq-toolbar .lq-tabs { flex: 1 1 auto; min-width: 0; }
+.lq-toolbar .lq-search { flex: 0 1 240px; min-width: 180px; height: 36px; }
+
+/* Filters: a row of small pills; a picked one turns blue and shows its value. */
+.lq-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lq-filters-ic { display: grid; place-items: center; width: 22px; color: var(--a-ink-3); }
+.lq-fpill {
+  position: relative; display: inline-flex; align-items: center; gap: 5px; height: 30px; max-width: 220px; padding: 0 9px 0 11px;
+  border: 1px dashed var(--a-line); border-radius: 999px; background: transparent; color: var(--a-ink-2);
+  font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color .12s, border-color .12s, color .12s;
+}
+.lq-fpill:hover { background: var(--a-sunken); color: var(--a-ink); border-color: var(--a-ink-3); }
+.lq-fpill:focus-within { outline: 2px solid var(--a-blue); outline-offset: 1px; }
+.lq-fpill.is-set { border-style: solid; border-color: var(--a-blue-line); background: var(--a-blue-wash); color: var(--a-blue-ink); }
+.lq-fpill-text { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+.lq-fpill-v { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.lq-fpill.is-set .lq-fpill-k::after { content: ":"; }
+.lq-fpill-chev { flex: none; opacity: .7; }
+/* The real drop-down sits invisibly over the pill, so a click (or a tap) opens the native list. */
+.lq-fpill select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font: inherit; font-size: 16px; }
+.lq-fclear { margin-left: 4px; font-size: 13px; font-weight: 500; color: var(--a-blue-ink); text-decoration: none; }
+.lq-fclear:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* The list card: column headings on a faint band, then the rows. */
+.lq-thead {
+  display: none; align-items: center; padding: 9px 16px;
+  font-size: 12px; font-weight: 500; color: var(--a-ink-3); white-space: nowrap;
+  background: var(--a-sunken); border-bottom: 1px solid var(--a-line-soft); border-radius: 15px 15px 0 0;
+}
+.lq-list .lq-row { padding: 12px 16px; gap: 14px; align-items: center; }
+.lq-list .lq-row > .a-avatar { width: 34px; height: 34px; font-size: 14px; align-self: start; margin-top: 2px; }
+
+/* Who: name, email, tags (one line of tags, the rest as "+2"). */
+.lq-main { min-width: 0; gap: 2px; }
+.lq-main .a-row-title { font-size: 14.5px; }
+.lq-email { font-size: 12.5px; }
+.lq-tags { flex-wrap: nowrap; overflow: hidden; gap: 4px; margin-top: 4px; }
+.lq-tag { flex: 0 1 auto; min-width: 0; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 7px; border-radius: 6px; font-size: 12px; }
+.lq-tag-more { flex: none; max-width: none; background: var(--a-track); color: var(--a-ink-3); }
+
+/* Where they work. */
+.lq-co { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; line-height: 1.35; }
+.lq-co-name { font-weight: 500; color: var(--a-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lq-co-sub { color: var(--a-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lq-co-place { font-size: 12.5px; }
+.lq-none { color: var(--a-ink-3); font-weight: 400; }
+.lq-row.a-muted .lq-co-name { color: var(--a-ink-2); }
+
+/* Status: a dot (or a lock) with a short word, and a muted line under it. */
+.lq-status { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; font-size: 13px; line-height: 1.3; }
+.lq-st { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; color: var(--a-ink-2); white-space: nowrap; }
+.lq-st > i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; }
+.lq-st-open { color: var(--a-green-ink); }
+.lq-st-mine { color: var(--a-orange-ink); }
+.lq-st-lock { align-items: flex-start; white-space: normal; }
+.lq-st-lock svg { flex: none; margin-top: 1px; color: var(--a-ink-3); opacity: .8; }
+.lq-st-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lq-st-sub { font-size: 12px; font-weight: 400; color: var(--a-ink-3); white-space: nowrap; }
+.lq-st-mine + .lq-st-sub { padding-left: 14px; }
+
+/* Actions: points, the one main button, then "⋯". */
+.lq-acts { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: nowrap; }
+
+/* The row's "⋯" and its menu. Closed, the menu stays in the page (hidden), so Edit's dialog keeps working. */
+.rm { position: relative; display: inline-flex; }
+.rm-btn {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px;
+  background: transparent; color: var(--a-ink-3); cursor: pointer; transition: background-color .12s, color .12s;
+}
+.rm-btn:hover, .rm-btn[aria-expanded="true"] { background: var(--a-track); color: var(--a-ink); }
+.rm-btn[data-tip]::after { top: 50%; bottom: auto; right: calc(100% + 8px); left: auto; transform: translateY(-50%); }
+.rm-btn[aria-expanded="true"]::after { display: none; }
+.rm-pop {
+  position: absolute; z-index: 40; top: calc(100% + 6px); right: 0; min-width: 200px;
+  display: flex; flex-direction: column; gap: 1px; padding: 6px;
+  background: var(--a-card); border: 1px solid var(--a-line); border-radius: 12px; box-shadow: var(--pop-shadow);
+  visibility: hidden; opacity: 0; transform: translateY(-4px); transition: opacity .12s, transform .12s, visibility 0s linear .12s;
+}
+.rm[data-open] .rm-pop { visibility: visible; opacity: 1; transform: none; transition: opacity .12s, transform .12s, visibility 0s; }
+.rm-pop dialog { visibility: visible; } /* Edit's dialog shows even after the menu has closed */
+.rm-pop form { display: block; margin: 0; }
+.rm-item, .rm-share .shm > .btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; box-sizing: border-box;
+  border: 0; border-radius: 8px; background: transparent; box-shadow: none; text-align: left; text-decoration: none; white-space: nowrap;
+  font: inherit; font-size: 13.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--a-ink); cursor: pointer;
+}
+.rm-item:hover, .rm-share .shm > .btn:hover, .rm-share .shm > .btn[aria-expanded="true"] { background: var(--a-sunken); color: var(--a-ink); }
+.rm-share .shm > .btn { justify-content: flex-start; }
+.rm-item svg { flex: none; width: 16px; height: 16px; color: var(--a-ink-3); }
+/* Items without an icon (Unlock, Delete) line their words up with the others. */
+.rm-pop form .rm-item:not(:has(svg)) { padding-left: 36px; }
+.rm-item[data-armed] { color: var(--a-red); background: var(--a-sunken); }
+.rm-danger { color: var(--a-red-edge); }
+.rm-share .shm { display: block; }
+.rm-share .shm > .btn::after { display: none; }
+/* Share's icon, drawn the same way as the other items' icons. */
+.rm-share .shm > .btn::before {
+  content: ""; width: 16px; height: 16px; flex: none; background: var(--a-ink-3);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V4'/%3E%3Cpath d='M7.5 8.5 12 4l4.5 4.5'/%3E%3Cpath d='M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V4'/%3E%3Cpath d='M7.5 8.5 12 4l4.5 4.5'/%3E%3Cpath d='M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.lq-tools .shm > .btn:hover, .lq-tools .shm > .btn[aria-expanded="true"] { background: var(--a-blue-wash); }
-.lq-tools .shm > .btn:hover::before, .lq-tools .shm > .btn[aria-expanded="true"]::before { background: var(--a-blue-ink); }
-.lq-tools .shm > .btn::after { font-size: 13px; } /* the data-tip tooltip keeps its own size */
+.rm-share .shm-panel { right: calc(100% + 12px); left: auto; top: -6px; }
+.rm-note { margin-top: 4px; padding: 8px 10px 4px; border-top: 1px solid var(--a-line-soft); font-size: 12px; color: var(--a-ink-3); white-space: nowrap; }
 
-/* A lead's own tools (unlock or delete, share, edit) stay together at the end of its line. */
-.lq-tools { display: flex; align-items: center; gap: 2px; flex: none; }
-.lq-tools form { display: contents; }
-.lq-mtools { display: none; }
-.lq-mtools .lq-admin { margin-top: 10px; }
-@container (max-width: 859px) {
-  .lq-mtools { display: block; }
+/* Footer inside the card: the count on the left, Previous / Show more on the right. */
+.lq-foot {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px;
+  padding: 10px 16px; font-size: 13px; border-top: 1px solid var(--a-line-soft);
+}
+
+@media (min-width: 641px) {
+  /* One grid for the whole list, so every row's columns line up (rows and headings share it through subgrid). */
+  .lq-list .a-list {
+    display: grid; column-gap: 14px;
+    grid-template-columns: auto minmax(0, 1.25fr) minmax(0, 1fr) minmax(120px, max-content) max-content;
+  }
+  .lq-list .lq-row, .lq-thead { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+  .lq-thead .lq-th-lead { grid-column: 1 / 3; }
 }
 @media (max-width: 640px) {
-  /* Phone: name and the small tools on the first line, the main action under them. */
-  .lq-row { flex-wrap: wrap; }
-  .lq-row .lq-main { flex: 1 1 0; min-width: 0; }
-  .lq-tools { order: 2; margin-left: auto; }
-  .lq-row .lq-acts { order: 3; padding-left: 56px; box-sizing: border-box; }
-  .lq-acts .lq-quiet { margin-left: auto; }
-  .lq-row .lq-acts:empty { display: none; }
-  .a-tiles.lq-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Phone: name and email beside the avatar; company, status and the actions under them. */
+  .lq-list .lq-row { display: flex; flex-wrap: wrap; row-gap: 8px; }
+  .lq-list .lq-row .lq-main { flex: 1 1 calc(100% - 48px); }
+  .lq-list .lq-row .lq-co { flex: 1 1 100%; padding-left: 48px; }
+  .lq-list .lq-row .lq-status { flex: 1 1 auto; padding-left: 48px; }
+  .lq-list .lq-row .lq-acts { margin-left: auto; }
+  .lq-section .lq-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lq-toolbar .lq-search { flex: 1 1 100%; }
+  .rm-share .shm-panel { right: 0; top: calc(100% + 6px); }
 }

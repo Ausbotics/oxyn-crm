@@ -46,11 +46,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </button>
         </div>
         <OrgSwitcher current={{ id: user.orgId, name: user.orgName }} memberships={memberships} />
-        <Nav admin={user.role === "admin"} superAdmin={user.platformRole === "superadmin"} />
         <TrackButton className="a-btn side-track">
           <PlaneIcon />
           <span className="side-track-label">Log an email</span>
         </TrackButton>
+        <Nav admin={user.role === "admin"} superAdmin={user.platformRole === "superadmin"} />
         <div className="side-foot">
           <UserMenu name={user.name} email={user.email} admin={user.role === "admin"} theme={theme} level={game.level} superAdmin={user.platformRole === "superadmin"} />
         </div>

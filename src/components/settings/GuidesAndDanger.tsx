@@ -1,21 +1,39 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { showGuidesAgain } from "@/app/settings-actions";
 import { Notice } from "@/components/ui";
 import { authClient } from "@/lib/client/auth-client";
 
 export function GuidesSection() {
   const [done, setDone] = useState(false);
+  // Shows "Done" at once. If the save fails, it goes back to not done and says why.
+  const [shownDone, showDone] = useOptimistic<boolean, boolean>(done, (_before, next) => next);
+  const [error, setError] = useState("");
   const [pending, start] = useTransition();
+
+  const showAgain = () => {
+    setError("");
+    start(async () => {
+      showDone(true);
+      try {
+        await showGuidesAgain();
+        setDone(true);
+      } catch {
+        setError("We couldn't bring the guides back just now. Please try again.");
+      }
+    });
+  };
+
   return (
     <section className="card">
       <div className="card-head"><h2>Page guides</h2></div>
       <div className="card-pad form">
         <p className="muted">The short tours that show you around each page. Seen them already? Bring them back any time.</p>
-        {done && <Notice kind="ok">Done. The guides will show again as you visit each page.</Notice>}
+        {shownDone && <Notice kind="ok">Done. The guides will show again as you visit each page.</Notice>}
+        {error && <Notice kind="error">{error}</Notice>}
         <div className="actions">
-          <button type="button" className="btn" disabled={pending} onClick={() => start(async () => { await showGuidesAgain(); setDone(true); })}>
+          <button type="button" className="btn" disabled={pending} onClick={showAgain}>
             {pending ? "Working…" : "Show page guides again"}
           </button>
         </div>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { saveNotifyPrefs } from "@/app/settings-actions";
+import { Notice } from "@/components/ui";
 
 const ROWS = [
   { key: "followUps", title: "Follow-up reminders", sub: "When it's time to follow up with someone." },
@@ -15,17 +16,24 @@ type Key = (typeof ROWS)[number]["key"];
 
 /** Switches save as soon as you flip them. */
 export function NotifyPrefsForm({ initial }: { initial: Record<Key, boolean> }) {
-  const [prefs, setPrefs] = useState(initial);
+  // The switches flip at once. If the save fails, they go back to the saved values.
+  const [prefs, showPrefs] = useOptimistic<Record<Key, boolean>, Record<Key, boolean>>(initial, (_before, next) => next);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
   const flip = (key: Key) => {
     const next = { ...prefs, [key]: !prefs[key] };
-    setPrefs(next);
+    setError("");
     setSaved(false);
     start(async () => {
-      await saveNotifyPrefs(next);
-      setSaved(true);
+      showPrefs(next);
+      try {
+        await saveNotifyPrefs(next);
+        setSaved(true);
+      } catch {
+        setError("We couldn't save that change. Please try again.");
+      }
     });
   };
 
@@ -35,6 +43,7 @@ export function NotifyPrefsForm({ initial }: { initial: Record<Key, boolean> }) 
         <h2>What should we tell you about?</h2>
         <span className="small faint" role="status" aria-live="polite">{pending ? "Saving…" : saved ? "Saved" : ""}</span>
       </div>
+      {error && <Notice kind="error">{error}</Notice>}
       <ul className="sw-list">
         {ROWS.map((r) => (
           <li key={r.key} className="sw-row">

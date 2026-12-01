@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Fredoka, Inter, Instrument_Sans } from "next/font/google";
 import { cookies } from "next/headers";
 import { ConsentBanner } from "@/components/consent/ConsentBanner";
 import { CONSENT_COOKIE, parseConsent } from "@/lib/consent";
@@ -35,11 +34,7 @@ import "./styles/touch.css";
 import "./styles/tour.css";
 import "./styles/consent.css";
 import "./styles/skeleton.css";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const instrument = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument", display: "swap" });
-/** The game's own type: rounded and friendly, for prizes, points, levels and stamps. */
-const fredoka = Fredoka({ subsets: ["latin"], variable: "--font-fredoka", display: "swap" });
+import "./styles/search.css";
 
 export const metadata: Metadata = {
   title: "OxynCRM",
@@ -61,7 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const theme = themeFrom(jar.get(THEME_COOKIE)?.value);
   const decided = parseConsent(jar.get(CONSENT_COOKIE)?.value) !== null;
   return (
-    <html lang="en" data-theme={theme === "system" ? undefined : theme} className={`${inter.variable} ${instrument.variable} ${fredoka.variable}`}>
+    <html lang="en" data-theme={theme === "system" ? undefined : theme}>
       <body>
         {children}
         <ConsentBanner decided={decided} />

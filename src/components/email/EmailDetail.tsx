@@ -69,6 +69,8 @@ export function EmailDetail(p: Props) {
   const [celebrate, setCelebrate] = useState(false);
   const [pressN, setPressN] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // Errors for "Mark as not sent" show under that button, since the send form is hidden while the email counts as sent.
+  const [undoError, setUndoError] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -101,10 +103,17 @@ export function EmailDetail(p: Props) {
     }
   }
 
+  // Shows "not sent" at once. If saving fails, the page goes back to sent (the optimistic value is dropped) and says why.
   async function notSentNow() {
+    setUndoError(null);
     setFlipped(true);
     showChange({ sentAt: null, status: "draft" });
-    await markNotSent(p.emailId);
+    try {
+      await markNotSent(p.emailId);
+    } catch (err) {
+      if (isRedirectError(err)) throw err;
+      setUndoError("Couldn't save just now. Nothing was lost, so please try again.");
+    }
   }
 
   async function deleteNow() {
@@ -198,6 +207,11 @@ export function EmailDetail(p: Props) {
                       Mark as not sent
                     </SubmitButton>
                   </form>
+                )}
+                {undoError && (
+                  <p className="tt-error" role="alert">
+                    {undoError}
+                  </p>
                 )}
                 <form action={deleteNow} className="inline-form" data-tour="email-delete">
                   <ConfirmButton className="btn btn-quiet btn-sm btn-danger" label="Delete" confirmLabel="Click again to delete" pendingText="Deleting…" tip="Removes this email and its history for good" />
