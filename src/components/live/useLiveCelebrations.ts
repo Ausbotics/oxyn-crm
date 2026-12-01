@@ -45,7 +45,7 @@ export type LiveCelebrationsProps = {
  * - your 7-day place improved: the moved-up card
  * - last week's top 3: the medal, once per week
  * - all of today's goals done: the goals card, once per day (un-doing and re-doing them does not replay it)
- * Sounds: levelup for a league, tier or prize; success for the goals or streak card; pop when the "+N" chip shows.
+ * Sounds are kept to the big moments: levelup for a league, tier or prize, and success for the goals card.
  * "Already seen" is kept in memory for the page session (always) and in localStorage (only with preferences consent),
  * so a moment never replays just because the layout re-rendered.
  * The first visit only remembers, so nobody gets a flood of old events.
@@ -93,7 +93,6 @@ export function useLiveCelebrations({ userId, total, level, facts, times, live }
     if (before && total > before.total && !goalsDoneToday) {
       setChip((c) => ({ n: (c?.n ?? 0) + 1, by: total - before.total }));
       fillBar(before.progress, level.progress, level.level > before.level);
-      playSound("pop");
     }
     // The first send of the day while the page is open.
     if (before && !before.sentToday && sentToday && game.streak > 0 && liveSeen.streakDay !== today) {
@@ -138,7 +137,7 @@ export function useLiveCelebrations({ userId, total, level, facts, times, live }
     prev.current = { seenId, total, level: level.level, progress: level.progress, sentToday };
     for (const a of add) {
       if (a.kind === "league" || a.kind === "tier" || a.kind === "prize") playSound("levelup");
-      else if (a.kind === "goals" || a.kind === "streak") playSound("success");
+      else if (a.kind === "goals") playSound("success");
     }
     if (add.length) setQueue((q) => [...q, ...add.map((a) => ({ ...a, id: nextId.current++, play: 0 }) as Item)]);
     // eslint-disable-next-line react-hooks/exhaustive-deps

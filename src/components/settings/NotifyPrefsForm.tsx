@@ -9,7 +9,7 @@ const ROWS = [
   { key: "leads", title: "Leads", sub: "News about the shared lead list." },
   { key: "team", title: "Team news", sub: "People joining, role changes and similar." },
   { key: "shares", title: "Shared with me", sub: "When a teammate shares an email with you." },
-  { key: "sounds", title: "Play soft sounds", sub: "Quiet clicks, a gentle chime for new notifications and a tiny cue when you hit a goal." },
+  { key: "sounds", title: "Play soft sounds", sub: "A gentle chime for new notifications, and a soft cue when you finish your goals, send an email or level up." },
 ] as const;
 
 type Key = (typeof ROWS)[number]["key"];
