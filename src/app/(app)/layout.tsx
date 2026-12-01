@@ -15,7 +15,9 @@ import { membershipsOf, requireUser } from "@/lib/auth";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { OrgSwitcher } from "@/components/org/OrgSwitcher";
 import { ViewingAs } from "@/components/org/ViewingAs";
+import { SoundsProvider } from "@/components/sounds/SoundsProvider";
 import { THEME_COOKIE, themeFrom } from "@/lib/theme";
+import { getRepositories } from "@/server/repositories";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +25,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await requireUser();
   if (!user.onboardedAt) redirect("/onboarding");
   // The viewer's points and level: one small query, shared with the page through cache().
-  const [jar, game, live, memberships] = await Promise.all([cookies(), getGameState(user.id, user.orgId), getLiveState(user.id, user.orgId), membershipsOf(user.id)]);
+  // The viewer's sound preference lives on the user row; getViewer does not carry it, so one lookup here.
+  const [jar, game, live, memberships, prefsRow] = await Promise.all([
+    cookies(),
+    getGameState(user.id, user.orgId),
+    getLiveState(user.id, user.orgId),
+    membershipsOf(user.id),
+    getRepositories().then((r) => r.users.findById(user.id)),
+  ]);
+  const soundsOn = prefsRow?.notifyPrefs.sounds === true;
   const theme = themeFrom(jar.get(THEME_COOKIE)?.value);
   const closed = jar.get("ot_side")?.value === "closed";
   return (
@@ -59,6 +69,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <TrackEmailModal />
       {user.impersonatedBy && <ViewingAs name={user.name} orgName={user.orgName} />}
       <LiveCelebrations userId={user.id} total={game.total} level={game.level} facts={game.facts} times={game.times} live={live} />
+      <SoundsProvider enabled={soundsOn} />
     </div>
   );
 }
