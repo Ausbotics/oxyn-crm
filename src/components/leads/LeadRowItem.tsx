@@ -59,7 +59,8 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
   const due = r.state === "contacted" && mine ? r.followUp : null;
   const locked = r.state !== "open" && !(r.state === "held" && mine) && !due;
   // The holder's own draft has "Finish draft" and a due follow-up has "Follow up"; every other lead gets "Email".
-  const showEmail = !due && !(r.state === "held" && mine && r.emailId);
+  // A contacted lead can't be emailed again (its follow-up is the next step), so it gets no Email button.
+  const showEmail = r.state !== "contacted" && !(r.state === "held" && mine && r.emailId);
   const canLog = r.state === "open" || (r.state === "held" && mine);
   const label = r.name || r.email;
   const place = [r.city, r.country].filter(Boolean).join(", ");
@@ -170,8 +171,8 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
             <Bolt />+{POINTS_MAX}
           </span>
         )}
-        {/* Anyone can open the form for any lead. Saving is where the lock counts: the holder can log it,
-            anyone else is told who has it, and a contacted lead can't be logged again. */}
+        {/* Open leads and your own hold: Email. A lead a teammate holds still opens the form, and saving
+            tells you who has it. Contacted leads have no Email button. */}
         {showEmail && (
           <TrackButton
             lead={{ id: r.id, email: r.email, name: r.name ?? null, company: r.company ?? null }}
