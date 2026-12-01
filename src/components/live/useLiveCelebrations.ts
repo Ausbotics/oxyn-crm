@@ -5,6 +5,7 @@ import { wantsCalm } from "@/components/celebrate/parts";
 import type { ServerFacts } from "@/components/game/GameData";
 import { workOut } from "@/components/game/useMyGame";
 import { STAMPS, dayKey, leagueFor, sendDays, type Level } from "@/lib/game";
+import { playSound } from "@/lib/client/sounds";
 import { todaysGoals } from "@/lib/goals";
 import { CELEBRATION_KINDS } from "./celebration-kinds";
 import type { Item, NewItem } from "./celebration-types";
@@ -38,11 +39,15 @@ export type LiveCelebrationsProps = {
  * refresh) it compares them with the previous render and with what this browser last saw:
  * - league up: a centred card (a new tier inside the same league is a corner card)
  * - a new prize (stamp): a centred card; several wait their turn, 300ms apart
- * - points up: a floating "+N" near the level line, and the level bar fills (and overflows on a new tier)
+ * - points up: a floating "+N" near the level line, and the level bar fills (and overflows on a new tier).
+ *   Once today's goals are done, these stay quiet for the rest of the day (the points still count).
  * - first email sent today: the streak card
  * - your 7-day place improved: the moved-up card
  * - last week's top 3: the medal, once per week
- * - all of today's goals done: the goals card, once per day
+ * - all of today's goals done: the goals card, once per day (un-doing and re-doing them does not replay it)
+ * Sounds: levelup for a league, tier or prize; success for the goals or streak card; pop when the "+N" chip shows.
+ * "Already seen" is kept in memory for the page session (always) and in localStorage (only with preferences consent),
+ * so a moment never replays just because the layout re-rendered.
  * The first visit only remembers, so nobody gets a flood of old events.
  */
 export function useLiveCelebrations({ userId, total, level, facts, times, live }: LiveCelebrationsProps) {
@@ -72,6 +77,9 @@ export function useLiveCelebrations({ userId, total, level, facts, times, live }
     const liveSeen = readLiveSeen(seenId);
     const game = workOut(facts, times);
     const sentToday = sendDays(times).has(today);
+    // The two always-on goals. Once they are done today, the per-action "+N" and bar animation go quiet for the rest of the day.
+    const goals = todaysGoals({ sentTimes: times, leadTimes: live.leadTimes }).slice(0, 2);
+    const goalsDoneToday = goals.length === 2 && goals.every((g) => g.done) && liveSeen.goalsDay === today;
 
     // Level: a new league gets the full moment, a new tier inside the league the lighter one.
     if (gameSeen && level.level > gameSeen.level) {
@@ -81,10 +89,11 @@ export function useLiveCelebrations({ userId, total, level, facts, times, live }
     const stampsNow = game.earned.map((s) => s.id);
     if (gameSeen) for (const s of game.earned) if (!gameSeen.stamps.includes(s.id)) add.push({ kind: "prize", stamp: s });
 
-    // Points that arrive while the page is open: every increase plays.
-    if (before && total > before.total) {
+    // Points that arrive while the page is open. After today's goals are done they stay quiet (the points still count).
+    if (before && total > before.total && !goalsDoneToday) {
       setChip((c) => ({ n: (c?.n ?? 0) + 1, by: total - before.total }));
       fillBar(before.progress, level.progress, level.level > before.level);
+      playSound("pop");
     }
     // The first send of the day while the page is open.
     if (before && !before.sentToday && sentToday && game.streak > 0 && liveSeen.streakDay !== today) {
@@ -99,8 +108,7 @@ export function useLiveCelebrations({ userId, total, level, facts, times, live }
       if (live.lastWeekPlace) add.push({ kind: "medal", place: live.lastWeekPlace });
       liveSeen.medalWeek = live.weekKey;
     }
-    // All of today's goals (the two always-on ones), once per day.
-    const goals = todaysGoals({ sentTimes: times, leadTimes: live.leadTimes }).slice(0, 2);
+    // All of today's goals (the two always-on ones), once per day: un-doing and re-doing them does not play it again.
     if (goals.length === 2 && goals.every((g) => g.done) && liveSeen.goalsDay !== today) {
       add.push({ kind: "goals" });
       liveSeen.goalsDay = today;
@@ -128,6 +136,10 @@ export function useLiveCelebrations({ userId, total, level, facts, times, live }
     writeGameSeen(seenId, { level: Math.max(level.level, gameSeen?.level ?? 0), stamps: Array.from(new Set([...(gameSeen?.stamps ?? []), ...stampsNow])), points: total });
     writeLiveSeen(seenId, liveSeen);
     prev.current = { seenId, total, level: level.level, progress: level.progress, sentToday };
+    for (const a of add) {
+      if (a.kind === "league" || a.kind === "tier" || a.kind === "prize") playSound("levelup");
+      else if (a.kind === "goals" || a.kind === "streak") playSound("success");
+    }
     if (add.length) setQueue((q) => [...q, ...add.map((a) => ({ ...a, id: nextId.current++, play: 0 }) as Item)]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);

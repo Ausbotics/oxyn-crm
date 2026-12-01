@@ -7,6 +7,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { SendSteps } from "@/components/email/SendSteps";
 import { EmailPoints } from "@/components/game/EmailPoints";
 import { SubmitButton } from "@/components/SubmitButton";
+import { playSound } from "@/lib/client/sounds";
 import { SentButton } from "@/components/touch/SentButton";
 import { calmNow } from "@/components/touch/store";
 import { When } from "@/components/When";
@@ -95,6 +96,7 @@ export function EmailDetail(p: Props) {
     });
     try {
       await markSent(p.emailId);
+      playSound("success");
     } catch (err) {
       if (isRedirectError(err)) throw err;
       window.clearTimeout(timer.current);

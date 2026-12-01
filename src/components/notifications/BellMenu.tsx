@@ -4,29 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { markAllNoticesRead, markNoticeRead } from "@/app/notification-actions";
 import { When } from "@/components/When";
+import { playSound } from "@/lib/client/sounds";
 import type { NoticeItem } from "@/lib/notifications";
 import { KindIcon } from "./KindIcon";
-
-/** A soft two-note chime, only when the person turned sounds on in Settings. */
-function chime() {
-  try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
-    [660, 880].forEach((f, i) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.12);
-      g.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + i * 0.12 + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.12 + 0.25);
-      o.connect(g).connect(ctx.destination);
-      o.start(ctx.currentTime + i * 0.12);
-      o.stop(ctx.currentTime + i * 0.12 + 0.3);
-    });
-  } catch {
-    /* sound is a nicety */
-  }
-}
 
 export function BellMenu({ unread: startUnread, items: startItems, sounds }: { unread: number; items: NoticeItem[]; sounds: boolean }) {
   const [open, setOpen] = useState(false);
@@ -108,7 +88,7 @@ export function BellMenu({ unread: startUnread, items: startItems, sounds }: { u
   useEffect(() => {
     if (unread > last.current) {
       setPop(true);
-      if (sounds) chime();
+      if (sounds) playSound("notify");
       const t = setTimeout(() => setPop(false), 900);
       last.current = unread;
       return () => clearTimeout(t);
