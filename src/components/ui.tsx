@@ -123,7 +123,7 @@ export function PeoplePicker({
   label: string;
 }) {
   return (
-    <div className="people" aria-label={label}>
+    <div className="people" role="group" aria-label={label}>
       <span className="lbl">Showing</span>
       {everyone && (
         <Link className="person-chip person-chip-all" href={everyone.href} aria-current={everyone.current ? "true" : undefined}>

@@ -1,5 +1,6 @@
 import "server-only";
 import type { OrgRole } from "@/domain/types";
+import { isEmail } from "@/lib/format";
 import { makeResetLink } from "@/server/auth/make-reset-link";
 import type { AuditEntry, InvitationRecord, MemberRecord, Repositories } from "@/server/repositories";
 import type { Ctx } from "./base";
@@ -29,8 +30,6 @@ export type TeamOverview = {
   month: { sent: number; leadEmails: number; followUps: number };
 };
 
-const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
-
 /**
  * The team inside one organization: who is in it, their roles, pausing and removing people,
  * invitations and the activity list. Every method checks who is asking (Ctx) itself.
@@ -49,6 +48,11 @@ export class TeamService {
     const m = await this.repos.members.find(ctx.orgId, userId);
     if (!m) throw new TeamError("That person is no longer in this organization.");
     return m;
+  }
+
+  /** True when someone other than `exceptUserId` is an owner who can sign in here right now (not paused). */
+  private async hasOtherActiveOwner(orgId: string, exceptUserId: string): Promise<boolean> {
+    return (await this.repos.members.list(orgId)).some((o) => o.role === "owner" && o.active && o.userId !== exceptUserId);
   }
 
   /** Only owners may touch owners and admins. */
@@ -86,8 +90,9 @@ export class TeamService {
     if (m.role === role) return;
     if (role === "owner" && ctx.orgRole !== "owner") throw new TeamError("Only an owner can make someone an owner.");
     this.guardSenior(ctx, m, "change the role of");
-    if (m.role === "owner" && (await this.repos.members.countOwners(ctx.orgId)) <= 1) {
-      throw new TeamError("Every organization needs at least one owner. Make someone else an owner first.");
+    // A paused owner can't act, so they don't count: otherwise the last working owner could step down and lock everyone out.
+    if (m.role === "owner" && !(await this.hasOtherActiveOwner(ctx.orgId, userId))) {
+      throw new TeamError("Every organization needs at least one owner who isn't paused. Make someone else an owner first.");
     }
     await this.repos.members.setRole(ctx.orgId, userId, role);
     await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "member.role", targetType: "user", targetId: userId, meta: { name: m.name, from: m.role, to: role } });
@@ -123,8 +128,8 @@ export class TeamService {
     if (userId === ctx.userId) throw new TeamError("You can't remove yourself.");
     const m = await this.target(ctx, userId);
     this.guardSenior(ctx, m, "remove");
-    if (m.role === "owner" && (await this.repos.members.countOwners(ctx.orgId)) <= 1) {
-      throw new TeamError("Every organization needs at least one owner.");
+    if (m.role === "owner" && !(await this.hasOtherActiveOwner(ctx.orgId, userId))) {
+      throw new TeamError("Every organization needs at least one owner who isn't paused.");
     }
     await this.repos.members.remove(ctx.orgId, userId);
     await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "member.remove", targetType: "user", targetId: userId, meta: { name: m.name, email: m.email } });
@@ -142,9 +147,16 @@ export class TeamService {
     const email = input.email.trim().toLowerCase();
     if (!name) throw Object.assign(new TeamError("Add their name so you can tell people apart."), { field: "name" as const });
     if (!isEmail(email)) throw Object.assign(new TeamError("That email address doesn't look right. It should look like riya@acme.com."), { field: "email" as const });
+    // Your own sign-in email is changed in Settings, which asks for your password first.
+    if (userId === ctx.userId && email !== m.email.toLowerCase()) throw Object.assign(new TeamError("Change your own email in Settings. It asks for your password."), { field: "email" as const });
     if (await this.repos.users.emailTaken(email, userId)) throw Object.assign(new TeamError("Someone else already uses that email."), { field: "email" as const });
-    if (email !== m.email.toLowerCase() && userId !== ctx.userId && (await this.repos.members.listForUser(userId)).length > 1) {
-      throw Object.assign(new TeamError(`${m.name} is also in other organizations, so only they can change the email they sign in with.`), { field: "email" as const });
+    // The name and the email belong to the person's one account, which every organization they are in shows.
+    // An admin here must not rewrite them for people who also belong elsewhere.
+    if (userId !== ctx.userId && (name !== m.name.trim().slice(0, 80) || email !== m.email.toLowerCase()) && (await this.repos.members.listForUser(userId)).length > 1) {
+      if (email !== m.email.toLowerCase()) {
+        throw Object.assign(new TeamError(`${m.name} is also in other organizations, so only they can change the email they sign in with.`), { field: "email" as const });
+      }
+      throw Object.assign(new TeamError(`${m.name} is also in other organizations, so only they can change their name.`), { field: "name" as const });
     }
     const ok = await this.repos.users.updateProfile(userId, { name, email });
     if (!ok) throw new TeamError("That person is no longer in this organization.");

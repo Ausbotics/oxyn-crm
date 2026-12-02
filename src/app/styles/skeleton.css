@@ -33,7 +33,10 @@
 .sk-page { display: flex; flex-direction: column; gap: var(--gap-page, 28px); min-width: 0; }
 @media (max-width: 720px) {
   .sk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Two to a row, same as .stat in globals.css: no line on the outer edge or under the last row. */
   .sk-stat { border-bottom: 1px solid var(--a-line-soft, var(--rule)); }
+  .sk-stat:nth-child(2n) { border-right: 0; }
+  .sk-stat:nth-last-child(-n + 2):nth-child(2n + 1), .sk-stat:nth-last-child(-n + 2):nth-child(2n + 1) ~ .sk-stat { border-bottom: 0; }
   .sk-grid2 { grid-template-columns: minmax(0, 1fr); }
   .sk-split { gap: 24px; }
 }

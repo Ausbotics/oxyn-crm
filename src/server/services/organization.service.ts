@@ -1,4 +1,5 @@
 import "server-only";
+import { isSlackWebhook } from "@/lib/slack";
 import type { OrganizationRecord, Repositories } from "@/server/repositories";
 import type { Ctx } from "./base";
 import { TeamError } from "./team.service";
@@ -73,7 +74,7 @@ export class OrganizationService {
     if (!SLUG_RE.test(slug) || slug.length < 2 || slug.length > 40) throw fail("slug", "Use 2 to 40 small letters, numbers and dashes, like acme-sales.");
     if (slug !== before.slug && (await this.repos.organizations.slugTaken(slug))) throw fail("slug", "Another organization already uses that. Try adding a word.");
     if (!isTimeZone(timezone)) throw fail("timezone", "Pick a time zone from the list.");
-    if (slack && !/^https:\/\/hooks\.slack\.com\/\S+$/.test(slack)) throw fail("slack", "A Slack link starts with https://hooks.slack.com/. Copy it from Slack's Incoming Webhooks page.");
+    if (slack && !isSlackWebhook(slack)) throw fail("slack", "A Slack link starts with https://hooks.slack.com/. Copy it from Slack's Incoming Webhooks page.");
 
     const patch = { name, slug, timezone, slackWebhookUrl: slack || null };
     const changed = Object.fromEntries(

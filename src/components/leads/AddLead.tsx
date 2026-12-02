@@ -1,14 +1,16 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { addLead } from "@/app/lead-actions";
 import { FormModal } from "@/components/FormModal";
+import { PendingLabel } from "@/components/SubmitButton";
 import type { LeadFormState } from "@/lib/leads";
 import { LeadFields, useLeadValues, type LeadSuggestions } from "./LeadFields";
 import { useLeadTools } from "./tools-context";
 
 /** "Add lead": a pop-up to type one lead in by hand. Pass earlier answers so the team spells things the same way. */
-export function AddLead({ className = "a-btn a-c-green", suggestions, label = "Add lead" }: { className?: string; suggestions?: LeadSuggestions; label?: string }) {
+export function AddLead({ className = "a-btn", suggestions, label = "Add lead" }: { className?: string; suggestions?: LeadSuggestions; label?: string }) {
   const [open, setOpen] = useState(false);
   const tools = useLeadTools(); // inside the Leads page the pop-up lives in LeadToolsProvider
   return (
@@ -18,6 +20,27 @@ export function AddLead({ className = "a-btn a-c-green", suggestions, label = "A
       </button>
       {open && <AddDialog suggestions={suggestions} onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+/** "Save and add another": off while the form is saving, so a double click can't add the same lead twice. */
+function AddAnotherButton({ againField }: { againField: React.RefObject<HTMLInputElement | null> }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="button"
+      className="a-btn a-btn-ghost"
+      disabled={pending}
+      aria-busy={pending || undefined}
+      onClick={(e) => {
+        if (againField.current) againField.current.value = "1";
+        e.currentTarget.form?.requestSubmit();
+      }}
+    >
+      <PendingLabel pending={pending} pendingText="Saving…">
+        Save and add another
+      </PendingLabel>
+    </button>
   );
 }
 
@@ -76,16 +99,7 @@ export function AddDialog({ onClose, suggestions }: { onClose: () => void; sugge
           suggestions={suggestions}
           side={
             <div className="lf-again" data-tour="lead-add-another">
-              <button
-                type="button"
-                className="a-btn a-btn-ghost"
-                onClick={(e) => {
-                  if (againField.current) againField.current.value = "1";
-                  e.currentTarget.form?.requestSubmit();
-                }}
-              >
-                Save and add another
-              </button>
+              <AddAnotherButton againField={againField} />
               <p className="lf-note">Keeps the source and tags, so you can add a batch from the same place.</p>
             </div>
           }

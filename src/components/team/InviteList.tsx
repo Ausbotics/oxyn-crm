@@ -34,10 +34,15 @@ export function InviteList({ invites }: { invites: PendingInvite[] }) {
     setError("");
     setRenewing(id);
     startTransition(async () => {
-      const r = await resendInvite(id);
-      setRenewing(null);
-      if (r.error || !r.link || !r.email) setError(r.error ?? "Couldn't make a new link. Please try again.");
-      else setOpen({ email: r.email, link: r.link });
+      try {
+        const r = await resendInvite(id);
+        if (r.error || !r.link || !r.email) setError(r.error ?? "Couldn't make a new link. Please try again.");
+        else setOpen({ email: r.email, link: r.link });
+      } catch {
+        setError("Couldn't make a new link. Please try again.");
+      } finally {
+        setRenewing(null);
+      }
     });
   };
 
@@ -83,8 +88,12 @@ export function InviteList({ invites }: { invites: PendingInvite[] }) {
                     action={async () => {
                       hide(i.id);
                       if (open?.email === i.email) setOpen(null);
-                      const r = await cancelInvite(i.id);
-                      if (r.error) setError(r.error);
+                      try {
+                        const r = await cancelInvite(i.id);
+                        if (r.error) setError(r.error);
+                      } catch {
+                        setError("Couldn't cancel that invite. Please try again.");
+                      }
                     }}
                   >
                     <ConfirmButton className="btn btn-sm btn-quiet btn-danger" label="Cancel" confirmLabel="Cancel this invite?" pendingText="Cancelling…" tip="Stops this invite from working" />

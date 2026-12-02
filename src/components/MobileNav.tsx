@@ -63,7 +63,8 @@ export function MobileNav({ children }: { children: ReactNode }) {
 
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        // A pop-up inside the menu (your level) closes first.
+        // A pop-up inside the menu (your level) closes first. This listener runs before the pop-up's own
+        // (the `true` on addEventListener below), so it still sees the pop-up open and leaves the menu alone.
         if (el.querySelector("details[open]")) return;
         setOpen(false);
       } else if (e.key === "Tab") {
@@ -81,11 +82,11 @@ export function MobileNav({ children }: { children: ReactNode }) {
     };
     const wide = window.matchMedia("(min-width: 961px)");
     const widen = () => wide.matches && setOpen(false);
-    document.addEventListener("keydown", key);
+    document.addEventListener("keydown", key, true);
     el.addEventListener("click", click);
     wide.addEventListener("change", widen);
     return () => {
-      document.removeEventListener("keydown", key);
+      document.removeEventListener("keydown", key, true);
       el.removeEventListener("click", click);
       wide.removeEventListener("change", widen);
       document.body.style.overflow = prev.o;

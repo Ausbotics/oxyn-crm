@@ -38,6 +38,7 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
   const [look, setLook] = useState<Theme>(startTheme);
   const [fromSummary, setFromSummary] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   const [problem, setProblem] = useState("");
   const [, startTransition] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -57,6 +58,7 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
   const pct = Math.max(4, Math.round((idx / (steps.length - 1)) * 100));
 
   const ready = current.ready ? current.ready(ctx) : true;
+  const busy = celebrating || skipping;
 
   // Each new step: put the cursor on its heading so keyboard and screen-reader users start at the top.
   useEffect(() => {
@@ -75,7 +77,7 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
   };
 
   const next = () => {
-    if (!ready || celebrating) return;
+    if (!ready || busy) return;
     if (step === "summary") return start();
     if (fromSummary) {
       if (step === "remind" && remind === "yes") return go("when", "fwd");
@@ -86,7 +88,7 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
     go(steps[i + 1], "fwd");
   };
   const back = () => {
-    if (idx <= 0 || celebrating) return;
+    if (idx <= 0 || busy) return;
     if (fromSummary) { setFromSummary(false); return go("summary", "back"); }
     go(steps[idx - 1], "back");
   };
@@ -109,6 +111,32 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
     }, 1700);
   };
 
+  // "Do this later": finish setup now with what's been picked so far and the saved defaults for the rest, then go Home.
+  const later = () => {
+    if (busy) return;
+    const who = name.trim() || initial.name.trim();
+    if (!who) { // A name is the one thing the app needs, so ask for it instead of saving nothing.
+      if (step !== "name") go("name", "back");
+      return;
+    }
+    setProblem("");
+    setSkipping(true);
+    const fd = new FormData();
+    fd.set("name", who);
+    if (remind === null ? initial.followUpAuto : remind === "yes") fd.set("followUpAuto", "on");
+    fd.set("followUpDays", days);
+    fd.set("dailyGoal", goal ?? String(initial.dailyGoal));
+    fd.set("theme", look);
+    startTransition(async () => {
+      try {
+        await completeOnboarding(fd);
+      } catch {
+        setSkipping(false);
+        setProblem("We couldn't save just now. Please try again.");
+      }
+    });
+  };
+
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     const t = e.target as HTMLElement;
@@ -122,7 +150,7 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
   return (
     <div className="ob" onKeyDown={onKey}>
       <header className="ob-top">
-        <button type="button" className="ob-back" onClick={back} disabled={idx <= 0} aria-label="Go back">
+        <button type="button" className="ob-back" onClick={back} disabled={idx <= 0 || busy} aria-label="Go back">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
         <div className="ob-progress" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
@@ -143,7 +171,10 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
       </form>
 
       <footer className="ob-foot">
-        <button type="button" className="a-btn a-btn-lg a-btn-block ob-go" disabled={!ready || celebrating} onClick={next}>{cta}</button>
+        {!ready && current.need && <p className="ob-need" id="ob-need">{current.need}</p>}
+        {problem && step !== "summary" && <p className="ob-problem" role="alert">{problem}</p>}
+        <button type="button" className="a-btn a-btn-lg a-btn-block ob-go" disabled={!ready || busy} aria-describedby={!ready && current.need ? "ob-need" : undefined} onClick={next}>{skipping ? "Saving…" : cta}</button>
+        {step !== "summary" && <button type="button" className="ob-skip" onClick={later} disabled={busy}>Do this later</button>}
       </footer>
 
       {celebrating && (

@@ -122,7 +122,7 @@ function ResultView({ result, onClose }: { result: ImportState; onClose: () => v
           ))}
         </div>
         <footer className="modal-foot">
-          <button type="button" className="a-btn a-c-green" onClick={onClose} autoFocus>
+          <button type="button" className="a-btn" onClick={onClose} autoFocus>
             Done
           </button>
         </footer>

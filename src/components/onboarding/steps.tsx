@@ -38,6 +38,8 @@ export type StepDef = {
   Step: (c: StepContext) => ReactNode;
   /** True when the Continue button should work. Steps without it are always ready. */
   ready?: (c: StepContext) => boolean;
+  /** One short line shown beside the disabled Continue button, saying what to do to turn it on. */
+  need?: string;
   /** Shows the answer on the summary. Steps without it are not listed there. */
   recap?: (c: StepContext) => string;
   /** True when the step is left out. */
@@ -125,12 +127,13 @@ function SummaryStep({ heading, recaps, change, problem }: StepContext) {
 /** The questions, in order. To add one: write its component and add a line here. */
 export const STEPS: StepDef[] = [
   { id: "welcome", title: "Welcome", Step: Welcome },
-  { id: "name", title: "Your name", Step: NameStep, ready: (c) => c.name.trim().length > 0, recap: (c) => c.name.trim() },
+  { id: "name", title: "Your name", Step: NameStep, ready: (c) => c.name.trim().length > 0, need: "Type your name to continue.", recap: (c) => c.name.trim() },
   {
     id: "remind",
     title: "Reminders",
     Step: RemindStep,
     ready: (c) => c.remind !== null,
+    need: "Pick one to continue.",
     recap: (c) => (c.remind === "yes" ? `After ${c.days} days` : "No reminders"),
   },
   { id: "when", title: "When", Step: WhenStep, skip: (c) => c.remind === "no" },
@@ -139,6 +142,7 @@ export const STEPS: StepDef[] = [
     title: "Daily goal",
     Step: GoalStep,
     ready: (c) => c.goal !== null,
+    need: "Pick one to continue.",
     recap: (c) => {
       const g = GOAL_CHOICES.find((x) => String(x.n) === c.goal);
       return g ? `${g.label}, ${g.n} emails a day` : "";

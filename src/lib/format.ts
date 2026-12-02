@@ -45,6 +45,13 @@ export function normaliseUrl(raw: string): string | null {
   }
 }
 
+/** The longest address that can exist (RFC 5321). */
+export const MAX_EMAIL_LENGTH = 254;
+
+/**
+ * Looks like name@site.tld. The length is checked first on purpose: the pattern is slow (it backtracks) on a very
+ * long string of dots, so a 1 MB "address" typed into a form or put in a CSV cell could keep the server busy for minutes.
+ */
 export function isEmail(s: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+  return s.length <= MAX_EMAIL_LENGTH && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 }

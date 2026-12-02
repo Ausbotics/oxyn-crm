@@ -99,7 +99,9 @@ export function mapHeaders(header: string[]): HeaderKind[] {
 export function toCsv(rows: string[][]): string {
   const cell = (v: string) => {
     let s = v ?? "";
-    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    // A cell that starts with = + - @ (even after spaces) or a tab or line break is read as a formula by Excel and
+    // Sheets. Someone's name or notes could then run a command or send data out when an admin opens the export.
+    if (/^\s*[=+\-@]|^[\t\r\n]/.test(s)) s = `'${s}`;
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";

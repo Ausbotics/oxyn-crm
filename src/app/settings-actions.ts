@@ -1,11 +1,14 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getRepositories } from "@/server/repositories";
+import { getAuth } from "@/server/auth/auth";
+import { limitAttempts } from "@/server/auth/rate-limit";
 import { requireUser } from "@/lib/auth";
 import { hasConsent } from "@/lib/consent-server";
+import { isEmail } from "@/lib/format";
 import { THEME_COOKIE } from "@/lib/theme";
 import { settingsSchema } from "@/lib/user-settings";
 import type { NotifyPrefs } from "@/domain/types";
@@ -62,12 +65,24 @@ export async function saveProfile(_prev: ProfileState, form: FormData): Promise<
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   if (!name) return { error: "Enter your name.", field: "name" };
   if (name.length > 80) return { error: "Keep your name under 80 characters.", field: "name" };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "That email address doesn't look right.", field: "email" };
+  if (!isEmail(email)) return { error: "That email address doesn't look right.", field: "email" };
   const { users } = await getRepositories();
-  if (email !== user.email.toLowerCase() && (await users.emailTaken(email, user.id))) {
-    return { error: "Someone else already uses that email address.", field: "email" };
+  const changingEmail = email !== user.email.toLowerCase();
+  if (changingEmail) {
+    // The email is the key to the account (and what an invitation is matched on): it can't be swapped from
+    // a screen someone left signed in. Same rule as changing the password.
+    const password = String(form.get("current") ?? "");
+    if (!password) return { error: "Type your password to change your email.", field: "current" };
+    if (!(await limitAttempts(`email-change|${user.id}`, { window: 15 * 60, max: 5 })).allowed) {
+      return { error: "Too many tries in a row. Wait a few minutes, then try again.", field: "current" };
+    }
+    const right = await (await getAuth()).api.verifyPassword({ headers: await headers(), body: { password } }).then(() => true, () => false);
+    if (!right) return { error: "That isn't your password. Try typing it again.", field: "current" };
+    if (await users.emailTaken(email, user.id)) return { error: "Someone else already uses that email address.", field: "email" };
   }
   await users.updateProfile(user.id, { name, email });
+  // Any other screen still signed in under the old email is signed out.
+  if (changingEmail) await (await getAuth()).api.revokeOtherSessions({ headers: await headers() }).catch((err) => console.error("[openrate] could not sign out other sessions", err));
   revalidatePath("/", "layout");
   return { saved: Date.now() };
 }

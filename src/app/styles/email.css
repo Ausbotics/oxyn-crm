@@ -41,6 +41,8 @@
 /* ---------- The shared page (signed out) ---------- */
 .share-main { max-width: 760px; }
 .share-brand { padding-bottom: 4px; }
+/* A long address with no spaces (the title when there is no name, or the line under it) wraps instead of running off a phone. */
+.share-main .page-head h1, .share-main .page-head .titles p { overflow-wrap: anywhere; }
 .share-foot { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-small); color: var(--ink-3); }
 
 @media (max-width: 1100px) {

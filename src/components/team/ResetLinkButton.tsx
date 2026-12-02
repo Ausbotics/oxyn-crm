@@ -7,10 +7,10 @@ import { PendingLabel } from "@/components/SubmitButton";
 type Made = { error?: string; url?: string; expiresAt?: string };
 
 /**
- * "Make a password reset link": the app never sends email, so the link is shown to copy and pass on.
+ * "Make reset link": the app never sends email, so the link is shown to copy and pass on.
  * `make` is a server action (team page: for someone in your organization; admin console: for anyone).
  */
-export function ResetLinkButton({ name, make, label = "Reset password" }: { name: string; make: () => Promise<Made>; label?: string }) {
+export function ResetLinkButton({ name, make, label = "Make reset link" }: { name: string; make: () => Promise<Made>; label?: string }) {
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<{ url: string } | null>(null);
   const [error, setError] = useState("");

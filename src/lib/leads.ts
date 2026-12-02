@@ -21,6 +21,18 @@ export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 export type LeadState = "open" | "held" | "contacted";
 
+/**
+ * The only messages the list's address (/leads?error=...) may show. The address can be typed by anyone,
+ * so the page prints one of these exact sentences and nothing else.
+ */
+export const LEAD_NOTICE = {
+  notAllowed: "Only an organization owner or admin can do that.",
+  notOpen: "This lead is no longer open, so it can't be deleted.",
+  lockTaken: "Someone else has this lead now, so it can't be locked for you.",
+  unlockChanged: "This lead changed before it could be unlocked. Check the list and try again.",
+} as const;
+export const isLeadNotice = (v: unknown): v is string => typeof v === "string" && (Object.values(LEAD_NOTICE) as string[]).includes(v);
+
 /** The editable details of a lead (what a CSV row, the Add form and the export carry). */
 export const LEAD_FIELDS = [
   { key: "email", label: "Email" },

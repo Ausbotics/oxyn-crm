@@ -14,7 +14,7 @@ import { EditLead } from "./EditLead";
 import type { LeadSuggestions } from "./LeadFields";
 import { Bolt, LockIcon } from "./LeadIcons";
 import { RowMenu } from "./RowMenu";
-import { hue, leftMs, span } from "./lead-format";
+import { holdLeft, hue } from "./lead-format";
 
 /** A change the person just made, shown before the server answers. */
 type Change = { kind: "lock"; at: number } | { kind: "unlock" } | { kind: "delete" };
@@ -132,15 +132,15 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
               <i aria-hidden="true" />
               Held by you
             </span>
-            <span className="lq-st-sub" suppressHydrationWarning>{span(leftMs(r.heldAt))} left</span>
+            <span className="lq-st-sub" suppressHydrationWarning>{holdLeft(r.heldAt)}</span>
           </>
         )}
         {r.state === "held" && !mine && (
-          <span className="lq-st lq-st-lock" data-tour="leads-held-lock" title={`${who} has this · frees in ${span(leftMs(r.heldAt))}`}>
+          <span className="lq-st lq-st-lock" data-tour="leads-held-lock" title={`${who} has this · ${holdLeft(r.heldAt)}`}>
             <LockIcon />
             <span className="lq-st-text">
               {who} has this
-              <span className="lq-st-sub" suppressHydrationWarning>frees in {span(leftMs(r.heldAt))}</span>
+              <span className="lq-st-sub" suppressHydrationWarning>{holdLeft(r.heldAt)}</span>
             </span>
           </span>
         )}
@@ -183,7 +183,7 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
           </TrackButton>
         )}
         {r.state === "held" && mine && r.emailId && (
-          <Link href={`/emails/${r.emailId}`} className="a-btn a-btn-sm a-c-orange" data-tour="leads-finish">
+          <Link href={`/emails/${r.emailId}`} className="a-btn a-btn-sm" data-tour="leads-finish">
             Finish draft
           </Link>
         )}
@@ -206,7 +206,7 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
             </form>
           )}
           {r.state === "contacted" && canSee && (
-            <Link href={`/emails/${r.emailId}`} role="menuitem" className="rm-item">
+            <Link href={`/emails/${r.emailId}`} className="rm-item">
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" />
                 <path d="m4.5 7.5 7.5 5.5 7.5-5.5" />

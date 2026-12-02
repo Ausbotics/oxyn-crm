@@ -72,6 +72,8 @@ export function EmailDetail(p: Props) {
   const [error, setError] = useState<string | null>(null);
   // Errors for "Mark as not sent" show under that button, since the send form is hidden while the email counts as sent.
   const [undoError, setUndoError] = useState<string | null>(null);
+  // Errors for Delete show under the Delete button.
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -118,9 +120,16 @@ export function EmailDetail(p: Props) {
     }
   }
 
+  // Dims the page while deleting. If it fails, the dimming lifts by itself (the optimistic value is dropped) and says why.
   async function deleteNow() {
+    setDeleteError(null);
     markDeleting(true);
-    await deleteEmail(p.emailId);
+    try {
+      await deleteEmail(p.emailId);
+    } catch (err) {
+      if (isRedirectError(err)) throw err;
+      setDeleteError("Couldn't delete just now. Nothing was lost, so please try again.");
+    }
   }
 
   return (
@@ -218,6 +227,11 @@ export function EmailDetail(p: Props) {
                 <form action={deleteNow} className="inline-form" data-tour="email-delete">
                   <ConfirmButton className="btn btn-quiet btn-sm btn-danger" label="Delete" confirmLabel="Click again to delete" pendingText="Deleting…" tip="Removes this email and its history for good" />
                 </form>
+                {deleteError && (
+                  <p className="tt-error" role="alert">
+                    {deleteError}
+                  </p>
+                )}
               </div>
             )}
           </aside>

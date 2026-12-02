@@ -26,16 +26,24 @@ export function ShareTeammatePanel({ ops, state }: { ops: ShareOps; state: Share
       showSent(`Sent. ${first} will see it under Shared with me.`);
       setMate("");
       setMessage("");
-      const r = await shareWithTeammate(kind, targetId, sendTo, sendMessage);
-      if (!r.ok) {
-        // Put the choice back so they can try again.
-        setError(r.message);
+      try {
+        const r = await shareWithTeammate(kind, targetId, sendTo, sendMessage);
+        if (!r.ok) {
+          // Put the choice back so they can try again.
+          setError(r.message);
+          setMate(sendTo);
+          setMessage(sendMessage);
+        } else {
+          setSentLine(`Sent. ${r.name.split(" ")[0]} will see it under Shared with me.`);
+        }
+      } catch {
+        // The request itself failed (offline, server error): same, put the choice back.
+        setError("Couldn't send that just now. Please try again.");
         setMate(sendTo);
         setMessage(sendMessage);
-      } else {
-        setSentLine(`Sent. ${r.name.split(" ")[0]} will see it under Shared with me.`);
+      } finally {
+        setBusy(null);
       }
-      setBusy(null);
     });
   };
 

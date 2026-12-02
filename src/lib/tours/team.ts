@@ -15,7 +15,7 @@ export function teamOverview(f: TeamFlags): TourStep[] {
     { anchor: "team-tabs", title: "Four tabs", description: "<b>People</b> is your team. <b>Invites</b> adds someone new. <b>Organization</b> is your name, time zone and Slack. <b>Activity</b> is a log of team changes.", side: "bottom" },
     { anchor: "team-stats", title: "The team at a glance", description: "How many people, emails sent and leads contacted over the last 30 days.", side: "bottom", prepare: goTo("members") },
     { anchor: "team-members", title: "People", description: f.owner ? "Each person with how many emails they sent. As an owner you can manage everyone." : "Each person with how many emails they sent. As an admin you manage members. Owners and other admins are managed by an owner.", side: "top", prepare: goTo("members") },
-    { anchor: "team-role", title: "Roles", description: f.owner ? "<b>Owner</b> can do everything. <b>Admin</b> also manages the team. <b>Member</b> sees their own emails and the team board. Change a role with the box on the person's line. Every organization keeps at least one owner." : "<b>Admin</b> also manages the team. <b>Member</b> sees their own emails and the team board. You can change members and admins from this box when it shows.", side: "left", prepare: goTo("members") },
+    { anchor: "team-role", title: "Roles", description: f.owner ? "<b>Owner</b> can do everything. <b>Admin</b> also manages the team. <b>Member</b> sees their own emails and the leaderboard. Change a role with the box on the person's line. Every organization keeps at least one owner." : "<b>Admin</b> also manages the team. <b>Member</b> sees their own emails and the leaderboard. You can change members and admins from this box when it shows.", side: "left", prepare: goTo("members") },
     { anchor: "team-invite-btn", title: "Invite someone", description: "Opens the Invites tab. You get a link to send them yourself, because OxynCRM never emails anyone for you.", side: "left", prepare: goTo("members") },
     { anchor: "team-tab-organization", title: "Organization and Slack", description: "Set the organization's name and time zone, and paste a Slack link so a morning list of follow-ups lands in your team channel.", side: "bottom" },
     { anchor: "team-tab-activity", title: "Activity", description: "Who changed a role, invited, paused or removed someone, and when. Newest first.", side: "bottom" },
@@ -27,7 +27,7 @@ export function inviteGuide(f: TeamFlags): TourStep[] {
   return [
     { anchor: "team-invite-btn", title: "Go to Invites", description: "Press <b>Invite someone</b>, or the <b>Invites</b> tab.", side: "left", prepare: goTo("members") },
     { anchor: "invite-email", title: "Their email", description: "Type the address of the person you want to invite. It must look like a real address.", side: "right", prepare: goTo("invitations") },
-    { anchor: "invite-role", title: "Choose how they join", description: f.owner ? "<b>Member</b> sees their own emails and the team board. <b>Admin</b> can also manage the team. <b>Owner</b> can do everything." : "<b>Member</b> sees their own emails and the team board. <b>Admin</b> can also manage the team. Only an owner can invite another owner.", side: "right", prepare: goTo("invitations") },
+    { anchor: "invite-role", title: "Choose how they join", description: f.owner ? "<b>Member</b> sees their own emails and the leaderboard. <b>Admin</b> can also manage the team. <b>Owner</b> can do everything." : "<b>Member</b> sees their own emails and the leaderboard. <b>Admin</b> can also manage the team. Only an owner can invite another owner.", side: "right", prepare: goTo("invitations") },
     { anchor: "invite-make", title: "Make the link", description: "Press <b>Make invite link</b>. You get a link to copy and send them yourself by email or chat. Nothing is sent for you.", side: "right", prepare: goTo("invitations") },
     { anchor: "invite-list", title: "Waiting to join", description: "Invites that have not been used are listed here. <b>Show link</b> shows it again, <b>New link</b> makes a fresh one if it ran out, and <b>Cancel</b> stops it. They show a count of days left.", side: "top", prepare: goTo("invitations") },
   ];
@@ -45,7 +45,7 @@ export function changeRoleGuide(f: TeamFlags): TourStep[] {
 /** Task: make a password reset link. */
 export function resetLinkGuide(): TourStep[] {
   return [
-    { anchor: "team-reset", title: "Make a password reset link", description: "Press <b>Make a password reset link</b> under the person's email. It is shown only for people you manage.", side: "bottom", prepare: goTo("members") },
+    { anchor: "team-reset", title: "Make a reset link", description: "Press <b>Make reset link</b> under the person's email. It is shown only for people you manage.", side: "bottom", prepare: goTo("members") },
     { anchor: "team-reset", title: "Send it yourself", description: "A box then shows the link with a <b>Copy link</b> button. Send it to them by chat or email. They open it and choose a new password. It works for 24 hours and signs them out of other devices. OxynCRM never emails it for you.", side: "bottom", prepare: goTo("members") },
   ];
 }

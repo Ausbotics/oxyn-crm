@@ -1,6 +1,7 @@
 import "server-only";
 import type { Repositories } from "@/server/repositories";
 import type { DueItem } from "@/lib/follow-up-time";
+import { FOLLOW_THROUGH_DAYS, type FollowThrough } from "@/lib/home-trends";
 import type { Ctx } from "./base";
 
 /**
@@ -58,5 +59,23 @@ export class FollowUpService {
   async onTime(ctx: Pick<Ctx, "orgId" | "userId">, now: Date = new Date()): Promise<string[]> {
     const rows = await this.repos.emails.onTimeFollowUps(ctx.orgId, ctx.userId, new Date(now.getTime() - 2 * DAY));
     return rows.map((t) => t.toISOString());
+  }
+
+  /**
+   * How far your own chains went (Home's "How far you follow up"): your first emails sent in the last
+   * FOLLOW_THROUGH_DAYS days, how many got a 1st, 2nd and 3rd follow-up, and where the rest stand now.
+   * Always your own emails in this organization. Read-only.
+   */
+  async followThrough(ctx: Pick<Ctx, "orgId" | "userId">, now: Date = new Date()): Promise<FollowThrough> {
+    const r = await this.repos.stats.followThrough(ctx.orgId, ctx.userId, new Date(now.getTime() - FOLLOW_THROUGH_DAYS * DAY), now);
+    const waiting = Math.max(0, r.started - r.followedUp1);
+    // The buckets come from one query, so they add up; clamp anyway so a bad row can never show a negative.
+    const closed = Math.max(0, waiting - r.drafted - r.due - r.upcoming);
+    return {
+      days: FOLLOW_THROUGH_DAYS,
+      started: r.started,
+      followedUp: [r.followedUp1, r.followedUp2, r.followedUp3],
+      notYet: { drafted: r.drafted, due: r.due, upcoming: r.upcoming, closed },
+    };
   }
 }

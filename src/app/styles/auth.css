@@ -31,14 +31,14 @@
 .auth-error { font-size: var(--fs-ui); line-height: 1.45; }
 .auth-error a { color: inherit; font-weight: 600; }
 .auth-foot { font-size: var(--fs-small); color: var(--ink-3); text-align: center; line-height: 1.6; }
-.auth-foot a, .auth-switch a { color: var(--a-blue-ink); font-weight: 600; text-decoration: none; }
+.auth-foot a, .auth-switch a { color: var(--a-sel-ink); font-weight: 600; text-decoration: none; }
 .auth-foot a:hover, .auth-switch a:hover { text-decoration: underline; }
 .auth-email { font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
 .auth-switch { margin: 0; text-align: center; font-size: var(--fs-small); color: var(--ink-2); }
-.link-btn { font: inherit; color: var(--a-blue-ink); font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; }
+.link-btn { font: inherit; color: var(--a-sel-ink); font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; }
 .link-btn:hover { text-decoration: underline; }
 .auth-more { border-top: 1px solid var(--a-line-soft); padding-top: 14px; }
-.auth-more > summary { cursor: pointer; font-size: var(--fs-ui); font-weight: 600; color: var(--a-blue-ink); text-align: center; list-style: none; }
+.auth-more > summary { cursor: pointer; font-size: var(--fs-ui); font-weight: 600; color: var(--a-sel-ink); text-align: center; list-style: none; }
 .auth-more > summary::-webkit-details-marker { display: none; }
 .auth-more[open] > summary { margin-bottom: 16px; }
 

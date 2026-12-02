@@ -47,7 +47,7 @@ export function StatTiles(p: Props) {
           </div>
         </div>
       )}
-      <Tile color="blue" icon={<Plane size={22} />} value={p.sent} label="Emails sent" pill={p.sentMonth > 0 ? `${p.sentMonth} this month` : undefined} />
+      <Tile color="blue" icon={<Plane size={22} />} value={p.sent} label="Emails sent" pill={p.sentMonth > 0 ? `${p.sentMonth} in 30 days` : undefined} />
       <Tile color="purple" icon={<Person size={22} />} value={p.leadEmails} label="To leads" />
       <Tile color="grey" icon={<Pencil size={20} />} value={p.drafts} label="Not sent yet" />
     </div>

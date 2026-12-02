@@ -3,7 +3,7 @@
    movement: changes are instant, with at most a 200ms fade. */
 
 .sm-root { --sm-spring: var(--cel-spring); display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; max-width: 300px; min-width: 0; }
-.sm-root button:focus-visible { outline: 2px solid var(--a-blue); outline-offset: 3px; }
+.sm-root button:focus-visible { outline: 2px solid var(--a-focus); outline-offset: 3px; }
 @keyframes sm-fade { from { opacity: 0; } to { opacity: 1; } }
 /* A small quiet text button for putting a finished demo back to the start. It keeps its space so nothing jumps. */
 .sm-reset { border: 0; background: transparent; font: inherit; font-size: 13px; color: var(--a-ink-3); padding: 4px 10px; border-radius: 8px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 200ms var(--cel-out), color 150ms var(--cel-out); }
@@ -81,11 +81,11 @@
 /* ---------- 4. Tab and filter press ---------- */
 .sm-chips { max-width: 340px; }
 .sm-chip-row { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.sm-chip-pill { position: absolute; left: 0; top: 0; border-radius: 12px; background: var(--a-blue-wash); border: 1px solid var(--a-blue-line); box-sizing: border-box; pointer-events: none; }
+.sm-chip-pill { position: absolute; left: 0; top: 0; border-radius: 12px; background: var(--a-sel-wash); border: 1px solid var(--a-sel-line); box-sizing: border-box; pointer-events: none; }
 .sm-chip-pill[data-ready] { transition: transform 320ms var(--cel-spring), width 320ms var(--cel-spring), height 320ms var(--cel-spring); }
 .a-chip.sm-chip, .a-chip.sm-chip:hover { position: relative; background: transparent; border-color: transparent; box-shadow: none; }
 .a-chip.sm-chip:hover { color: var(--a-ink); }
-.a-chip.sm-chip[aria-pressed="true"] { background: transparent; border-color: transparent; box-shadow: none; color: var(--a-blue-ink); }
+.a-chip.sm-chip[aria-pressed="true"] { background: transparent; border-color: transparent; box-shadow: none; color: var(--a-sel-ink); }
 .sm-n { display: inline-block; }
 .sm-bump { animation: sm-bump 350ms var(--cel-spring) both; }
 @keyframes sm-bump { 0% { transform: scale(1); } 35% { transform: scale(1.15); } 100% { transform: scale(1); } }

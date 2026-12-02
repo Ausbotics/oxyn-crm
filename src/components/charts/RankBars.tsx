@@ -4,7 +4,7 @@ import { pct } from "./colors";
 export type RankRow = {
   label: string;
   value: number;
-  /** A mark colour (from colors.ts). Leave out for the default green. */
+  /** A mark colour (from colors.ts). Leave out for the default blue. */
   color?: string;
   /** Grey bar, for the "nothing happened" line (for example "Not sent yet"). */
   quiet?: boolean;

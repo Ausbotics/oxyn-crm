@@ -88,7 +88,7 @@ export function InsightsGuide({ seen, ...f }: { seen: boolean } & InsightsFlags)
       guides={[
         ...(!f.empty ? [{ label: "Read the numbers", steps: readInsightsGuide(f) }] : []),
         ...(f.team ? [{ label: "Look at a teammate or everyone", steps: teamInsightsGuide() }] : []),
-        { label: "Share this report", steps: shareReportGuide() },
+        ...(f.share ? [{ label: "Share this report", steps: shareReportGuide() }] : []),
       ]}
     />
   );

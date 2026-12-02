@@ -43,7 +43,8 @@ export type LiveState = {
   leadTimes: string[];
 };
 
-export type BoardPlace = { position: number; of: number; points: number; toNext: number | null };
+/** `position` is null when the person is not on the board (not an active member), rather than pretending they came last. */
+export type BoardPlace = { position: number | null; of: number; points: number; toNext: number | null };
 
 /** A person on the board: an active member of the organization. */
 export type BoardPerson = { id: string; name: string; admin: boolean };
@@ -155,7 +156,7 @@ export class GameService {
     const mine = ranked.find((r) => r.id === who.userId);
     // Points needed to move up one place (null when first or not on the board).
     const above = mine && mine.points > 0 ? ranked.filter((r) => r.points > mine.points).at(-1) : undefined;
-    return { position: mine?.position ?? ranked.length, of: ranked.length, points: mine?.points ?? 0, toNext: above && mine ? above.points - mine.points : null };
+    return { position: mine?.position ?? null, of: ranked.length, points: mine?.points ?? 0, toNext: above && mine ? above.points - mine.points : null };
   }
 
   /**

@@ -24,10 +24,11 @@
 .cel-calm-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .cel-calm-card > div { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .cel-switch { display: inline-flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 4px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 500; color: var(--a-ink-2); border-radius: 12px; }
-.cel-switch:focus-visible { outline: 2px solid var(--a-blue); outline-offset: 2px; }
+.cel-switch:focus-visible { outline: 2px solid var(--a-focus); outline-offset: 2px; }
 .cel-switch-track { width: 44px; height: 26px; border-radius: 13px; background: var(--a-track); position: relative; transition: background .15s var(--cel-out); }
 .cel-switch-knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .2s var(--cel-spring); }
-.cel-switch[aria-checked="true"] .cel-switch-track { background: var(--a-blue); }
+.cel-switch[aria-checked="true"] .cel-switch-track { background: var(--a-on); }
+.cel-switch[aria-checked="true"] .cel-switch-knob { background: var(--a-card); }
 .cel-switch[aria-checked="true"] .cel-switch-knob { transform: translateX(18px); }
 
 .cel-group { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -48,7 +49,7 @@
 .cel-objwrap { position: relative; display: inline-block; transition: transform 200ms var(--cel-out), filter 200ms var(--cel-out); }
 .cel-obj-block { display: block; width: 100%; }
 .cel-obj { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 14px; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.cel-obj:focus-visible { outline: 2px solid var(--a-blue); outline-offset: 3px; }
+.cel-obj:focus-visible { outline: 2px solid var(--a-focus); outline-offset: 3px; }
 @media (hover: hover) {
   .cel-objwrap-on:hover { transform: translateY(-2px); filter: drop-shadow(0 1px 0 var(--cel-edge)); }
 }
@@ -159,7 +160,7 @@
 .cel-row { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--a-line); background: var(--a-card); box-shadow: var(--a-shadow); box-sizing: border-box; }
 .cel-row-text { display: flex; flex-direction: column; min-width: 0; flex: 1; font-size: 13px; color: var(--a-ink-3); }
 .cel-row-text b { font-weight: 600; color: var(--a-ink); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cel-chip { position: absolute; right: 14px; top: 0; padding: 4px 11px; border-radius: 999px; background: var(--a-green); color: #fff; font-size: 15px; opacity: 0; animation: cel-chip 1000ms var(--cel-out) 150ms both; }
+.cel-chip { position: absolute; right: 14px; top: 0; padding: 4px 11px; border-radius: 999px; background: var(--a-green-edge); color: #fff; font-size: 15px; opacity: 0; animation: cel-chip 1000ms var(--cel-out) 150ms both; }
 @keyframes cel-chip {
   0% { opacity: 0; transform: translateY(10px) scale(.7); }
   25% { opacity: 1; transform: translateY(-4px) scale(1.08); }

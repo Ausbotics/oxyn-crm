@@ -31,7 +31,7 @@ export function LeadStats({ counts }: { counts: LeadCounts }) {
     { n: counts.open, label: "Open" },
     { n: counts.held, label: "Held" },
     { n: counts.contacted, label: "Contacted" },
-    { n: counts.mineContacted, label: "Yours" },
+    { n: counts.mineContacted, label: "Mine" },
   ];
   return (
     <div className="a-tiles lq-stats" role="group" aria-label="Lead totals">

@@ -14,7 +14,7 @@ import { ChipTabs } from "@/components/touch/ChipTabs";
 import { LeadsGuide } from "@/components/tour/PageGuides";
 import { requireUser } from "@/lib/auth";
 import { seenGuide } from "@/lib/tours/seen";
-import { LEAD_TABS, leadFiltersQuery, readLeadFilters } from "@/lib/leads";
+import { LEAD_TABS, isLeadNotice, leadFiltersQuery, readLeadFilters } from "@/lib/leads";
 import { ctxOf, service } from "@/server/services/base";
 import { LeadService } from "@/server/services/lead.service";
 
@@ -25,7 +25,7 @@ const TAB_TITLE: Record<string, string> = {
   open: "Open leads",
   held: "Leads being written to",
   contacted: "Contacted leads",
-  mine: "Your leads",
+  mine: "My leads",
 };
 
 export default async function LeadsPage({ searchParams }: { searchParams: SP }) {
@@ -53,10 +53,10 @@ export default async function LeadsPage({ searchParams }: { searchParams: SP }) 
             <LeadPayNote />
             <div className="lq-head-acts" data-tour="leads-tools">
               <LeadsGuide seen={guideSeen} admin={isAdmin} fresh={fresh} actions={adminTools} />
-              {!fresh && <AddLead className="a-btn a-c-green" suggestions={choices} />}
+              {!fresh && <AddLead className="a-btn" suggestions={choices} />}
             </div>
           </div>
-          {typeof sp.error === "string" && (
+          {isLeadNotice(sp.error) && (
             <p className="lq-error" role="alert">
               {sp.error}
             </p>

@@ -48,7 +48,7 @@
 .nav a:hover .nav-ic { color: var(--a-ink-2); }
 .nav-label { overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 500; line-height: 1.2; letter-spacing: -0.005em; }
 .nav a[aria-current="page"] { color: var(--a-ink); background: var(--a-card); box-shadow: var(--side-card-ring); }
-.nav a[aria-current="page"] .nav-ic { color: var(--a-blue-ink); }
+.nav a[aria-current="page"] .nav-ic { color: var(--a-sel-ink); }
 .nav a:focus-visible { outline-offset: -2px; border-radius: 8px; }
 /* The page name is a hover note only when the menu is folded (the words are hidden then). */
 .nav a[data-tip]::after { display: none; }

@@ -27,7 +27,7 @@ export function Nav({ admin, superAdmin = false }: { admin: boolean; superAdmin?
         ...(admin ? [{ href: "/team", label: "Team", icon: <TeamLine />, active: path.startsWith("/team") }] : []),
         { href: "/shares", label: "Shared", icon: <SharedLine />, active: path.startsWith("/shares") },
         { href: "/settings", label: "Settings", icon: <SettingsLine />, active: path.startsWith("/settings") || path === "/account" },
-        ...(superAdmin ? [{ href: "/admin", label: "Platform", icon: <PlatformLine />, active: path.startsWith("/admin") }] : []),
+        ...(superAdmin ? [{ href: "/admin", label: "Platform admin", icon: <PlatformLine />, active: path.startsWith("/admin") }] : []),
       ],
     },
   ];

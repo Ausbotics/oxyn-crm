@@ -1,8 +1,10 @@
 /* Cookie choices: the small card in the corner, and the /cookies page. Quiet on purpose: hairline border,
    no motion beyond a short fade, nothing that covers the page. */
+/* Bottom-left, so it never sits on top of the live point toasts (bottom-right). */
 .consent {
-  position: fixed; z-index: 60; right: 16px; bottom: 16px;
+  position: fixed; z-index: 60; left: 16px; bottom: 16px;
   width: min(380px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain;
   padding: 16px 18px 16px;
   background: var(--a-card); color: var(--a-ink);
   border: 1px solid var(--a-line); border-radius: 14px;
@@ -14,19 +16,33 @@
 @media (prefers-reduced-motion: reduce) { .consent { animation: none; } }
 .consent-title { margin: 0 0 4px; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; }
 .consent-text { margin: 0; color: var(--a-ink-2); }
-.consent-text a, .legal a { color: var(--a-blue-ink, var(--a-blue)); text-underline-offset: 2px; }
+.consent-text a, .legal a { color: var(--a-sel-ink, var(--a-blue)); text-underline-offset: 2px; }
 .consent-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
 .consent-actions .btn { min-height: 36px; padding-inline: 14px; font-size: 14px; }
 .consent-actions .btn-quiet { padding-inline: 8px; }
 .consent-choices { display: grid; gap: 10px; margin-top: 12px; }
 .consent-row { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
-.consent-row input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--a-blue); flex: none; }
+.consent-row input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--a-on); flex: none; }
 .consent-row span { display: grid; gap: 1px; }
 .consent-row strong { font-weight: 600; font-size: 14px; }
 .consent-row small { color: var(--a-ink-2); font-size: 13px; }
 .consent button:focus-visible, .consent a:focus-visible, .consent input:focus-visible,
-.consent-panel button:focus-visible, .consent-panel input:focus-visible { outline: 2px solid var(--a-blue); outline-offset: 2px; }
-@media (max-width: 520px) { .consent { right: 12px; left: 12px; bottom: 12px; width: auto; } }
+.consent-panel button:focus-visible, .consent-panel input:focus-visible { outline: 2px solid var(--a-focus); outline-offset: 2px; }
+/* Phones (and short landscape screens): a smaller card, scrollable if the choices are open, and room left under
+   the sign-in / sign-up form so its button can always be scrolled up above the card. */
+@media (max-width: 520px) {
+  .consent { right: 12px; left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: auto; max-height: min(70dvh, calc(100dvh - 24px)); padding: 12px 14px; font-size: 13px; line-height: 1.45; }
+  .consent-title { font-size: 14px; margin-bottom: 2px; }
+  .consent-actions { gap: 6px; margin-top: 10px; }
+  .consent-actions .btn { flex: 1 1 auto; padding-inline: 10px; font-size: 13px; }
+  .consent-actions .btn-quiet { flex: 0 0 auto; padding-inline: 8px; }
+  .consent-choices { gap: 8px; margin-top: 10px; }
+  .consent-row small { font-size: 12px; }
+}
+@media (max-width: 520px), (max-height: 520px) {
+  body:has([data-consent-banner]) .auth { padding-bottom: 240px; }
+  body:has([data-consent-banner] .consent-choices) .auth { padding-bottom: calc(70dvh + 24px); }
+}
 
 .legal { max-width: 760px; margin: 0 auto; padding: 40px 20px 96px; color: var(--a-ink); font-size: 16px; line-height: 1.6; }
 .legal h1 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem); letter-spacing: -0.02em; margin: 8px 0 12px; }

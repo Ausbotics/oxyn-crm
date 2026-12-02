@@ -60,9 +60,13 @@ export const SHARE_KIND_RULES: Record<ShareKind, ShareKindRule> = {
   report: {
     href: () => "/insights",
     needsTarget: false,
-    canShare: anyone,
-    deniedMessage: "",
+    // The public report counts the whole organization, which a member can't see on their own Insights page.
+    canShare: (ctx) => ctx.role === "admin",
+    deniedMessage: "Only an owner or admin can share the team report.",
     async loadPublic(repos, share) {
+      // Links made while members were allowed to share the report stay off unless an owner or admin made them.
+      const maker = await repos.members.find(share.orgId, share.createdBy);
+      if (!maker || maker.role === "member") return null;
       const [data, org] = await Promise.all([repos.shares.reportData(share.orgId, 30), repos.organizations.findById(share.orgId)]);
       return { kind: "report", data, orgName: org?.name ?? "", days: 30 };
     },

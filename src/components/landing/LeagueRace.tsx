@@ -9,12 +9,12 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 type Racer = { id: string; name: string; hue: Hue; pts: number; me?: boolean };
 
-/** 0: before you send. 1: two emails sent, +2. 2: you pass Sam. */
+/** 0: before you send. 1: two emails sent, +2. 2: you pass Sam. Ends on the same scores as the league in ProductMock. */
 function board(step: number): Racer[] {
   const rows: Racer[] = [
     { id: "maya", name: "Maya Chen", hue: "orange", pts: 58 },
-    { id: "sam", name: "Sam Ortiz", hue: "green", pts: 44 },
-    { id: "you", name: "You", hue: "blue", pts: step >= 1 ? 45 : 43, me: true },
+    { id: "sam", name: "Sam Ortiz", hue: "green", pts: 43 },
+    { id: "you", name: "You", hue: "blue", pts: step >= 1 ? 44 : 42, me: true },
     { id: "leo", name: "Leo Park", hue: "red", pts: 27 },
   ];
   if (step >= 2) [rows[1], rows[2]] = [rows[2], rows[1]];
@@ -62,7 +62,7 @@ export function LeagueRace() {
         <h3>This week&apos;s race</h3>
         <span>Top 3 get a medal</span>
       </div>
-      <p className="sr-only">An example leaderboard: Maya Chen 58 points, you 45, Sam Ortiz 44, Leo Park 27. Two emails you sent have just moved you up to second place.</p>
+      <p className="sr-only">An example leaderboard: Maya Chen 58 points, you 44, Sam Ortiz 43, Leo Park 27. Two emails you sent have just moved you up to second place.</p>
       <ol className="ld-race-list" aria-hidden="true">
         {rows.map((r, i) => (
           <motion.li key={r.id} layout={moving} transition={{ duration: 0.6, ease: EASE }} className={`ld-racer${r.me ? " ld-racer-me" : ""}`}>

@@ -33,6 +33,26 @@ export type OwnerSummaryRecord = {
 /** Emails sent, and how many of them were for a lead, by one person in a stretch of time. */
 export type OwnerCountsRecord = { ownerId: string; sent: number; leadEmails: number };
 
+/**
+ * One person's chains (a first email and its follow-ups) whose first email was sent on or after a time,
+ * counted by how far they went. Counts only: no recipients, no contents.
+ */
+export type FollowThroughRecord = {
+  /** First emails sent in the window (the start of each chain). */
+  started: number;
+  /** Chains with a 1st, a 2nd and a 3rd (or later) follow-up marked sent. Each is part of the one before. */
+  followedUp1: number;
+  followedUp2: number;
+  followedUp3: number;
+  /** Chains with no follow-up sent yet, by where they stand at `now`: */
+  /** a follow-up is written but not marked sent; */
+  drafted: number;
+  /** the first email's reminder date has come and it isn't done (the same rule as the Follow-ups due list); */
+  due: number;
+  /** a reminder is set for a later time. The rest have no reminder or it was marked done. */
+  upcoming: number;
+};
+
 export interface StatsRepository {
   /** A person's all-time totals and last-90-day send times, counting only this organization's emails. */
   ownerSummary(orgId: string, ownerId: string): Promise<OwnerSummaryRecord>;
@@ -48,4 +68,11 @@ export interface StatsRepository {
 
   /** When a person took a lead from the organization's list, since a time (for today's goals). */
   leadTakenTimes(orgId: string, userId: string, since: Date): Promise<Date[]>;
+
+  /**
+   * How far a person's chains went: their first emails sent on or after `since` (in this organization),
+   * and for each, how many follow-ups were marked sent and, when none, whether one is written, due or coming up at `now`.
+   * Read-only.
+   */
+  followThrough(orgId: string, ownerId: string, since: Date, now: Date): Promise<FollowThroughRecord>;
 }

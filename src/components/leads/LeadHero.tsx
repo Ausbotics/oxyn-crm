@@ -39,10 +39,11 @@ export function LeadHero({ open, doneThisWeek, showGoal }: { open: number; doneT
               style={{ flex: 1, ["--a-fill" as string]: "var(--a-green)" }}
             >
               <span className="a-bar-fill" style={{ width: `${goalPct}%` }} />
-              <span className="a-bar-text" style={{ color: goalPct >= 50 ? "#fff" : undefined }}>
-                {shown} / {WEEKLY_GOAL}
-              </span>
             </div>
+            {/* Beside the bar, not on it: a count laid over the bar sits half on green and half on grey, and no one colour reads on both. */}
+            <span className="lq-goal-count" aria-hidden="true">
+              {shown} / {WEEKLY_GOAL}
+            </span>
             <Chest done={doneThisWeek >= WEEKLY_GOAL} />
           </div>
         </div>

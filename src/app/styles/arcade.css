@@ -5,9 +5,9 @@
 :root {
   --a-page: light-dark(#ffffff, #131416);
   --a-card: light-dark(#ffffff, #1a1c1f);
-  --a-ink: light-dark(#2b2f36, #eceef1);
-  --a-ink-2: light-dark(#5b616b, #b7bcc4);
-  --a-ink-3: light-dark(#7a808a, #8f959e);
+  --a-ink: light-dark(#1c1c1c, #ededed);
+  --a-ink-2: light-dark(#565656, #b1b1b1);
+  --a-ink-3: light-dark(#6a6a6a, #8e8e8e);
   --a-line: light-dark(#e5e7eb, #2c2f34);
   --a-line-soft: light-dark(#eef0f2, #24272b);
   --a-track: light-dark(#e9ebee, #2a2d32);
@@ -16,13 +16,13 @@
   /* Each piece colour has a fill and a darker edge (the "press" shadow). Text on fills is white. */
   --a-blue: #3b6bc0;    --a-blue-edge: #2d5496;    --a-blue-wash: light-dark(#e8f0fb, #1b2a44);  --a-blue-line: light-dark(#b9cdee, #2f4a78); --a-blue-ink: light-dark(#3b6bc0, #93c5fd);
   --a-green: #2fa65a;   --a-green-edge: #23824a;   --a-green-wash: light-dark(#e6f6ec, #15291f); --a-green-ink: light-dark(#23824a, #7fd8a3);
-  --a-orange: #f08a24;  --a-orange-edge: #c96d12;  --a-orange-wash: light-dark(#fff1e3, #33230f); --a-orange-line: light-dark(#f6c58f, #6b4415); --a-orange-ink: light-dark(#c96d12, #ffb46b);
+  --a-orange: #f08a24;  --a-orange-edge: #c96d12;  --a-orange-wash: light-dark(#fff1e3, #33230f); --a-orange-line: light-dark(#f6c58f, #6b4415); --a-orange-ink: light-dark(#a5540a, #ffb46b);
   --a-yellow: #f5c000;  --a-yellow-edge: #c79600;  --a-yellow-ink: light-dark(#8a6400, #ffd84d);
   --a-pink: #e0559b;    --a-pink-edge: #b53c7a;
   --a-purple: #7c5cd6;  --a-purple-edge: #5f43b0;
   --a-teal: #14a3a1;    --a-teal-edge: #0e7f7d;
   --a-red: #e5484d;     --a-red-edge: #b8343a;
-  --a-grey: light-dark(#f1f3f5, #26292d); --a-grey-edge: light-dark(#dfe2e6, #33373c); --a-grey-ink: light-dark(#9aa0a8, #7b818a);
+  --a-grey: light-dark(#f0f0f0, #262626); --a-grey-edge: light-dark(#dcdcdc, #343434); --a-grey-ink: light-dark(#8c8c8c, #7c7c7c);
   --a-gold: #e8b100;    --a-gold-light: #ffd84d;
   --a-silver: #9aa4b2;  --a-silver-light: #d5dae1;
   --a-bronze: #c98a52;  --a-bronze-light: #e8b384;
@@ -63,8 +63,8 @@
 .a-btn-lg { height: 50px; padding: 0 26px; font-size: 14px; border-radius: 14px; }
 .a-btn-block { width: 100%; }
 /* The white button: for plain actions, and for sitting on a coloured block. */
-.a-btn-ghost { background: var(--a-card); color: var(--a-blue-ink); box-shadow: 0 4px 0 var(--a-line); border: 1px solid var(--a-line); }
-.a-btn-ghost:hover { color: var(--a-blue-ink); background: var(--a-sunken); filter: none; }
+.a-btn-ghost { background: var(--a-card); color: var(--a-sel-ink); box-shadow: 0 4px 0 var(--a-line); border: 1px solid var(--a-line); }
+.a-btn-ghost:hover { color: var(--a-sel-ink); background: var(--a-sunken); filter: none; }
 .a-btn-ghost:active { box-shadow: 0 1px 0 var(--a-line); }
 .a-on-block { background: #fff; color: var(--a-blue); box-shadow: 0 4px 0 rgba(0,0,0,.16); border: 0; }
 .a-on-block:hover { color: var(--a-blue); }
@@ -104,11 +104,11 @@
 /* Choice chips (tabs, filters). The chosen one is blue. */
 .a-chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--a-line); background: var(--a-card); color: var(--a-ink-2); box-shadow: 0 2px 0 var(--a-line); font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; }
 .a-chip:hover { color: var(--a-ink); background: var(--a-sunken); }
-.a-chip[aria-current], .a-chip[aria-pressed="true"] { border-color: var(--a-blue-line); background: var(--a-blue-wash); color: var(--a-blue-ink); box-shadow: 0 2px 0 var(--a-blue-line); }
+.a-chip[aria-current], .a-chip[aria-pressed="true"] { border-color: var(--a-sel-line); background: var(--a-sel-wash); color: var(--a-sel-ink); box-shadow: 0 2px 0 var(--a-sel-line); }
 .a-chip .a-chip-n { opacity: .7; font-variant-numeric: tabular-nums; }
 .a-chip-x { border: 0; background: transparent; width: 22px; height: 22px; padding: 0; margin-right: -6px; color: var(--a-ink-3); font-size: 16px; line-height: 1; cursor: pointer; border-radius: 6px; }
 .a-chip-x:hover { color: var(--a-ink); background: var(--a-track); }
-.a-chip-add { border-style: dashed; color: var(--a-blue-ink); }
+.a-chip-add { border-style: dashed; color: var(--a-sel-ink); }
 
 /* A list inside one card, rows split by a soft 2px line. */
 .a-list { display: flex; flex-direction: column; }
@@ -124,7 +124,7 @@
 /* The search box keeps its magnifier. */
 .a-search { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--a-line); background: var(--a-sunken); color: var(--a-ink-3); box-sizing: border-box; }
 .a-search input { border: 0; outline: 0; background: transparent; font: inherit; color: var(--a-ink); flex: 1; min-width: 0; height: 100%; }
-.a-search:focus-within { border-color: var(--a-blue-line); }
+.a-search:focus-within { border-color: var(--a-sel-line); }
 
 /* Page layout: a main column and a right column that drops below on narrow screens. */
 .a-page { display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; align-items: flex-start; }
@@ -132,8 +132,8 @@
 .a-col-side { flex: 1 1 300px; max-width: 360px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
 .a-section { display: flex; flex-direction: column; gap: 14px; }
 .a-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.a-link { color: var(--a-blue-ink); text-decoration: none; }
-.a-link:hover { color: var(--a-blue-ink); text-decoration: underline; text-underline-offset: 3px; }
+.a-link { color: var(--a-sel-ink); text-decoration: underline; text-decoration-color: var(--a-sel-line); text-underline-offset: 3px; }
+.a-link:hover { color: var(--a-sel-ink); text-decoration-color: currentColor; }
 .a-muted-text { color: var(--a-ink-3); }
 
 /* Streak days: filled circles for days with a sent email. */
@@ -163,8 +163,8 @@
 .btn[aria-busy="true"], .btn[aria-busy="true"]:hover { cursor: progress; opacity: 1; }
 .btn-primary[aria-busy="true"], .btn-primary[aria-busy="true"]:hover { background: var(--a-blue); border-color: var(--a-blue); color: #fff; box-shadow: 0 4px 0 var(--a-blue-edge); }
 /* A button that asks "are you sure" turns red and pressable. */
-.btn[data-armed], .btn[data-armed]:hover { background: var(--a-red); border-color: var(--a-red); color: #fff; box-shadow: 0 4px 0 var(--a-red-edge); }
-.btn[data-armed]:active { box-shadow: 0 1px 0 var(--a-red-edge); }
+.btn[data-armed], .btn[data-armed]:hover { background: var(--a-red-edge); border-color: var(--a-red-edge); color: #fff; box-shadow: 0 4px 0 color-mix(in oklab, var(--a-red-edge) 70%, black); }
+.btn[data-armed]:active { box-shadow: 0 1px 0 color-mix(in oklab, var(--a-red-edge) 70%, black); }
 .btn-danger:not([data-armed]) { color: var(--a-red); }
 .btn.done, .btn.done:hover { color: var(--a-green-ink); border-color: var(--a-green); background: var(--a-green-wash); box-shadow: 0 4px 0 var(--a-green); }
 
@@ -172,7 +172,7 @@
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; align-self: flex-end; min-width: 0; }
 .tabs a { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--a-line); background: var(--a-card); color: var(--a-ink-2); box-shadow: 0 2px 0 var(--a-line); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .tabs a:hover { color: var(--a-ink); background: var(--a-sunken); border-bottom-color: var(--a-line); }
-.tabs a[aria-current="true"] { border-color: var(--a-blue-line); background: var(--a-blue-wash); color: var(--a-blue-ink); box-shadow: 0 2px 0 var(--a-blue-line); }
+.tabs a[aria-current="true"] { border-color: var(--a-sel-line); background: var(--a-sel-wash); color: var(--a-sel-ink); box-shadow: 0 2px 0 var(--a-sel-line); }
 @media (max-width: 960px) { .tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; } .tabs a { flex-shrink: 0; } }
 
 /* Pop-up (FormModal): ghost Cancel, blue main button, soft backdrop. */
@@ -188,14 +188,22 @@ ul.a-list, ol.a-list { list-style: none; margin: 0; padding: 0; }
    capital-letter labels anywhere. This block is last so it wins.
    ========================================================================== */
 :root {
-  --a-page: light-dark(#f6f6f4, #121315);
-  --a-card: light-dark(#ffffff, #1b1c1f);
-  --a-line: light-dark(#e9e9e6, #2a2c30);
-  --a-line-soft: light-dark(#f0f0ee, #222427);
-  --a-sunken: light-dark(#f8f8f7, #17181a);
-  --a-track: light-dark(#ececea, #2a2c30);
-  --a-side: light-dark(#fbfbfa, #161719);
-  --a-shadow: light-dark(0 1px 2px rgba(24, 24, 22, .05), 0 1px 2px rgba(0, 0, 0, .3));
+  /* Neutral greys with no colour cast (2026-12-02): the page is a soft shade, cards are white,
+     and blue is kept for the primary button. Game pieces keep their bright colours. */
+  --a-page: light-dark(#f4f4f4, #111111);
+  --a-card: light-dark(#ffffff, #1a1a1a);
+  --a-line: light-dark(#e6e6e6, #2a2a2a);
+  --a-line-soft: light-dark(#eeeeee, #222222);
+  --a-sunken: light-dark(#f7f7f7, #161616);
+  --a-track: light-dark(#ebebeb, #2a2a2a);
+  --a-side: light-dark(#f9f9f9, #151515);
+  --a-shadow: light-dark(0 1px 2px rgba(0, 0, 0, .05), 0 1px 2px rgba(0, 0, 0, .3));
+  /* The chosen tab, chip, row or option, links, and the keyboard focus ring: all neutral. */
+  --a-sel-wash: light-dark(#efefef, #262626);
+  --a-sel-line: light-dark(#d0d0d0, #3e3e3e);
+  --a-sel-ink: var(--a-ink);
+  --a-on: light-dark(#1c1c1c, #e6e6e6); /* a switch or box that is on */
+  --a-focus: light-dark(#6a6a6a, #a6a6a6);
 }
 body { background: var(--a-page); }
 
@@ -217,7 +225,7 @@ th { font-size: 13px; font-weight: 500; }
 .a-row + .a-row { border-top-width: 1px; }
 .a-row.a-me { border-width: 1px; }
 .a-chip { border-width: 1px; box-shadow: 0 1px 0 var(--a-line); }
-.a-chip[aria-current], .a-chip[aria-pressed="true"] { box-shadow: 0 1px 0 var(--a-blue-line); }
+.a-chip[aria-current], .a-chip[aria-pressed="true"] { box-shadow: 0 1px 0 var(--a-sel-line); }
 .a-search { border-width: 1px; background: var(--a-card); }
 .a-btn-ghost, .btn:not(.btn-primary):not(.btn-quiet) { border-width: 1px; box-shadow: 0 2px 0 var(--a-line); }
 .a-btn-ghost:active, .btn:not(.btn-primary):not(.btn-quiet):active { box-shadow: 0 0 0 var(--a-line); }
@@ -243,7 +251,7 @@ th { font-size: 13px; font-weight: 500; }
     min-height: calc(100vh - 20px);
     padding: 36px max(36px, calc((100% - 1120px) / 2)) 72px;
     background: var(--a-card); border-radius: 16px;
-    box-shadow: 0 0 0 1px var(--a-line), 0 1px 3px light-dark(rgba(24, 24, 22, .05), rgba(0, 0, 0, .35));
+    box-shadow: 0 0 0 1px var(--a-line), 0 1px 3px light-dark(rgba(0, 0, 0, .05), rgba(0, 0, 0, .35));
   }
   /* Inside the white panel, cards keep their hairline but drop the shadow so nothing looks stacked. */
   .main .a-card, .main .card, .main .a-tile:not(.a-filled) { box-shadow: none; }
@@ -374,8 +382,8 @@ th { font-size: 13px; font-weight: 500; }
 .slack-card { padding-bottom: 16px; margin-bottom: 16px; }
 .slack-card > p, .slack-card > .notice, .slack-card > .slack-actions, .slack-card > .slack-how { margin-left: 16px; margin-right: 16px; }
 .slack-status { font-size: 13px; color: var(--a-ink-2); }
-.slack-status.is-on { color: var(--a-blue-ink); }
+.slack-status.is-on { color: var(--a-sel-ink); }
 .slack-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .slack-how { margin-top: 10px; font-size: 14px; color: var(--a-ink-2); }
-.slack-how summary { cursor: pointer; color: var(--a-blue-ink); }
+.slack-how summary { cursor: pointer; color: var(--a-sel-ink); }
 .slack-how ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }

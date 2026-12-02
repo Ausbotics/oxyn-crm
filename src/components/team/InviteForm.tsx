@@ -46,7 +46,7 @@ export function InviteForm({ canInviteOwner }: { canInviteOwner: boolean }) {
           <div className="field" data-tour="invite-role">
             <label htmlFor="invite-role">They join as</label>
             <select id="invite-role" name="role" className="input" defaultValue="member">
-              <option value="member">Member: sees their own emails and the team board</option>
+              <option value="member">Member: sees their own emails and the leaderboard</option>
               <option value="admin">Admin: can also manage the team</option>
               {canInviteOwner && <option value="owner">Owner: can do everything</option>}
             </select>

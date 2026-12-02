@@ -26,7 +26,7 @@ export function Prizes({ facts, times }: { facts: ServerFacts; times: string[] }
       <ul className="a-card h-prizes">
         {ordered.map(({ stamp, colour, won: isWon, progress }) => (
           <li key={stamp.id} className="h-prize" title={isWon ? stamp.how : `${stamp.how}${progress ? ` (${progress.have} of ${progress.need})` : ""}`}>
-            <span className={`h-prize-tile ${isWon ? `a-c-${colour}` : "a-c-grey h-locked"}`}>{isWon ? <Star /> : <Lock />}</span>
+            <span className={`h-prize-tile ${isWon ? `a-c-${colour}` : "a-c-grey"}`}>{isWon ? <Star /> : <Lock />}</span>
             <span className={`h-prize-name${isWon ? "" : " h-prize-name-off"}`}>{stamp.name}</span>
             <span className="sr-only">{isWon ? "Won" : "Not won yet"}</span>
           </li>

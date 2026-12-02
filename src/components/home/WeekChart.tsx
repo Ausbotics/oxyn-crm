@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ordinal } from "@/lib/game";
 import { weekRace, weekStandings, type WeekRow } from "@/lib/goals";
 import { useNow } from "./useNow";
@@ -115,7 +115,7 @@ export function WeekChart({ rows, meId }: { rows: WeekRow[]; meId: string }) {
           ))}
         </svg>
         {hover !== null && (
-          <div className={`h-tip${hover === 0 ? " h-tip-l" : hover === 6 ? " h-tip-r" : ""}`} style={{ left: `${(XS[hover] / W) * 100}%` }} role="tooltip">
+          <div className="h-tip" style={{ left: `${(XS[hover] / W) * 100}%`, "--x": (XS[hover] / W) * 100 } as CSSProperties} role="tooltip">
             <span className="h-tip-date">{dayName(hover)}</span>
             <span className="h-tip-row">
               <span className="h-dot" style={{ background: "var(--a-blue)" }} />

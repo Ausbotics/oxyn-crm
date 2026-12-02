@@ -62,6 +62,9 @@
 .role-fixed { font-size: var(--fs-small); font-weight: 500; color: var(--ink-2); padding-left: 11px; }
 .pill-owner { background: var(--a-orange-wash); color: var(--a-orange-ink); }
 .member-error { margin: 6px 0 0; font-size: var(--fs-small); color: var(--red-ink); }
+/* "Make them a member? They'll lose admin rights." with its Yes / Keep buttons, under the person's details. */
+.member-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; }
+.member-confirm p { flex-basis: 100%; margin: 0; font-size: var(--fs-small); color: var(--ink); }
 .members-head-right { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
 
 @container members (max-width: 759px) {
@@ -105,8 +108,9 @@
 .danger-card { border-color: var(--red-line); }
 .danger-card .card-head h2 { color: var(--red-ink); }
 .danger-name { font-weight: 700; color: var(--ink); }
-.btn-danger-solid { background: var(--a-red); border-color: var(--a-red); color: #fff; box-shadow: 0 4px 0 var(--a-red-edge); }
-.btn-danger-solid:hover { background: var(--a-red); color: #fff; filter: brightness(1.05); }
+/* The deeper red, so the white words reach 4.5:1; its edge goes one step darker still. */
+.btn-danger-solid { background: var(--a-red-edge); border-color: var(--a-red-edge); color: #fff; box-shadow: 0 4px 0 color-mix(in oklab, var(--a-red-edge) 70%, black); }
+.btn-danger-solid:hover { background: var(--a-red-edge); color: #fff; filter: brightness(1.05); }
 .btn-danger-solid:disabled { background: var(--a-grey); border-color: var(--a-grey-edge); color: var(--a-grey-ink); box-shadow: 0 4px 0 var(--a-grey-edge); cursor: default; filter: none; }
 .org-owner-note { border-top: 0; padding: 0; }
 

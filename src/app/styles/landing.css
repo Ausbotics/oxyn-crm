@@ -188,11 +188,11 @@ html:has(.landing) { scroll-padding-top: 88px; scrollbar-color: var(--rule-hover
 .ld-av { display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 50%; font-family: var(--ld-text); font-weight: 600; line-height: 1; }
 .ld-h-blue { background: var(--g-blue-wash); color: var(--g-blue-ink); --av: var(--a-blue); }
 .ld-h-green { background: var(--g-green-wash); color: var(--g-green-ink); --av: var(--a-green-edge); }
-.ld-h-orange { background: var(--g-orange-wash); color: var(--g-orange-ink); --av: var(--a-orange-edge); }
+.ld-h-orange { background: var(--g-orange-wash); color: var(--g-orange-ink); --av: color-mix(in srgb, var(--a-orange-edge) 80%, black); } /* darkened so the white initial reads (5.4:1) */
 .ld-h-purple { background: var(--g-violet-wash); color: var(--g-violet-ink); --av: var(--a-purple); }
 .ld-h-pink { background: var(--g-magenta-wash); color: var(--g-magenta-ink); --av: var(--a-pink-edge); }
 .ld-h-teal { background: var(--g-teal-wash); color: var(--g-teal-ink); --av: var(--a-teal-edge); }
-.ld-h-gold { background: var(--g-sun-wash); color: var(--g-sun-ink); --av: var(--a-yellow-edge); }
+.ld-h-gold { background: var(--g-sun-wash); color: var(--g-sun-ink); --av: color-mix(in srgb, var(--a-yellow-edge) 70%, black); } /* same: 5.1:1 */
 .ld-h-red { background: var(--g-coral-wash); color: var(--g-coral-ink); --av: var(--a-red-edge); }
 .ld-av-solid { background: var(--av); color: #fff; }
 .ld-me .ld-av { background: var(--a-blue); color: #fff; }

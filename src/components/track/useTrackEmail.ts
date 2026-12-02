@@ -26,9 +26,10 @@ function helperText(o: {
   address: string;
   looking: boolean;
   lookupReady: boolean;
+  lookFailed: boolean;
   last: LastSent | null | undefined;
 }): string {
-  const { followUp, lead, kind, reminder, address, looking, lookupReady, last } = o;
+  const { followUp, lead, kind, reminder, address, looking, lookupReady, lookFailed, last } = o;
   if (followUp) return `Follow-up ${followUp.step} to ${followUp.name}${followUp.subject?.trim() ? ` · after “${followUp.subject.trim()}”` : ""}`;
   if (lead || kind === "new") {
     if (!reminder) return "";
@@ -36,6 +37,7 @@ function helperText(o: {
     return `We'll remind you to follow up in ${reminder.days} ${reminder.days === 1 ? "day" : "days"}.`;
   }
   if (!isEmail(address)) return "Type their email address and we'll find your earlier email to them.";
+  if (lookFailed) return "Couldn't look that up. Click out of the address box to try again.";
   if (looking || !lookupReady) return "Looking for your earlier email…";
   if (last) return `Follow-up ${last.step + 1} to ${last.name}${last.subject?.trim() ? ` · after “${last.subject.trim()}”` : ""}`;
   return "You haven't emailed this person yet, so this will be a new email";
@@ -59,6 +61,8 @@ export function useTrackEmail() {
   // The latest sent email to the address that was looked up (null = never emailed).
   const [found, setFound] = useState<{ address: string; last: LastSent } | null>(null);
   const [looking, setLooking] = useState(false);
+  // The address whose look-up failed, so the helper line can say so instead of waiting forever.
+  const [lookFailedFor, setLookFailedFor] = useState<string | null>(null);
   const [state, action] = useActionState<TrackState, FormData>(createEmail, {});
   // The result that was already on screen when the pop-up last opened. Its message is old news.
   const [staleState, setStaleState] = useState<TrackState | null>(null);
@@ -148,11 +152,13 @@ export function useTrackEmail() {
   async function look() {
     if (!plain || kind !== "follow" || !isEmail(address) || found?.address === address) return;
     setLooking(true);
+    setLookFailedFor(null);
     try {
       const last = await findLastSent(address);
       setFound({ address, last });
     } catch {
       setFound(null);
+      setLookFailedFor(address);
     } finally {
       setLooking(false);
     }
@@ -163,7 +169,7 @@ export function useTrackEmail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind]);
 
-  const helper = helperText({ followUp, lead, kind, reminder, address, looking, lookupReady, last: found?.last });
+  const helper = helperText({ followUp, lead, kind, reminder, address, looking, lookupReady, lookFailed: lookFailedFor === address, last: found?.last });
 
   function dropLead() {
     setLead(null);

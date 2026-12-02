@@ -1,8 +1,10 @@
-import { and, desc, eq, gte, isNotNull, lt, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gt, gte, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { emails, leads } from "@/db/schema";
-import type { OwnerCountsRecord, OwnerSummaryRecord, SentEmailRecord, StatsRepository } from "../contracts/stats";
+import type { FollowThroughRecord, OwnerCountsRecord, OwnerSummaryRecord, SentEmailRecord, StatsRepository } from "../contracts/stats";
 import { forLeadSql } from "./email-parts/shared";
+import { followUpDue } from "./shared/follow-up-due";
 
 const n = (where: SQL) => sql<number>`(count(*) filter (where ${where}))::int`;
 
@@ -70,5 +72,61 @@ export class DrizzleStatsRepository implements StatsRepository {
       .where(and(eq(leads.orgId, orgId), eq(leads.heldBy, userId), isNotNull(leads.heldAt), gte(leads.heldAt, since)))
       .limit(500);
     return rows.flatMap((r) => (r.t ? [r.t] : []));
+  }
+
+  /**
+   * One read, two levels:
+   *  chains - one row per first email (step 1, no thread id, sent on or after `since`), with its later emails (`later`,
+   *           joined on thread id, which is indexed): the furthest step marked sent, the furthest step written, and
+   *           whether the first email's own reminder is due or coming up at `now`. Grouped by the first email's id, so its
+   *           own columns can be read directly. A chain whose first email was deleted has no step 1 and isn't counted.
+   *  totals - those rows counted into the buckets.
+   * The first email is the un-aliased `emails` table on purpose: the shared "due" rule (followUpDue) reads it.
+   */
+  async followThrough(orgId: string, ownerId: string, since: Date, now: Date): Promise<FollowThroughRecord> {
+    const later = alias(emails, "later");
+    const chains = this.db
+      .select({
+        sentSteps: sql<number>`coalesce(max(${later.step}) filter (where ${later.sentAt} is not null), 1)`.as("sent_steps"),
+        written: sql<number>`coalesce(max(${later.step}), 1)`.as("written"),
+        due: sql<boolean>`${followUpDue(now)}`.as("due"),
+        upcoming: sql<boolean>`${and(isNotNull(emails.followUpAt), isNull(emails.followUpDoneAt), gt(emails.followUpAt, now))}`.as("upcoming"),
+      })
+      .from(emails)
+      .leftJoin(later, and(eq(later.threadId, emails.id), eq(later.orgId, orgId)))
+      .where(
+        and(
+          eq(emails.orgId, orgId),
+          eq(emails.ownerId, ownerId),
+          isNull(emails.threadId),
+          eq(emails.step, 1),
+          isNotNull(emails.sentAt),
+          gte(emails.sentAt, since),
+        ),
+      )
+      .groupBy(emails.id)
+      .as("chains");
+
+    const none = sql`${chains.sentSteps} = 1 and ${chains.written} = 1`;
+    const [r] = await this.db
+      .select({
+        started: sql<number>`count(*)::int`,
+        followedUp1: n(sql`${chains.sentSteps} >= 2`),
+        followedUp2: n(sql`${chains.sentSteps} >= 3`),
+        followedUp3: n(sql`${chains.sentSteps} >= 4`),
+        drafted: n(sql`${chains.sentSteps} = 1 and ${chains.written} > 1`),
+        due: n(sql`${none} and ${chains.due}`),
+        upcoming: n(sql`${none} and ${chains.upcoming}`),
+      })
+      .from(chains);
+    return {
+      started: Number(r?.started ?? 0),
+      followedUp1: Number(r?.followedUp1 ?? 0),
+      followedUp2: Number(r?.followedUp2 ?? 0),
+      followedUp3: Number(r?.followedUp3 ?? 0),
+      drafted: Number(r?.drafted ?? 0),
+      due: Number(r?.due ?? 0),
+      upcoming: Number(r?.upcoming ?? 0),
+    };
   }
 }

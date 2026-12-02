@@ -1,4 +1,4 @@
-import { HUES, hueFor, type Hue } from "@/lib/board";
+import { hueFor, type Hue } from "@/lib/board";
 import { POINTS_MAX, levelFor, movement, points, pointsForEmail, rank } from "@/lib/game";
 import type { Board, BoardPerson, GameFacts } from "./game.service";
 
@@ -142,7 +142,7 @@ export function buildLeaderboardView(meId: string, board: Board, now: number): L
     facts,
     times,
     race,
-    racePeople: people.map((p, i) => ({ id: p.id, name: p.name, color: `var(--a-${HUES[i % HUES.length]})` })),
+    racePeople: people.map((p, i) => ({ id: p.id, name: p.name, color: `var(--series-${(i % 8) + 1})` })),
     anyPoints: ranked.some((r) => r.points > 0),
     fresh: base.every((b) => b.allSent === 0),
   };

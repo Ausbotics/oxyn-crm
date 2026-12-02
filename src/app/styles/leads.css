@@ -1,16 +1,18 @@
 /* Lead quests: the Leads page in the game look. Builds on arcade.css (a-* classes). */
 
-/* Green hero */
+/* Green hero. The fill is the darker green so white text reads (4.8:1; the bright green gave 3.1:1); its edge goes darker still. */
+.lq-hero.a-c-green { --a-fill: var(--a-green-edge); --a-edge: color-mix(in oklab, var(--a-green-edge) 75%, black); }
 .lq-hero { padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
 .lq-hero-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .lq-hero-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.lq-hero-text p { margin: 0; color: #dcf3e4; max-width: 400px; }
+.lq-hero-text p { margin: 0; max-width: 400px; } /* white, from the block: 4.8:1 on the darker green below */
 .lq-hero-art { flex: none; }
 .lq-pill { align-self: flex-start; background: #fff; color: var(--a-green-edge); border-radius: 8px; padding: 4px 9px; }
 .lq-goal { border: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .lq-goal-title { font-weight: 600; color: var(--a-ink); }
 .lq-goal-line { display: flex; align-items: center; gap: 10px; }
-.lq-error { margin: 0; padding: 12px 16px; border: 2px solid var(--a-red); border-radius: 12px; color: var(--a-red-edge); background: var(--a-sunken); }
+.lq-goal-count { flex: none; font-size: 13px; font-weight: 600; color: var(--a-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lq-error { margin: 0; padding: 12px 16px; border: 2px solid var(--a-red); border-radius: 12px; color: var(--red-ink); background: var(--a-sunken); }
 
 /* Quest in progress */
 .lq-quest { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 18px; border-color: var(--a-orange-line); box-shadow: 0 4px 0 var(--a-orange-line); }
@@ -32,45 +34,31 @@
 .lq-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .lq-list { overflow: visible; } /* not hidden: the Share panel opens below its button */
 .lq-row { transition: background-color 0.12s; }
-.lq-row:hover { background: light-dark(rgba(24, 24, 22, .025), rgba(255, 255, 255, .03)); }
+.lq-row:hover { background: light-dark(rgba(0, 0, 0, .025), rgba(255, 255, 255, .03)); }
 /* Taken leads stay readable: the name steps back a little, the details step back more. */
 .lq-row.a-muted .a-row-title { color: var(--a-ink-2); }
 .lq-row.a-muted .a-row-sub { color: var(--a-ink-3); }
-.lq-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
-.lq-tag { padding: 1px 8px; border-radius: 8px; background: var(--a-green-wash); color: var(--a-green-ink); font-size: 12.5px; font-weight: 500; }
+.lq-tags { display: flex; flex-wrap: nowrap; overflow: hidden; gap: 4px; margin-top: 4px; }
+.lq-tag { flex: 0 1 auto; min-width: 0; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 7px; border-radius: 6px; background: var(--a-green-wash); color: var(--a-green-ink); font-size: 12px; font-weight: 500; }
 .lq-row.a-muted .lq-tag { background: var(--a-track); color: var(--a-grey-ink); }
-.lq-acts { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.lq-acts { display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 10px; margin-left: auto; }
 .lq-acts form { display: contents; }
 .lq-pts { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 14px; color: var(--a-yellow-ink); white-space: nowrap; }
 /* One filled action per row (Email, Finish draft). Share and the other row tools stay quiet, so the eye lands on one button. */
 .lq-icon { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; color: var(--a-ink-3); cursor: pointer; }
-.lq-icon:hover { color: var(--a-blue-ink); background: var(--a-blue-wash); }
+.lq-icon:hover { color: var(--a-sel-ink); background: var(--a-sel-wash); }
 .lq-icon svg { display: block; }
 .lq-pager { display: inline-flex; gap: 10px; }
 .lq-empty { padding: 32px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .lq-empty p { margin: 0; color: var(--a-ink-3); }
 .lq-empty-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
 
-/* Right column */
-.lq-top { display: flex; gap: 10px; }
-.lq-top > * { flex: 1; min-width: 0; }
-.lq-top .a-btn { width: 100%; }
-.lq-top form { display: block; }
-.lq-card { display: flex; flex-direction: column; gap: 14px; }
-.lq-rule { height: 2px; background: var(--a-line-soft); }
-.lq-cap { color: var(--a-ink-3); }
-.lq-pay { display: flex; align-items: center; gap: 12px; }
-.lq-pay .a-badge { width: 30px; height: 30px; border-radius: 9px; font-size: 14px; }
-.lq-pay-label { flex: 1; font-size: 14px; }
+/* Points beside a step in the page header (see .lq-paynote-step). */
 .lq-pay-pts { color: var(--a-yellow-ink); font-weight: 600; }
-
-/* "Delete all" (admin): quiet until armed, then red. */
-.lead-delete-all { color: var(--a-ink-3); font-size: 12px; padding: 0 8px; }
-.lead-delete-all[data-armed] { color: #fff; background: var(--a-red); border-color: var(--a-red); box-shadow: 0 4px 0 var(--a-red-edge); }
 
 /* Add and Edit pop-ups */
 .lf-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; height: auto; min-height: 40px; padding: 5px 8px; cursor: text; }
-.lf-tags:focus-within { outline: 2px solid var(--a-blue); outline-offset: -1px; }
+.lf-tags:focus-within { outline: 2px solid var(--a-focus); outline-offset: -1px; }
 .lf-tag-input { flex: 1 1 80px; min-width: 80px; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; padding: 3px 2px; }
 .lf-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px 2px 10px; border-radius: 8px; background: var(--a-green-wash); color: var(--a-green-ink); font-size: 13px; font-weight: 500; }
 .lf-chip button { display: grid; place-items: center; width: 16px; height: 16px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; padding: 0; }
@@ -102,7 +90,7 @@
 .lq-start-steps b { display: block; color: var(--a-ink); font-weight: 600; }
 .lq-start-text { display: block; margin-top: 2px; font-size: 14px; color: var(--a-ink-3); line-height: 1.45; }
 .lq-start-note { margin: 4px 0 0; font-size: 13px; color: var(--a-ink-3); }
-.lq-start-note a { color: var(--a-blue-ink); }
+.lq-start-note a { color: var(--a-sel-ink); }
 
 @media (max-width: 640px) {
   .lq-start { padding: 22px 16px; }
@@ -155,15 +143,15 @@
   font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color .12s, border-color .12s, color .12s;
 }
 .lq-fpill:hover { background: var(--a-sunken); color: var(--a-ink); border-color: var(--a-ink-3); }
-.lq-fpill:focus-within { outline: 2px solid var(--a-blue); outline-offset: 1px; }
-.lq-fpill.is-set { border-style: solid; border-color: var(--a-blue-line); background: var(--a-blue-wash); color: var(--a-blue-ink); }
+.lq-fpill:focus-within { outline: 2px solid var(--a-focus); outline-offset: 1px; }
+.lq-fpill.is-set { border-style: solid; border-color: var(--a-sel-line); background: var(--a-sel-wash); color: var(--a-sel-ink); }
 .lq-fpill-text { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
 .lq-fpill-v { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .lq-fpill.is-set .lq-fpill-k::after { content: ":"; }
 .lq-fpill-chev { flex: none; opacity: .7; }
 /* The real drop-down sits invisibly over the pill, so a click (or a tap) opens the native list. */
 .lq-fpill select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font: inherit; font-size: 16px; }
-.lq-fclear { margin-left: 4px; font-size: 13px; font-weight: 500; color: var(--a-blue-ink); text-decoration: none; }
+.lq-fclear { margin-left: 4px; font-size: 13px; font-weight: 500; color: var(--a-sel-ink); text-decoration: none; }
 .lq-fclear:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* The list card: column headings on a faint band, then the rows. */
@@ -179,8 +167,6 @@
 .lq-main { min-width: 0; gap: 2px; }
 .lq-main .a-row-title { font-size: 14.5px; }
 .lq-email { font-size: 12.5px; }
-.lq-tags { flex-wrap: nowrap; overflow: hidden; gap: 4px; margin-top: 4px; }
-.lq-tag { flex: 0 1 auto; min-width: 0; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 7px; border-radius: 6px; font-size: 12px; }
 .lq-tag-more { flex: none; max-width: none; background: var(--a-track); color: var(--a-ink-3); }
 
 /* Where they work. */
@@ -203,8 +189,7 @@
 .lq-st-sub { font-size: 12px; font-weight: 400; color: var(--a-ink-3); white-space: nowrap; }
 .lq-st-mine + .lq-st-sub { padding-left: 14px; }
 
-/* Actions: points, the one main button, then "⋯". */
-.lq-acts { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: nowrap; }
+/* Actions: points, the one main button, then "⋯" (.lq-acts, above). */
 
 /* The row's "⋯" and its menu. Closed, the menu stays in the page (hidden), so Edit's dialog keeps working. */
 .rm { position: relative; display: inline-flex; }
@@ -234,8 +219,8 @@
 .rm-item svg { flex: none; width: 16px; height: 16px; color: var(--a-ink-3); }
 /* Items without an icon (Unlock, Delete) line their words up with the others. */
 .rm-pop form .rm-item:not(:has(svg)) { padding-left: 36px; }
-.rm-item[data-armed] { color: var(--a-red); background: var(--a-sunken); }
-.rm-danger { color: var(--a-red-edge); }
+.rm-item[data-armed] { color: var(--red-ink); background: var(--a-sunken); }
+.rm-danger { color: var(--red-ink); }
 .rm-share .shm { display: block; }
 .rm-share .shm > .btn::after { display: none; }
 /* Share's icon, drawn the same way as the other items' icons. */

@@ -12,6 +12,7 @@ import { When } from "@/components/When";
 import { Empty, Notice, PageHead, Stat, Stats } from "@/components/ui";
 import { TeamGuide } from "@/components/tour/PageGuides";
 import { requireAdmin } from "@/lib/auth";
+import { isSlackNotice } from "@/lib/slack";
 import { seenGuide } from "@/lib/tours/seen";
 import { baseUrl } from "@/lib/request";
 import { ctxOf, service } from "@/server/services/base";
@@ -59,7 +60,7 @@ export default async function TeamPage({ searchParams }: { searchParams: SP }) {
   const counts: Partial<Record<Tab, number>> = { members: members.length, invitations: invites.length };
 
   const guideSeen = await seenGuide(me.id, "team");
-  const slackNotice = v("slack") && v("msg") ? <Notice kind={v("slack") === "ok" ? "ok" : "error"}>{v("msg")}</Notice> : null;
+  const slackNotice = v("slack") && isSlackNotice(v("msg")) ? <Notice kind={v("slack") === "ok" ? "ok" : "error"}>{v("msg")}</Notice> : null;
 
   return (
     <>
@@ -159,7 +160,7 @@ function MembersTab({
         </ul>
         <p className="quiet-note">
           {members.length === 1 ? "It's just you so far. Invite someone and they'll get their own results. " : ""}
-          Owners can do everything. Admins manage the team too. Members see their own emails and the team board. Pausing someone stops them using this
+          Owners can do everything. Admins manage the team too. Members see their own emails and the leaderboard. Pausing someone stops them using this
           organization until you turn them back on. Their other organizations keep working.
         </p>
       </section>

@@ -97,12 +97,18 @@ export function MarkdownTextarea({
   const [tab, setTab] = useState<Tab>("write");
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const box = useRef<HTMLTextAreaElement | null>(null);
+  // Set when a formatting button was pressed but the marks would not fit in the character limit.
+  const [full, setFull] = useState(false);
 
   function format(f: Format) {
     const el = box.current;
     if (!el) return;
     const r = apply(value, el.selectionStart, el.selectionEnd, f);
-    if (maxLength && r.text.length > maxLength) return;
+    if (maxLength && r.text.length > maxLength) {
+      setFull(true); // say why nothing happened
+      return;
+    }
+    setFull(false);
     onChange(r.text);
     // Put the cursor back on the changed text once React has written the new value.
     requestAnimationFrame(() => {
@@ -199,7 +205,11 @@ export function MarkdownTextarea({
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            setFull(false);
+            onChange(e.target.value);
+          }}
+          onBlur={() => setFull(false)}
         />
       </div>
       <div
@@ -212,6 +222,7 @@ export function MarkdownTextarea({
         {tab === "preview" && (value.trim() ? <Markdown text={value} /> : <p className="faint">Nothing to preview yet.</p>)}
       </div>
       {hint && <span className="hint" id={`${id}-hint`}>{hint}</span>}
+      {full && !!maxLength && <span className="hint" role="alert">No room left for that formatting: it would go over the {maxLength.toLocaleString("en-US")} character limit.</span>}
       {error && <span className="error" id={`${id}-error`} role="alert">{error}</span>}
     </div>
   );

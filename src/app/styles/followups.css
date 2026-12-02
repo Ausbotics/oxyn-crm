@@ -22,13 +22,13 @@
   border: 0; background: none; padding: 2px 0; font: inherit; font-size: 13px; font-weight: 500; color: var(--a-ink-2);
   cursor: pointer; text-decoration: underline; text-decoration-color: var(--a-line); text-underline-offset: 3px;
 }
-.fu-link:hover { color: var(--a-blue-ink); text-decoration-color: currentColor; }
+.fu-link:hover { color: var(--a-sel-ink); text-decoration-color: currentColor; }
 .fu-more { margin: 8px 0 0; font-size: 13px; color: var(--a-ink-3); }
 
 /* A small "2nd" / "3rd" tag in the email list. */
 .fu-step-pill {
   display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; vertical-align: 1px;
-  background: var(--a-blue-wash); color: var(--a-blue-ink); font-size: 11px; font-weight: 500; line-height: 16px;
+  background: var(--a-sel-wash); color: var(--a-sel-ink); font-size: 11px; font-weight: 500; line-height: 16px;
 }
 
 /* ---- An email's page: the follow-up card ---- */
@@ -43,8 +43,8 @@
   display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 10px; cursor: pointer;
   border: 1px solid var(--a-line); background: var(--a-card); font-size: 13px; font-weight: 500; color: var(--a-ink-2);
 }
-.fu-choice:has(input:checked) { border-color: var(--a-blue-line); background: var(--a-blue-wash); color: var(--a-blue-ink); }
-.fu-choice input { accent-color: var(--a-blue); margin: 0; }
+.fu-choice:has(input:checked) { border-color: var(--a-sel-line); background: var(--a-sel-wash); color: var(--a-sel-ink); }
+.fu-choice input { accent-color: var(--a-on); margin: 0; }
 .fu-date { max-width: 200px; }
 .fu-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -60,7 +60,7 @@
   border: 1px solid var(--a-line); background: var(--a-card); color: var(--a-ink-2);
   font-family: var(--font-game); font-weight: 500; font-size: 13px;
 }
-.fu-here .fu-num { border-color: var(--a-blue-line); background: var(--a-blue-wash); color: var(--a-blue-ink); }
+.fu-here .fu-num { border-color: var(--a-sel-line); background: var(--a-sel-wash); color: var(--a-sel-ink); }
 .fu-step-link {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   padding: 8px 12px; border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid transparent;
@@ -70,6 +70,7 @@
 .fu-step-main { display: grid; gap: 2px; min-width: 0; }
 .fu-step-title { font-family: var(--font-game); font-weight: 500; font-size: 15px; color: var(--a-ink); }
 .fu-step-sub { font-size: 13px; color: var(--a-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 36ch; }
+.fu-step-when { font-size: 13px; color: var(--a-ink-3); white-space: nowrap; }
 .fu-step-meta { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: var(--a-ink-3); }
 .fu-step-clicks { color: var(--a-ink-2); font-weight: 500; }
 

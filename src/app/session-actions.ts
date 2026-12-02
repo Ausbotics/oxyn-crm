@@ -1,10 +1,10 @@
 "use server";
 
-/** Signing out, going back from "viewing as", and changing your own password. */
+/** Signing out and going back from "viewing as". Changing a password is done in Settings, through Better Auth's own rate-limited address. */
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { safeNext } from "@/lib/safe-next";
 import { getAuth } from "@/server/auth/auth";
 import { text } from "./action-helpers";
 
@@ -37,7 +37,7 @@ async function endSession() {
 export async function logout(form?: FormData) {
   await endSession();
   const next = form instanceof FormData ? text(form, "next") : "";
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/login");
+  redirect(safeNext(next, "/login"));
 }
 
 /** Back to the super admin's own account after "viewing as" someone. */
@@ -52,18 +52,3 @@ export async function stopImpersonating() {
   }
   redirect("/admin");
 }
-
-export async function changePassword(form: FormData) {
-  await requireUser();
-  const current = text(form, "current");
-  const next = text(form, "password");
-  if (next.length < 8) redirect("/account?error=short");
-  const auth = await getAuth();
-  try {
-    await auth.api.changePassword({ headers: await headers(), body: { currentPassword: current, newPassword: next, revokeOtherSessions: true } });
-  } catch {
-    redirect("/account?error=current");
-  }
-  redirect("/account?ok=password");
-}
-

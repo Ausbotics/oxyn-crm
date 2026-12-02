@@ -15,8 +15,10 @@ function OrgTile({ name }: { name: string }) {
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const hues = ["blue", "teal", "violet", "orange", "green", "magenta", "sky", "indigo"];
+  const hue = hues[h % hues.length];
+  const colours = { "--org": `var(--g-${hue})`, "--org-wash": `var(--g-${hue}-wash)`, "--org-ink": `var(--g-${hue}-ink)` } as React.CSSProperties;
   return (
-    <span className="org-tile" aria-hidden="true" style={{ "--org": `var(--g-${hues[h % hues.length]})` } as React.CSSProperties}>
+    <span className="org-tile" aria-hidden="true" style={colours}>
       {letter}
     </span>
   );
@@ -77,7 +79,7 @@ export function OrgSwitcher({ current, memberships }: { current: { id: string; n
           <path d="M8 10l4-4 4 4M8 14l4 4 4-4" />
         </svg>
       </summary>
-      <div className="org-pop" role="menu" aria-label="Your organizations">
+      <div className="org-pop" role="group" aria-label="Your organizations">
         <span className="org-pop-label">Your organizations</span>
         <ul className="org-list">
           {memberships.map((m) => {
@@ -88,8 +90,7 @@ export function OrgSwitcher({ current, memberships }: { current: { id: string; n
               <li key={m.orgId}>
                 <button
                   type="button"
-                  role="menuitemradio"
-                  aria-checked={isNow}
+                  aria-current={isNow ? "true" : undefined}
                   className="org-item"
                   disabled={isNow || blocked || Boolean(switching)}
                   data-blocked={blocked || undefined}
@@ -117,7 +118,7 @@ export function OrgSwitcher({ current, memberships }: { current: { id: string; n
           </p>
         )}
         <hr />
-        <Link href="/signup/organization" className="org-new" role="menuitem">
+        <Link href="/signup/organization" className="org-new">
           <span className="org-plus" aria-hidden="true">
             +
           </span>

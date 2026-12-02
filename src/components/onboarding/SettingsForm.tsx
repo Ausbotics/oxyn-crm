@@ -17,14 +17,18 @@ export function SettingsForm({ initial, showName = true }: { initial: Settings; 
 
   return (
     <form action={action} className="card-pad form st-form">
-      {state.error && <Notice kind="error">{state.error}</Notice>}
+      {state.error && (
+        <div id="st-error">
+          <Notice kind="error">{state.error}</Notice>
+        </div>
+      )}
       {state.saved && !state.error && <Notice kind="ok">Saved. Your settings are updated.</Notice>}
 
       {showName && (
       <div className="field">
         <label htmlFor="st-name">Your name</label>
-        <input id="st-name" name="name" className="input" defaultValue={initial.name} required maxLength={60} autoComplete="name" aria-invalid={state.field === "name" || undefined} />
-        <span className="hint">This is how your team sees you on the leaderboard.</span>
+        <input id="st-name" name="name" className="input" defaultValue={initial.name} required maxLength={60} autoComplete="name" aria-invalid={state.field === "name" || undefined} aria-describedby={state.field === "name" && state.error ? "st-name-hint st-error" : "st-name-hint"} />
+        <span className="hint" id="st-name-hint">This is how your team sees you on the leaderboard.</span>
       </div>
       )}
 

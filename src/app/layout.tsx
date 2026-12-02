@@ -9,6 +9,7 @@ import "./styles/shell.css";
 import "./styles/auth.css";
 import "./styles/modal.css";
 import "./styles/results.css";
+import "./styles/home-trends.css";
 import "./styles/insights.css";
 import "./styles/email.css";
 import "./styles/team.css";
@@ -45,8 +46,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafaf8" },
-    { media: "(prefers-color-scheme: dark)", color: "#141517" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f4f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#111111" },
   ],
 };
 

@@ -92,6 +92,11 @@
 .trend-col::after { transition: none; }
 .trend-col:nth-child(-n + 4)::after { left: 0; transform: none; }
 .trend-col:nth-last-child(-n + 4)::after { left: auto; right: 0; transform: none; }
+/* On a phone the 30 columns are narrow, so more of them line their tip up with the chart's edge. */
+@media (max-width: 480px) {
+  .trend-col:nth-child(-n + 10)::after { left: 0; transform: none; }
+  .trend-col:nth-last-child(-n + 10)::after { left: auto; right: 0; transform: none; }
+}
 
 /* ---------- Everyone at once: one line per person ---------- */
 .lines { position: relative; height: 190px; border-bottom: 1px solid var(--rule-strong); }
@@ -116,7 +121,8 @@
 .chart-tip .tip-none { opacity: 0.8; }
 .chart-tip dl { margin: 0; display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 5px 8px; align-items: center; }
 .chart-tip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-.chart-tip dt { opacity: 0.88; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+/* Long names wrap inside the box instead of being cut off. */
+.chart-tip dt { opacity: 0.88; max-width: 180px; white-space: normal; overflow-wrap: anywhere; }
 .chart-tip dd { margin: 0 0 0 10px; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
 
 /* ---------- Heatmap: day of the week down the side, hour of the day across ---------- */

@@ -6,7 +6,7 @@
 .lv-n, .lv-card-title, .lv-stop-name,
 .st-count, .st-name, .st-sub,
 .gb-place-n, .gb-pts, .gb-chip, .gb-move, .gb-new, .gb-lv, .gb-you, .gb-step-label,
-.game-plus, .game-toast-text b, .game-leader-who b, .game-next-text b, .game-first-text b,
+.game-leader-who b, .game-next-text b, .game-first-text b,
 .pf-name h2, .game-page .stat .v, .game-page .card-head h2, .game-page .page-head h1 {
   font-family: var(--font-game);
   font-weight: 500;

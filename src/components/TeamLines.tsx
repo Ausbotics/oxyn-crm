@@ -67,6 +67,7 @@ export function TeamLines({ people, sent }: { people: { id: string; name: string
           <div
             className="lines"
             tabIndex={0}
+            role="group"
             aria-label="Emails sent by each person, day by day. Use the left and right arrow keys to move between days."
             onPointerMove={point}
             onPointerDown={point}
@@ -103,7 +104,7 @@ export function TeamLines({ people, sent }: { people: { id: string; name: string
                       {atDay.map((l) => (
                         <div key={l.id} style={{ display: "contents" }}>
                           <i style={{ "--c": l.color } as CSSProperties} />
-                          <dt>{l.name}</dt>
+                          <dt title={l.name}>{l.name}</dt>
                           <dd>{l.totals[day]}</dd>
                         </div>
                       ))}

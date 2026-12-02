@@ -3,11 +3,15 @@
 import { useActionState, useState } from "react";
 import { saveProfile, type ProfileState } from "@/app/settings-actions";
 import { SubmitButton } from "@/components/SubmitButton";
+import { authErrorText } from "@/components/auth/errors";
 import { Notice } from "@/components/ui";
 import { authClient } from "@/lib/client/auth-client";
 
 export function ProfileSection({ name, email }: { name: string; email: string }) {
   const [state, action] = useActionState<ProfileState, FormData>(saveProfile, {});
+  // The password box only shows up once the email box holds a different address.
+  const [typed, setTyped] = useState(email);
+  const changingEmail = typed.trim().toLowerCase() !== email.toLowerCase();
   return (
     <>
       <section className="card">
@@ -22,9 +26,16 @@ export function ProfileSection({ name, email }: { name: string; email: string })
           </div>
           <div className="field">
             <label htmlFor="pf-email">Email</label>
-            <input id="pf-email" name="email" type="email" className="input" defaultValue={email} required autoComplete="email" aria-invalid={state.field === "email" || undefined} />
+            <input id="pf-email" name="email" type="email" className="input" value={typed} onChange={(e) => setTyped(e.target.value)} required autoComplete="email" aria-invalid={state.field === "email" || undefined} />
             <span className="hint">The address you sign in with.</span>
           </div>
+          {changingEmail && (
+            <div className="field">
+              <label htmlFor="pf-confirm">Confirm with your password</label>
+              <input id="pf-confirm" name="current" type="password" className="input" required autoComplete="current-password" aria-invalid={state.field === "current" || undefined} />
+              <span className="hint">Needed to change the address you sign in with.</span>
+            </div>
+          )}
           <div className="actions"><SubmitButton className="btn btn-primary" pendingText="Saving…">Save details</SubmitButton></div>
         </form>
       </section>
@@ -49,6 +60,8 @@ function PasswordForm() {
     const { error } = await authClient.changePassword({ currentPassword: current, newPassword: next, revokeOtherSessions: true });
     setBusy(false);
     if (error) {
+      if (error.code === "PASSWORD_TOO_WEAK") return setMsg({ kind: "error", text: authErrorText(error) });
+      if (error.status === 429) return setMsg({ kind: "error", text: authErrorText(error) });
       const wrong = /invalid|incorrect|wrong/i.test(error.message ?? "") || error.status === 400;
       return setMsg({ kind: "error", text: wrong ? "Your current password isn't right. Try typing it again." : "We couldn't change your password just now. Please try again." });
     }

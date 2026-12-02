@@ -41,9 +41,13 @@ export function SharedActions({ shareId, url }: { shareId: string; url: string |
           start(async () => {
             setFailed(null);
             showGone(true);
-            const r = await revokeShare(shareId);
-            if (r.ok) setOff(true);
-            else setFailed(r.message);
+            try {
+              const r = await revokeShare(shareId);
+              if (r.ok) setOff(true);
+              else setFailed(r.message);
+            } catch {
+              setFailed("Couldn't turn that off just now. Please try again.");
+            }
           })
         }
       >

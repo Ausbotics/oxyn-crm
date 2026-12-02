@@ -18,7 +18,7 @@
 /* The Leagues card on the leaderboard. */
 .lg-path { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 6px; margin: 14px 0 0; padding: 0; list-style: none; }
 .lg-step { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border: 1px solid transparent; border-radius: 12px; text-align: center; }
-.lg-step[aria-current="step"] { border-color: var(--a-blue-line); background: var(--a-blue-wash); }
+.lg-step[aria-current="step"] { border-color: var(--a-sel-line); background: var(--a-sel-wash); }
 .lg-step-name { font-size: 13px; font-weight: 500; color: var(--a-ink); font-family: var(--font-game); }
 .lg-step[data-state="later"] .lg-step-name { color: var(--a-ink-3); }
 .lg-step-sub { font-size: 12px; color: var(--a-ink-3); }

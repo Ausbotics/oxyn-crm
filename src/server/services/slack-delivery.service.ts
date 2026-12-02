@@ -1,6 +1,6 @@
 import "server-only";
 import type { OrganizationRecord, Repositories } from "@/server/repositories";
-import { appUrl, buildMorningMessage, envWebhook, postToSlack, type PersonDue } from "@/lib/slack";
+import { appUrl, buildMorningMessage, envWebhook, ownWebhook, postToSlack, type PersonDue } from "@/lib/slack";
 import type { Ctx } from "./base";
 import { asDue, DUE_LIST_LIMIT } from "./follow-up.service";
 
@@ -17,7 +17,9 @@ export class SlackDeliveryService {
   async webhookFor(orgId: string): Promise<string | null> {
     const org = await this.repos.organizations.findById(orgId);
     if (!org || org.suspendedAt) return null;
-    if (org.slackWebhookUrl?.trim()) return org.slackWebhookUrl.trim();
+    // Only a real Slack address is ever posted to, even if something else was saved earlier.
+    const own = ownWebhook(org.slackWebhookUrl);
+    if (own) return own;
     return (await this.envWebhookUsable()) ? envWebhook() : null;
   }
 

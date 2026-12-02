@@ -34,7 +34,7 @@
 @keyframes mo-odo { from { transform: translateY(0); } to { transform: translateY(-22px); } }
 @keyframes mo-odo-out { from { opacity: 1; } 50% { opacity: .35; } to { opacity: .35; } }
 @keyframes mo-odo-in { from { opacity: .35; } 50% { opacity: .35; } to { opacity: 1; } }
-.mo-chip { padding: 3px 9px; border-radius: 999px; background: var(--a-green); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; animation: mo-chip 420ms var(--cel-spring) 900ms both; }
+.mo-chip { padding: 3px 9px; border-radius: 999px; background: var(--a-green-edge); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; animation: mo-chip 420ms var(--cel-spring) 900ms both; }
 @keyframes mo-chip { from { opacity: 0; transform: scale(.4) translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* 2. Medal: the disc swings first, the ribbon follows a beat behind it (it is tucked under the disc). */

@@ -20,12 +20,29 @@ export type RankRow = {
  * The ranked list: one row per person, most points first. Ties share a place (two people on 1st both show 1st).
  * Your own row is "You", with a blue wash and a blue line. Each person keeps one colour for their avatar.
  */
-export function Ranking({ rows, meId, showMoves, anyPoints, periodLabel, alone }: { rows: RankRow[]; meId: string; showMoves: boolean; anyPoints: boolean; periodLabel: string; alone: boolean }) {
+export function Ranking({
+  rows,
+  meId,
+  showMoves,
+  anyPoints,
+  periodLabel,
+  raceLabel,
+  alone,
+}: {
+  rows: RankRow[];
+  meId: string;
+  showMoves: boolean;
+  anyPoints: boolean;
+  periodLabel: string;
+  /** The page's title for this race ("This week's race"), so the empty state names it the same way. */
+  raceLabel: string;
+  alone: boolean;
+}) {
   if (!anyPoints) {
     return (
       <div className="a-card a-card-pad lb-empty">
         <h2 className="a-title a-title-md">No points yet</h2>
-        <p>Nobody has logged an email in this race ({periodLabel.toLowerCase()}). The first one logged puts its sender at the top.</p>
+        <p>Nobody has logged an email in {raceLabel.toLowerCase()} yet. The first one logged puts its sender at the top.</p>
       </div>
     );
   }

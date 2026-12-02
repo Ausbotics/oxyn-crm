@@ -41,7 +41,7 @@ export function LeadStartHere({ suggestions }: { suggestions: LeadSuggestions })
         ))}
       </ol>
       <div className="lq-empty-acts">
-        <AddLead className="a-btn a-c-green" suggestions={suggestions} label="Add a lead" />
+        <AddLead className="a-btn" suggestions={suggestions} label="Add a lead" />
         <ImportLeads className="a-btn-ghost" label="Import a CSV" />
       </div>
       <p className="lq-start-note">

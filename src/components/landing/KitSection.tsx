@@ -51,7 +51,7 @@ function Notice() {
     <span className="ld-notice" aria-hidden="true">
       <span className="ld-notice-dot" />
       <span>
-        <b>2 follow-ups are due today</b>
+        <b>2 follow-ups are due</b>
         <span>Hana Tanaka and Jonas Vargas · 9:00</span>
       </span>
     </span>

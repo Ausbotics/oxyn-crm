@@ -7,6 +7,7 @@ const WORDS: Record<string, string> = {
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "There's already an account with this email. Sign in instead.",
   PASSWORD_TOO_SHORT: "Your password needs at least 8 characters.",
   PASSWORD_TOO_LONG: "That password is too long. Use 128 characters or fewer.",
+  PASSWORD_TOO_WEAK: "That password is too easy to guess. Use something longer, or a few words that only you would put together.",
   INVALID_EMAIL: "That email address doesn't look right. It should look like riya@acme.com.",
   BANNED_USER: "This account has been blocked. If you think that's a mistake, contact the people who run OxynCRM.",
   INVITATION_NOT_FOUND: "This invite link doesn't work any more. Ask your admin for a new one.",
@@ -18,7 +19,7 @@ const WORDS: Record<string, string> = {
 export function authErrorText(e: AuthProblem): string {
   if (!e) return "Something went wrong just now. Please try again.";
   if (e.code && WORDS[e.code]) return WORDS[e.code];
-  if (e.status === 429) return "Too many tries in a row. Wait a minute, then try again.";
+  if (e.status === 429) return "Too many tries in a row. Wait a few minutes, then try again.";
   if (e.message && /paused/i.test(e.message)) return e.message;
   if (e.status === 0 || e.status === undefined) return "We couldn't reach OxynCRM. Check your internet connection and try again.";
   return e.message ? `${e.message.replace(/\.?$/, ".")}` : "Something went wrong just now. Please try again.";

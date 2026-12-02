@@ -42,9 +42,14 @@ dialog.modal::backdrop { background: rgba(20, 24, 31, 0.45); }
 .segmented.md-tabs { flex-shrink: 0; }
 .segmented.md-tabs button { font-size: 11px; padding: 4px 10px; }
 .segmented.md-tabs button:focus-visible { outline-offset: 1px; }
+/* One font size for the text box and the preview's minimum height, so the two always match (16px on a phone, below). */
+.md-field { --md-fs: 15px; }
+.md-field textarea.md-input { font-size: var(--md-fs); }
 textarea.md-input { min-height: 0; line-height: 1.5; resize: vertical; }
 /* Formatting buttons sit on the text box's top edge, joined to it. */
 .md-write { display: flex; flex-direction: column; }
+/* display: flex above would otherwise beat the hidden attribute, and the Write box would show on the Preview tab too. */
+.md-write[hidden], .md-preview[hidden] { display: none; }
 .md-tools {
   display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px;
   border: 1px solid var(--a-line); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--a-sunken);
@@ -57,11 +62,11 @@ textarea.md-input { min-height: 0; line-height: 1.5; resize: vertical; }
 }
 .md-tool:hover { background: var(--hover); color: var(--ink); }
 .md-tool:active { background: var(--rule-strong); }
-.md-tool:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.md-tool:focus-visible { outline: 2px solid var(--a-focus); outline-offset: -2px; }
 .md-write textarea.md-input { border-top-left-radius: 0; border-top-right-radius: 0; }
 textarea.md-input { height: auto; }
 /* Same height as the text box, so switching tabs does not make the form jump. */
-.md-preview { min-height: calc(var(--rows, 10) * 22.5px + 20px); border: 1px solid var(--a-line); border-radius: 12px; padding: 9px 14px; background: var(--a-sunken); }
+.md-preview { min-height: calc(var(--rows, 10) * var(--md-fs) * 1.5 + 20px); border: 1px solid var(--a-line); border-radius: 12px; padding: 9px 14px; background: var(--a-sunken); }
 
 @media (max-width: 960px) {
   /* Full screen on a phone: title on top, buttons at the bottom, the form scrolls between. */
@@ -74,6 +79,7 @@ textarea.md-input { height: auto; }
   .form-side { border-left: 0; padding-left: 0; border-top: 1px solid var(--a-line-soft); padding-top: var(--gap-page); }
   .form-row-2, .form-row-3 { grid-template-columns: 1fr; }
   .segmented.md-tabs button { padding: 8px 12px; }
+  .md-field { --md-fs: 16px; }
   .modal-foot { gap: 8px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .modal-note, .modal-error { flex: 1 0 100%; margin-right: 0; }
   .modal-foot .a-btn { flex: 1 1 0; }

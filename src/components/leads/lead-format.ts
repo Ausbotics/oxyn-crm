@@ -13,15 +13,24 @@ export function leftMs(heldAt: Date | null): number {
   return heldAt ? heldAt.getTime() + LEAD_HOLD_MS - Date.now() : 0;
 }
 
-/** "3 hours", "2 days 4 h": how long a hold has left, in plain words. */
+/** "3 hours", "2 days 4 hours": a stretch of time in plain words (rounded up to the hour). Use holdLeft for a hold. */
 export function span(ms: number): string {
-  if (ms <= 0) return "less than an hour";
+  if (ms <= 3_600_000) return "less than an hour";
   const hours = Math.ceil(ms / 3_600_000);
   if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"}`;
   const days = Math.floor(hours / 24);
   const rest = hours - days * 24;
   const d = `${days} ${days === 1 ? "day" : "days"}`;
-  return rest ? `${d} ${rest} h` : d;
+  return rest ? `${d} ${rest} ${rest === 1 ? "hour" : "hours"}` : d;
+}
+
+/**
+ * How long a hold has left, the one way every place says it: "3 hours left". A hold that has run out
+ * (the page was left open past the end) says so, instead of "less than an hour left".
+ */
+export function holdLeft(heldAt: Date | null): string {
+  const ms = leftMs(heldAt);
+  return ms <= 0 ? "Hold ended" : `${span(ms)} left`;
 }
 
 export const nf = (n: number) => n.toLocaleString("en-GB");

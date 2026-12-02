@@ -16,6 +16,7 @@ export function FormModal({
   action,
   onSubmit,
   submitLabel,
+  submitDisabled,
   pendingText,
   error,
   note,
@@ -29,6 +30,8 @@ export function FormModal({
   action: (form: FormData) => void;
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
   submitLabel: string;
+  /** Keeps the main button off, e.g. until a "type the name to confirm" box matches. */
+  submitDisabled?: boolean;
   pendingText: string;
   error?: string;
   /** One quiet line in the footer, after "* Required". */
@@ -38,6 +41,8 @@ export function FormModal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // Did the press that led to this click start on the dimmed area? Dragging out of a field and letting go there must not close the form.
+  const pressedOnBackdrop = useRef(false);
 
   useEffect(() => {
     const d = ref.current;
@@ -52,8 +57,13 @@ export function FormModal({
       className={`modal modal-${size}`}
       aria-labelledby={titleId}
       onClose={onClose}
+      onPointerDown={(e) => {
+        pressedOnBackdrop.current = e.target === ref.current;
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) onClose(); // a click on the dimmed area around the form
+        // a click on the dimmed area around the form: the press and the release both have to be there
+        if (e.target === ref.current && pressedOnBackdrop.current) onClose();
+        pressedOnBackdrop.current = false;
       }}
     >
       <form noValidate action={action} onSubmit={onSubmit} className="modal-form">
@@ -78,7 +88,7 @@ export function FormModal({
           <button type="button" className="a-btn a-btn-ghost" onClick={onClose}>
             Cancel
           </button>
-          <SubmitButton className="a-btn" pendingText={pendingText}>
+          <SubmitButton className="a-btn" pendingText={pendingText} disabled={submitDisabled}>
             {submitLabel}
           </SubmitButton>
         </footer>

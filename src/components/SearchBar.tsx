@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 const MAX_SHOWN = 8;
+const GAP = 6; // space between the input and the list, as in search.css
 
 type Props = {
   /** Input id (the label points at it). */
@@ -30,6 +31,10 @@ export function SearchBar({ id, name, label, value, onChange, suggestions = [], 
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  // Where the list goes: under the input, or above it when there is no room below. `room` caps its height.
+  const [place, setPlace] = useState<{ up: boolean; room: number } | null>(null);
 
   const matches = useMemo(() => {
     const q = value.trim().toLowerCase();
@@ -39,6 +44,35 @@ export function SearchBar({ id, name, label, value, onChange, suggestions = [], 
 
   const showing = open && !disabled && matches.length > 0;
   const hintId = hint ? `${id}-hint` : undefined;
+
+  // The list sits inside the form's scrolling area, so near the bottom of it the list would be cut off.
+  // Measure the room above and below the input (inside that area, or the window) and use the bigger side.
+  useLayoutEffect(() => {
+    const input = box.current;
+    const ul = list.current;
+    if (!showing || !input || !ul) {
+      setPlace(null);
+      return;
+    }
+    const area = input.closest<HTMLElement>(".modal-body");
+    const measure = () => {
+      const r = input.getBoundingClientRect();
+      const a = area?.getBoundingClientRect();
+      const below = Math.min(a?.bottom ?? Infinity, window.innerHeight) - r.bottom - GAP;
+      const above = r.top - Math.max(a?.top ?? 0, 0) - GAP;
+      const need = ul.scrollHeight + 2; // the list's full height, its border included
+      const up = need > below && above > below;
+      const room = Math.max(96, Math.floor(up ? above : below));
+      setPlace((p) => (p && p.up === up && p.room === room ? p : { up, room }));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    area?.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      window.removeEventListener("resize", measure);
+      area?.removeEventListener("scroll", measure);
+    };
+  }, [showing, matches.length]);
 
   const pick = (choice: string) => {
     onChange(choice);
@@ -66,7 +100,7 @@ export function SearchBar({ id, name, label, value, onChange, suggestions = [], 
   return (
     <div className="field sbar">
       <label htmlFor={id}>{label}</label>
-      <div className="sbar-box">
+      <div className="sbar-box" ref={box}>
         <svg className="sbar-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
@@ -99,28 +133,36 @@ export function SearchBar({ id, name, label, value, onChange, suggestions = [], 
           }}
           onKeyDown={onKeyDown}
         />
+        {showing && (
+          <ul
+            ref={list}
+            id={listId}
+            role="listbox"
+            aria-label={`${label} matches`}
+            className="sbar-list"
+            data-up={place?.up ? "" : undefined}
+            style={place ? ({ "--sbar-room": `${place.room}px` } as CSSProperties) : undefined}
+          >
+            {matches.map((m, i) => (
+              <li
+                key={m}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={i === active}
+                className={`sbar-opt${i === active ? " is-active" : ""}`}
+                // mousedown (not click) so the input keeps focus and the blur doesn't close the list first
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  pick(m);
+                }}
+                onMouseEnter={() => setActive(i)}
+              >
+                {m}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      {showing && (
-        <ul id={listId} role="listbox" aria-label={`${label} matches`} className="sbar-list">
-          {matches.map((m, i) => (
-            <li
-              key={m}
-              id={`${listId}-${i}`}
-              role="option"
-              aria-selected={i === active}
-              className={`sbar-opt${i === active ? " is-active" : ""}`}
-              // mousedown (not click) so the input keeps focus and the blur doesn't close the list first
-              onMouseDown={(e) => {
-                e.preventDefault();
-                pick(m);
-              }}
-              onMouseEnter={() => setActive(i)}
-            >
-              {m}
-            </li>
-          ))}
-        </ul>
-      )}
       {hint && (
         <span className="hint" id={hintId}>
           {hint}

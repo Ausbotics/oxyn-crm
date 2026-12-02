@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useRef, useState, useTransition } from "react";
 import { changeRole, makeResetLink, removeMember, setActive } from "@/app/team-actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { LevelMark } from "@/components/game/LevelMark";
@@ -31,6 +31,10 @@ export type Member = {
 };
 
 const ROLE_LABEL: Record<Role, string> = { owner: "Owner", admin: "Admin", member: "Member" };
+const RANK: Record<Role, number> = { owner: 2, admin: 1, member: 0 };
+
+/** What the row says when a request never got an answer (the server's own "no" is shown as it is). */
+const FAILED = "Something went wrong just now. Please try again.";
 
 type Shown = { name: string; email: string };
 
@@ -46,7 +50,10 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
   const [role, showRole] = useOptimistic<Role, Role>(m.role, (_before, next) => next);
   const [shown, showSaved] = useOptimistic<Shown, Shown>({ name: m.name, email: m.email }, (_before, next) => next);
   const [error, setError] = useState("");
-  const [, startTransition] = useTransition();
+  const [saving, startTransition] = useTransition();
+  // A lower role picked in the box, waiting for "Yes" (it is not saved yet).
+  const [asking, setAsking] = useState<Role | null>(null);
+  const roleBox = useRef<HTMLSelectElement>(null);
 
   if (gone) return null;
 
@@ -59,14 +66,41 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
   const allPoints = points({ sent: m.sent, leadEmails: m.leadEmails });
   const level = levelFor(allPoints).level;
 
-  const pickRole = (next: Role) => {
-    if (next === role) return;
+  const saveRole = (next: Role) => {
     setError("");
     startTransition(async () => {
       showRole(next);
-      const r = await changeRole(m.id, next);
-      if (r.error) setError(r.error);
+      try {
+        const r = await changeRole(m.id, next);
+        if (r.error) setError(r.error);
+      } catch {
+        setError(FAILED);
+      }
     });
+  };
+
+  // Moving someone down (yourself included) asks first, because you may not be able to undo it.
+  const pickRole = (next: Role) => {
+    if (next === role) {
+      setAsking(null);
+    } else if (RANK[next] < RANK[role]) {
+      setError("");
+      setAsking(next);
+    } else {
+      setAsking(null);
+      saveRole(next);
+    }
+  };
+
+  const confirmRole = () => {
+    const next = asking;
+    setAsking(null);
+    if (next) saveRole(next);
+  };
+
+  const cancelRole = () => {
+    setAsking(null);
+    roleBox.current?.focus();
   };
 
   return (
@@ -98,7 +132,22 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
         </div>
         {!isMe && canManage && !lastOwner && (
           <div className="member-reset" data-tour="team-reset">
-            <ResetLinkButton name={shown.name} make={() => makeResetLink(m.id)} label="Make a password reset link" />
+            <ResetLinkButton name={shown.name} make={() => makeResetLink(m.id)} />
+          </div>
+        )}
+        {asking && (
+          <div className="member-confirm" role="group" aria-label={`Confirm the role change for ${isMe ? "yourself" : shown.name}`}>
+            <p role="alert">
+              {isMe
+                ? `Make yourself ${asking === "admin" ? "an admin" : "a member"}? You'll lose ${role} rights, and only another owner can give them back.`
+                : `Make ${shown.name} ${asking === "admin" ? "an admin" : "a member"}? They'll lose ${role} rights.`}
+            </p>
+            <button type="button" className="btn btn-sm" data-armed="" onClick={confirmRole}>
+              {asking === "admin" ? "Yes, make admin" : "Yes, make member"}
+            </button>
+            <button type="button" className="btn btn-sm btn-quiet" onClick={cancelRole}>
+              Keep as {ROLE_LABEL[role].toLowerCase()}
+            </button>
           </div>
         )}
         {error && (
@@ -112,7 +161,7 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
         {canChangeRole ? (
           <label className="role-pick act-role" data-tour="team-role">
             <span className="sr-only">Role of {shown.name}</span>
-            <select className="input role-select" value={role} onChange={(e) => pickRole(e.target.value as Role)}>
+            <select ref={roleBox} className="input role-select" value={asking ?? role} disabled={saving} onChange={(e) => pickRole(e.target.value as Role)}>
               {(roleChoices.includes(role) ? roleChoices : [role, ...roleChoices]).map((r) => (
                 <option key={r} value={r}>
                   {ROLE_LABEL[r]}
@@ -137,8 +186,12 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
               action={async () => {
                 setError("");
                 showActive(false);
-                const r = await setActive(m.id, false);
-                if (r.error) setError(r.error);
+                try {
+                  const r = await setActive(m.id, false);
+                  if (r.error) setError(r.error);
+                } catch {
+                  setError(FAILED);
+                }
               }}
               className="act-second confirm"
               data-tour="team-pause"
@@ -150,8 +203,12 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
               action={async () => {
                 setError("");
                 showActive(true);
-                const r = await setActive(m.id, true);
-                if (r.error) setError(r.error);
+                try {
+                  const r = await setActive(m.id, true);
+                  if (r.error) setError(r.error);
+                } catch {
+                  setError(FAILED);
+                }
               }}
               className="act-second"
               data-tour="team-pause"
@@ -166,8 +223,12 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
             action={async () => {
               setError("");
               showGone(true);
-              const r = await removeMember(m.id);
-              if (r.error) setError(r.error);
+              try {
+                const r = await removeMember(m.id);
+                if (r.error) setError(r.error);
+              } catch {
+                setError(FAILED);
+              }
             }}
             className="act-delete confirm"
             data-tour="team-remove"

@@ -1,6 +1,6 @@
 import "server-only";
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { admin, organization } from "better-auth/plugins";
@@ -11,8 +11,9 @@ import { adminAc, defaultStatements, userAc } from "better-auth/plugins/admin/ac
 import { getDb, type Db } from "@/db";
 import * as schema from "@/db/schema";
 import { getRepositories } from "@/server/repositories";
-import { hashPassword, verifyPassword } from "./passwords";
-import { deliverResetLink } from "./reset-links";
+import { hashPassword, isWeakPassword, verifyPassword, WEAK_PASSWORD_MESSAGE } from "./passwords";
+import { databaseRateLimit } from "./rate-limit";
+import { deliverResetLink, dropResetLinks } from "./reset-links";
 import { beforeSessionCreate } from "./session-rules";
 import { ensureSuperAdmin } from "./super-admin";
 
@@ -51,6 +52,7 @@ const CLOSED_PATHS = [
   "/organization/get-invitation",
   "/organization/get-active-member",
   "/organization/get-active-member-role",
+  "/organization/get-organization",
   "/organization/list",
   "/organization/check-slug",
   "/organization/has-permission",
@@ -61,6 +63,7 @@ const CLOSED_PATHS = [
 
 function build(db: Db) {
   const prod = process.env.NODE_ENV === "production";
+  const limiter = databaseRateLimit(db);
   return betterAuth({
     appName: "OxynCRM",
     baseURL: process.env.BETTER_AUTH_URL || process.env.APP_URL || undefined,
@@ -90,6 +93,10 @@ function build(db: Db) {
       sendResetPassword: deliverResetLink,
       resetPasswordTokenExpiresIn: 60 * 60 * 24,
       revokeSessionsOnPasswordReset: true,
+      // The link just used is already spent; this ends any other reset link still waiting for the same person.
+      onPasswordReset: async ({ user }) => {
+        await dropResetLinks(db, user.id);
+      },
     },
     session: {
       expiresIn: 60 * 60 * 24 * 30,
@@ -100,6 +107,36 @@ function build(db: Db) {
       cookiePrefix: "openrate",
       // SameSite=Lax: the sign-in cookie still comes along when someone opens an app link from Gmail or Slack.
       defaultCookieAttributes: prod ? { sameSite: "lax", secure: true } : { sameSite: "lax" },
+    },
+    // Counted in the database so every server process shares one number (see rate-limit.ts). Live site only:
+    // on your own computer the app may use the live database, and a counter there could lock you out.
+    rateLimit: {
+      enabled: prod,
+      customStorage: limiter,
+      // Per internet address and path. These replace Better Auth's built-ins (3 tries per 10 seconds on sign-in, nothing on the rest).
+      customRules: {
+        "/sign-in/email": { window: 60, max: 10 },
+        "/sign-up/email": { window: 60 * 60, max: 20 },
+        "/reset-password": { window: 5 * 60, max: 10 },
+        "/change-password": { window: 5 * 60, max: 5 },
+        "/organization/accept-invitation": { window: 5 * 60, max: 20 },
+      },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        const body = (ctx.body ?? {}) as Record<string, unknown>;
+        // One account can't be guessed at from many addresses at once: 10 sign-in tries per email in 15 minutes.
+        if (prod && ctx.path === "/sign-in/email" && typeof body.email === "string" && body.email.trim()) {
+          const { allowed } = await limiter.consume(`sign-in|${body.email.trim().toLowerCase()}`, { window: 15 * 60, max: 10 });
+          if (!allowed) throw new APIError("TOO_MANY_REQUESTS", { message: "Too many sign-in tries for this email. Wait a few minutes, then try again." });
+        }
+        // A new password typed into the site can't be one of the few every guessing attack tries first.
+        // (Only web requests: the platform admin's password from the env file is made in code, at start-up.)
+        const fresh = ctx.path === "/sign-up/email" ? body.password : ctx.path === "/reset-password" || ctx.path === "/change-password" ? body.newPassword : undefined;
+        if (ctx.request && typeof fresh === "string" && isWeakPassword(fresh, typeof body.email === "string" ? body.email : undefined)) {
+          throw new APIError("BAD_REQUEST", { message: WEAK_PASSWORD_MESSAGE, code: "PASSWORD_TOO_WEAK" });
+        }
+      }),
     },
     databaseHooks: {
       session: { create: { before: beforeSessionCreate(getRepositories) } },
@@ -120,6 +157,12 @@ function build(db: Db) {
           },
           beforeUpdateMemberRole: async () => {
             throw new APIError("FORBIDDEN", { message: "Change roles from the Team page." });
+          },
+          // The invite page already says "paused", but the accept address can be called without the page.
+          beforeAcceptInvitation: async ({ invitation }) => {
+            if ((await (await getRepositories()).invitations.findDetail(invitation.id))?.orgSuspended) {
+              throw new APIError("FORBIDDEN", { message: "This organization is paused and can't take new people right now." });
+            }
           },
         },
         // No email is sent: the admin copies the invite link from the Team page.

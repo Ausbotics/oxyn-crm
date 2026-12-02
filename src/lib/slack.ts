@@ -15,6 +15,55 @@ export type PersonDue = { name: string; items: DueItem[] };
 export type SlackBlock = Record<string, unknown>;
 export type SlackMessage = { blocks: SlackBlock[]; text: string };
 
+/**
+ * Whether this is a real Slack webhook address: https, exactly hooks.slack.com (no port, no name or password in front,
+ * no extra query), and one of Slack's own paths. The server posts to whatever is saved, so anything else
+ * would let an organization admin make the server call an address of their choice.
+ */
+export function isSlackWebhook(raw: string): boolean {
+  if (raw.length > 300) return false;
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return false;
+  }
+  return (
+    u.protocol === "https:" &&
+    u.hostname === "hooks.slack.com" &&
+    !u.port &&
+    !u.username &&
+    !u.password &&
+    !u.search &&
+    !u.hash &&
+    /^\/(?:services|workflows|triggers)\/[A-Za-z0-9/_-]+$/.test(u.pathname)
+  );
+}
+
+/** An organization's saved Slack link, but only when it passes `isSlackWebhook` (else null, as if not set). */
+export const ownWebhook = (saved: string | null | undefined): string | null => {
+  const s = saved?.trim() ?? "";
+  return s && isSlackWebhook(s) ? s : null;
+};
+
+/** What Slack (or the network) may say back that is safe to show as it is. Anything else is shown as "an unexpected answer". */
+const KNOWN_DETAIL = /^(?:[a-z_]{1,60}|Slack took too long to answer|couldn't reach Slack|Slack answered with \d{3}|Only an admin can do this)$/;
+export const slackDetail = (error: string | undefined): string => (error && KNOWN_DETAIL.test(error) ? error : "an unexpected answer");
+
+/**
+ * The only sentences /team?slack=...&msg=... may print (the address can be typed by anyone, so the Team page
+ * shows a message only when it is exactly one of the ones the Slack buttons make).
+ */
+export function isSlackNotice(msg: string): boolean {
+  return (
+    msg === "Sent to Slack." ||
+    msg === "Slack isn't set up yet. Follow the steps above first" ||
+    msg === "Nothing is due today, so nothing was sent." ||
+    /^Sent to Slack: \d{1,6} (?:follow-up|follow-ups) for \d{1,6} (?:person|people)\.$/.test(msg) ||
+    /^Slack didn't accept it: (?:[a-z_]{1,60}|Slack took too long to answer|couldn't reach Slack|Slack answered with \d{3}|Only an admin can do this|an unexpected answer)\.$/.test(msg)
+  );
+}
+
 /** The old app-wide link (SLACK_WEBHOOK_URL), or null. */
 export const envWebhook = (): string | null => process.env.SLACK_WEBHOOK_URL?.trim() || null;
 
@@ -106,6 +155,7 @@ export type SlackResult = { ok: boolean; error?: string };
 /** Post to a channel through its webhook link. Never throws; the link is never put in an error. */
 export async function postToSlack(url: string | null, blocks: SlackBlock[], text: string): Promise<SlackResult> {
   if (!url) return { ok: false, error: "Slack isn't set up yet" };
+  if (!isSlackWebhook(url)) return { ok: false, error: "The Slack link isn't a Slack address (it should start with https://hooks.slack.com/)" };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 10_000);
   try {
@@ -113,6 +163,8 @@ export async function postToSlack(url: string | null, blocks: SlackBlock[], text
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, blocks }),
+      // Slack answers a webhook directly. Never follow a redirect to somewhere else.
+      redirect: "error",
       signal: ctl.signal,
     });
     if (res.ok) return { ok: true };

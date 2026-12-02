@@ -174,7 +174,7 @@
 .lb-place { width: 30px; display: grid; place-items: center; flex: none; }
 .lb-place svg { display: block; }
 .lb-place-plain, .lb-place-none { font-family: var(--font-game); font-weight: 500; font-size: 17px; }
-.lb-place-plain { color: var(--a-green); }
+.lb-place-plain { color: var(--a-green-ink); }
 .lb-place-none { color: var(--a-grey-ink); }
 .lb-pts { font-size: 15px; color: var(--a-ink-2); white-space: nowrap; }
 .lb-pts-unit { font-family: var(--font-body, inherit); font-size: 13px; color: var(--a-ink-3); }
@@ -194,7 +194,7 @@
 
 .lb-race { display: flex; flex-direction: column; gap: 14px; }
 .lb-lines { position: relative; padding-left: 0; touch-action: pan-y; outline: none; border-radius: 10px; }
-.lb-lines:focus-visible { outline: 2px solid var(--a-blue-line); outline-offset: 4px; }
+.lb-lines:focus-visible { outline: 2px solid var(--a-focus); outline-offset: 4px; }
 .lb-lines svg { display: block; width: 100%; height: 190px; overflow: visible; }
 .lb-lines polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .lb-lines polyline.lb-line-me { stroke-width: 3.5; }
@@ -238,7 +238,7 @@
 .lb-first p { margin: 0; max-width: 44ch; color: var(--a-ink-2); }
 .lb-first-steps { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .lb-first-steps li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border: 1px solid var(--a-line); border-radius: 999px; font-size: 14px; color: var(--a-ink-2); }
-.lb-first-steps b { display: inline-grid; place-items: center; min-width: 30px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--a-blue-wash); color: var(--a-blue-ink); font-size: 13px; }
+.lb-first-steps b { display: inline-grid; place-items: center; min-width: 30px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--a-sel-wash); color: var(--a-sel-ink); font-size: 13px; }
 .lb-first-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
 @media (max-width: 480px) {
   .lb-first-actions { flex-direction: column; align-self: stretch; }

@@ -2,9 +2,13 @@
 
 import { useState } from "react";
 
-/** A password box with a "Show" / "Hide" switch inside it. */
+/**
+ * A password box with a "Show" / "Hide" switch inside it. The button's name flips with its state ("Show password" /
+ * "Hide password", matching the word on screen), so it carries no aria-pressed: that would announce the state twice.
+ */
 export function PasswordField({
   id,
+  name = "password",
   label,
   autoComplete,
   hint,
@@ -13,6 +17,7 @@ export function PasswordField({
   minLength = 8,
 }: {
   id: string;
+  name?: string;
   label: string;
   autoComplete: "current-password" | "new-password";
   hint?: string;
@@ -27,7 +32,7 @@ export function PasswordField({
       <div className="pw-wrap">
         <input
           id={id}
-          name="password"
+          name={name}
           type={shown ? "text" : "password"}
           className="input pw-input"
           required
@@ -41,7 +46,6 @@ export function PasswordField({
           type="button"
           className="pw-toggle"
           onClick={() => setShown((s) => !s)}
-          aria-pressed={shown}
           aria-label={shown ? "Hide password" : "Show password"}
           aria-controls={id}
         >

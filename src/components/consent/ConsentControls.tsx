@@ -38,7 +38,7 @@ export function ConsentControls({ initial }: { initial: Consent | null }) {
           <input type="checkbox" checked={analytics} onChange={(e) => { setAnalytics(e.target.checked); setSaved(false); }} />
           <span>
             <strong>Visit counts</strong>
-            <small>Nothing counts visits today. This is only for if we ever add it.</small>
+            <small>We don't count visits today. If we ever do, it will only happen if you tick this.</small>
           </span>
         </label>
       </div>
@@ -49,7 +49,7 @@ export function ConsentControls({ initial }: { initial: Consent | null }) {
         <button type="button" className="btn" onClick={() => save(true, true)}>
           Accept all
         </button>
-        <button type="button" className="btn btn-quiet" onClick={() => save(false, false)}>
+        <button type="button" className="btn" onClick={() => save(false, false)}>
           Only necessary
         </button>
       </div>

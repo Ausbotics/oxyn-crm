@@ -1,5 +1,5 @@
 import "server-only";
-import { envWebhook } from "@/lib/slack";
+import { envWebhook, ownWebhook } from "@/lib/slack";
 import type { Repositories } from "@/server/repositories";
 import { NotificationService } from "./notification.service";
 import { SlackDeliveryService } from "./slack-delivery.service";
@@ -57,7 +57,7 @@ export class DailyReminderJob {
           out.notices++;
         }
 
-        const url = org.slackWebhookUrl?.trim() || (useEnv ? envWebhook() : null);
+        const url = ownWebhook(org.slackWebhookUrl) ?? (useEnv ? envWebhook() : null);
         if (!url) continue;
         const r = await this.slack.postMorningList(org, url, now, groups);
         if (r.posted) {

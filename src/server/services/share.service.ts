@@ -144,23 +144,33 @@ export class ShareService {
   /**
    * What a visitor with this link may see, or null when the link is wrong, turned off or has run out.
    * `viewerId` is the signed-in person, if any: their own looks are not counted.
+   * `countView: false` is for link-preview robots and virus scanners, so they don't count as someone looking.
+   * A paused organization's links stop working too (the platform switched that organization off).
    */
-  async openPublic(token: string, viewerId?: string | null): Promise<PublicPage | null> {
+  async openPublic(token: string, viewerId?: string | null, opts: { countView?: boolean } = {}): Promise<PublicPage | null> {
     const share = await this.repos.shares.findByToken(token);
-    if (share) return this.openShare(share, viewerId);
+    if (share) return this.openShare(share, viewerId, opts.countView !== false);
     // The older per-email links keep working.
     const legacy = await this.repos.shares.findEmailByLegacyToken(token);
-    if (!legacy) return null;
+    if (!legacy || !(await this.orgIsActive(legacy.orgId))) return null;
     const data = await this.repos.shares.emailData(legacy.orgId, legacy.id);
     return data ? { kind: "email", data } : null;
   }
 
-  private async openShare(share: ShareRecord, viewerId?: string | null): Promise<PublicPage | null> {
+  private async orgIsActive(orgId: string): Promise<boolean> {
+    const org = await this.repos.organizations.findById(orgId);
+    return Boolean(org && !org.suspendedAt);
+  }
+
+  private async openShare(share: ShareRecord, viewerId: string | null | undefined, countView: boolean): Promise<PublicPage | null> {
     if (share.revokedAt || (share.expiresAt && share.expiresAt.getTime() <= Date.now())) return null;
     const load = SHARE_KIND_RULES[share.kind].loadPublic;
-    if (!load) return null;
+    if (!load || !(await this.orgIsActive(share.orgId))) return null;
+    // A link dies with its maker's place in the organization: removed or paused people can't keep data public.
+    const maker = await this.repos.members.find(share.orgId, share.createdBy);
+    if (!maker?.active) return null;
     const page = await load(this.repos, share);
-    if (page && viewerId !== share.createdBy) await this.repos.shares.recordView(share.id);
+    if (page && countView && viewerId !== share.createdBy) await this.repos.shares.recordView(share.id);
     return page;
   }
 }

@@ -29,14 +29,18 @@ export function TouchChips({ items = DEFAULT, calm, play }: { items?: TouchChip[
     if (el) setBox({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
   };
   useLayoutEffect(measure, [active, items]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The resize listener is added once, so it asks the latest `measure` (the one that knows the chip chosen now).
+  const measureRef = useRef(measure);
+  measureRef.current = measure;
   useEffect(() => {
     const f = requestAnimationFrame(() => setReady(true));
-    window.addEventListener("resize", measure);
+    const onResize = () => measureRef.current();
+    window.addEventListener("resize", onResize);
     return () => {
       cancelAnimationFrame(f);
-      window.removeEventListener("resize", measure);
+      window.removeEventListener("resize", onResize);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const press = (id: string) => {
     setActive(id);

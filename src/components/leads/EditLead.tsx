@@ -30,7 +30,7 @@ export function EditLead(props: Props) {
   return (
     <>
       {props.asItem ? (
-        <button type="button" role="menuitem" className="rm-item" onClick={() => setOpen(true)}>
+        <button type="button" className="rm-item" onClick={() => setOpen(true)}>
           {pencil}
           Edit details
         </button>

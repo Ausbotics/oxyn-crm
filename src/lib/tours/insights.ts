@@ -8,14 +8,17 @@ export type InsightsFlags = {
   everyone: boolean;
   /** No emails sent in the last 30 days. */
   empty: boolean;
+  /** Owner or admin: the Share button is on screen (members can't share the team report). */
+  share: boolean;
 };
 
 export function insightsOverview(f: InsightsFlags): TourStep[] {
+  const shareStep: TourStep[] = f.share ? [{ anchor: "insights-share", title: "Share this report", description: f.empty ? "Later, you can send this report as a look-only link or to a teammate." : "Send it as a look-only link, or to a teammate.", side: "bottom" }] : [];
   if (f.empty) {
     return [
       { anchor: "insights-empty", title: "Nothing to show yet", description: "Insights fill in once you mark emails as sent. Log one, send it from Gmail, press <b>I've sent it</b>, and come back.", side: "top" },
       ...(f.team ? [{ anchor: "insights-people", title: "Look at someone else", description: "As an admin you can switch between teammates, or look at everyone added together.", side: "bottom" as const }] : []),
-      { anchor: "insights-share", title: "Share this report", description: "Later, you can send this report as a look-only link or to a teammate.", side: "bottom" },
+      ...shareStep,
     ];
   }
   return [
@@ -24,7 +27,7 @@ export function insightsOverview(f: InsightsFlags): TourStep[] {
     { anchor: "insights-trend", title: "Emails sent each day", description: "Each bar is a day. Point at a bar for the number.", side: "top" },
     { anchor: "insights-busy", title: "When you send", description: "The darker the square, the more emails were sent at that time of the week.", side: "top" },
     ...(f.everyone ? [{ anchor: "insights-team", title: "Person by person", description: "How many emails each teammate sent, side by side.", side: "top" as const }] : []),
-    { anchor: "insights-share", title: "Share this report", description: "Send it as a look-only link, or to a teammate.", side: "bottom" },
+    ...shareStep,
   ];
 }
 

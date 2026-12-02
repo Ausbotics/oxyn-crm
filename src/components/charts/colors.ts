@@ -1,4 +1,5 @@
 import type { EmailOutcome } from "@/lib/game";
+import { FOLLOW_UP_ORDER, type FollowUpOutcome } from "@/lib/insights-analysis";
 
 /** An email's status as the app reads it. */
 type Status = EmailOutcome;
@@ -19,6 +20,17 @@ export type OutcomeKey = keyof typeof OUTCOME;
 export const STATUS_OUTCOME: Record<Status, OutcomeKey> = {
   sent: "sent",
   draft: "draft",
+};
+
+/**
+ * What happened to a follow-up reminder that came due (Insights). One blue, darker = more done: on time is full blue,
+ * late a lighter step, not followed up the palest step; closed on purpose is neutral grey. Always shown with words and counts.
+ */
+export const FOLLOW_UP: Record<FollowUpOutcome, { label: string; color: string }> = {
+  onTime: { label: "Sent on time", color: "var(--g-blue)" },
+  late: { label: "Sent late", color: "color-mix(in oklab, var(--g-blue) 70%, var(--g-blue-wash))" },
+  waiting: { label: "Not followed up", color: "color-mix(in oklab, var(--g-blue) 45%, var(--g-blue-wash))" },
+  closed: { label: "Closed without one", color: "var(--m-waiting)" },
 };
 
 export const SERIES = [
@@ -45,6 +57,11 @@ export function withSeriesColors(rows: { label: string; value: number }[], keep:
   const out: Slice[] = top.map((r, i) => ({ key: r.label, label: r.label, value: r.value, color: SERIES[i] }));
   if (rest > 0) out.push({ key: "__other", label: otherLabel, value: rest, color: SERIES_OTHER });
   return out;
+}
+
+/** The four follow-up outcomes as slices for a StackBar, in FOLLOW_UP_ORDER. */
+export function followUpSlices(t: { onTime: number; late: number; waiting: number; closed: number }): Slice[] {
+  return FOLLOW_UP_ORDER.map((k) => ({ key: k, label: FOLLOW_UP[k].label, value: t[k], color: FOLLOW_UP[k].color }));
 }
 
 export function pct(part: number, whole: number): string {

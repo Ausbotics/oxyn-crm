@@ -77,10 +77,16 @@ export function RaceChart({ people, items, meId }: { people: RacePerson[]; items
         <p className="lb-note">Nobody has earned points in the last 30 days yet.</p>
       ) : (
         <>
+          <span id="race-hint" className="sr-only">
+            Points earned by each person, day by day. Use the left and right arrow keys to move between days.
+          </span>
+          {/* A group, so the name and the hint are read when it gets focus (a plain focusable div has no role to carry them). */}
           <div
             className="lb-lines"
             tabIndex={0}
-            aria-label="Points earned by each person, day by day. Use the left and right arrow keys to move between days."
+            role="group"
+            aria-labelledby="race-title"
+            aria-describedby="race-hint"
             onPointerMove={point}
             onPointerDown={point}
             onPointerLeave={() => setDay(null)}

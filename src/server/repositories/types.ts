@@ -1,5 +1,6 @@
 import type { AuditRepository, InvitationRepository, MemberRepository, OrganizationRepository, PlatformUserRepository, UserRepository } from "./contracts/core";
 import type { EmailRepository } from "./contracts/email";
+import type { InsightsRepository } from "./contracts/insights";
 import type { LeadRepository } from "./contracts/lead";
 import type { NotificationRepository } from "./contracts/notification";
 import type { ShareRepository } from "./contracts/share";
@@ -16,6 +17,7 @@ export interface Repositories {
   emails: EmailRepository;
   leads: LeadRepository;
   stats: StatsRepository;
+  insights: InsightsRepository;
   notifications: NotificationRepository;
   shares: ShareRepository;
 }

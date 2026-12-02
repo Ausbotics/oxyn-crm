@@ -25,10 +25,12 @@ export function ShareMenu({ kind, targetId, label = "Share" }: { kind: ShareKind
   const root = useRef<HTMLDivElement>(null);
 
   const load = () =>
-    getShareState(kind, targetId).then((r) => {
-      if (r.ok) setData({ state: r.state, base: r.base });
-      else setError(r.message);
-    });
+    getShareState(kind, targetId)
+      .then((r) => {
+        if (r.ok) setData({ state: r.state, base: r.base });
+        else setError(r.message);
+      })
+      .catch(() => setError("Couldn't load sharing options. Try again."));
 
   useEffect(() => {
     if (!open) return;

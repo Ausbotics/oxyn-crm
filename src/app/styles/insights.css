@@ -40,3 +40,58 @@
 .ins-empty-art { display: grid; place-items: center; width: 80px; height: 80px; border-radius: 24px; background: var(--paper-2); }
 .ins-empty h2 { margin: 0; font-family: var(--font-game); font-size: 20px; }
 .ins-empty p { margin: 0; max-width: 46ch; color: var(--ink-2); font-size: var(--fs-ui); }
+
+/* From lead to follow-up: a plain section heading, then two cards side by side. */
+.ins-follow { display: flex; flex-direction: column; gap: var(--gap); }
+
+/* Lead pipeline: three bars, each as long as its share of the leads taken. The numbers are written out beside them. */
+.ins-funnel { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.ins-stage-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: var(--fs-ui); }
+.ins-stage-name { color: var(--ink); }
+.ins-stage-n { font-family: var(--font-game); font-weight: 500; font-size: var(--fs-body); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ins-stage-track { height: 12px; margin-top: 6px; border-radius: 6px; background: var(--grey-wash); overflow: hidden; }
+.ins-stage-fill { display: block; height: 100%; width: var(--w); min-width: 4px; border-radius: 6px; background: var(--g-blue); }
+.ins-stage-detail { margin: 5px 0 0; font-size: var(--fs-small); color: var(--ink-2); }
+
+/* Where the rest of the leads went: a label and a count per line. */
+.ins-leaks { margin: 0; display: flex; flex-direction: column; }
+.ins-leaks > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--a-line-soft); font-size: var(--fs-small); }
+.ins-leaks dt { color: var(--ink-2); min-width: 0; }
+.ins-leaks dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Follow-ups that came due: the share followed up, then what happened to each reminder. */
+.ins-headline { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.ins-headline b { font-family: var(--font-game); font-weight: 500; font-size: 30px; line-height: 1.1; color: var(--ink); }
+.ins-headline span { font-size: var(--fs-small); color: var(--ink-2); }
+.ins-outcomes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ins-outcomes li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 44px; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--a-line-soft); }
+.ins-outcomes li:first-child { border-top: 0; padding-top: 0; }
+.ins-outcomes i { width: 12px; height: 12px; border-radius: 4px; background: var(--c); }
+.ins-outcome-text { display: flex; flex-direction: column; min-width: 0; }
+.ins-outcome-label { font-size: var(--fs-ui); color: var(--ink); }
+.ins-outcome-hint { font-size: var(--fs-micro); color: var(--ink-3); }
+.ins-outcome-n { font-family: var(--font-game); font-weight: 500; font-size: var(--fs-body); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ins-outcome-p { text-align: right; font-size: var(--fs-small); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* Follow-through, person by person (admins): name, a full-width bar split by what happened, the share, how many were due. */
+.ft-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ft-row { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr) 128px 72px; gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--a-line-soft); font-size: var(--fs-ui); }
+.ft-row:first-child { border-top: 0; padding-top: 0; }
+.ft-bar { min-width: 0; }
+.ft-fig { text-align: right; font-size: var(--fs-small); color: var(--ink-2); white-space: nowrap; }
+.ft-fig b { font-family: var(--font-game); font-weight: 500; font-size: var(--fs-body); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ft-n { text-align: right; font-size: var(--fs-small); color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Reminders closed as not needed: under the count, not in the bar or the share. */
+.ft-n small { display: block; font-size: var(--fs-micro); line-height: 1.2; }
+/* Too few to compare: the bar is paler (the tooltip is not, so only the parts are softened). The numbers stay in full ink. */
+.ft-few .stackbar > span { background: color-mix(in oklab, var(--c) 50%, transparent); }
+.ft-split { margin: 6px 0 0; font-size: var(--fs-micro); color: var(--ink-3); }
+
+@media (max-width: 640px) {
+  .ins-headline b { font-size: 26px; }
+  .ins-outcomes li { grid-template-columns: 12px minmax(0, 1fr) auto 40px; gap: 8px; }
+  /* Name and bar each on their own line, then the share and the count. */
+  .ft-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+  .ft-row .who-name, .ft-row .ft-bar { grid-column: 1 / -1; }
+  .ft-fig { text-align: left; }
+}

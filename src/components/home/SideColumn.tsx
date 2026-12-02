@@ -7,6 +7,7 @@ import { dayKey, sendDays } from "@/lib/game";
 import { FollowUpsDue } from "@/components/home/FollowUpsDue";
 import type { DueItem } from "@/lib/follow-up-time";
 import type { WeekRow } from "@/lib/goals";
+import { GoalDaysCard } from "./GoalDaysCard";
 import { GoalsCard } from "./GoalsCard";
 import { RaceCard } from "./RaceCard";
 import { StreakCard } from "./StreakCard";
@@ -33,6 +34,8 @@ export function SideColumn({ meId, facts, times, total, leadEmails, rows, leadTi
   const game = useMyGame(facts, times);
   const now = useNow();
   const streak = game?.streak ?? 0;
+  // True when you have sends from before the 90 days of `times`, so earlier days and weeks aren't "before you started".
+  const olderSends = facts.sent > times.length;
   // Streak at risk: after 5 pm, nothing sent today, and a streak to lose. Decided once per visit, so it never loops.
   const sentToday = !!now && sendDays(times).has(dayKey(now));
   const [atRisk, setAtRisk] = useState(false);
@@ -59,12 +62,13 @@ export function SideColumn({ meId, facts, times, total, leadEmails, rows, leadTi
         </span>
         <span className="h-strip-item" style={{ color: "var(--a-blue-ink)" }} title="Emails to leads from the lead list">
           <CheckDot />
-          {leadEmails} to leads
+          {leadEmails} to {leadEmails === 1 ? "a lead" : "leads"}
         </span>
       </div>
       <RaceCard rows={rows} meId={meId} now={now} />
       <GoalsCard times={times} leadTimes={leadTimes} followUpTimes={followUpTimes} due={followUps.length} now={now} />
       <StreakCard times={times} streak={streak} ready={!!game} now={now} risk={risk} />
+      <GoalDaysCard times={times} olderSends={olderSends} now={now} />
     </>
   );
 }

@@ -20,7 +20,10 @@ export function SideToggle({ closed: startClosed = false }: { closed?: boolean }
         const next = shell.dataset.side === "closed" ? "open" : "closed";
         shell.dataset.side = next;
         setClosed(next === "closed");
-        if (hasConsentClient("preferences")) document.cookie = `ot_side=${next}; path=/; max-age=31536000; samesite=lax`;
+        if (hasConsentClient("preferences")) {
+          const secure = window.location.protocol === "https:" ? "; secure" : "";
+          document.cookie = `ot_side=${next}; path=/; max-age=31536000; samesite=lax${secure}`;
+        }
       }}
     >
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

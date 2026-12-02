@@ -22,7 +22,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
       <AuthHead title={title} mascot mood="sad">
         {line}
       </AuthHead>
-      <Link href={viewer ? "/" : "/login"} className="btn">
+      <Link href={viewer ? "/" : "/login"} className="btn btn-primary btn-lg auth-wide-btn">
         {viewer ? "Go to the app" : "Go to sign in"}
       </Link>
     </AuthFrame>
@@ -38,7 +38,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         <AuthHead title={`You're already in ${invite.orgName}`} mascot>
           Nothing else to do here.
         </AuthHead>
-        <Link href="/" className="btn btn-primary btn-lg">
+        <Link href="/" className="btn btn-primary btn-lg auth-wide-btn">
           Open the app
         </Link>
       </AuthFrame>

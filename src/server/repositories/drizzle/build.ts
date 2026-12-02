@@ -4,6 +4,7 @@ import type { Repositories } from "../types";
 import { DrizzleAuditRepository, DrizzleInvitationRepository, DrizzleMemberRepository, DrizzleOrganizationRepository, DrizzleUserRepository } from "./core";
 import { DrizzlePlatformUserRepository } from "./platform-users";
 import { DrizzleEmailRepository } from "./email";
+import { DrizzleInsightsRepository } from "./insights";
 import { DrizzleLeadRepository } from "./lead";
 import { DrizzleNotificationRepository } from "./notification";
 import { DrizzleShareRepository } from "./share";
@@ -22,6 +23,7 @@ export async function buildDrizzleRepositories(): Promise<Repositories> {
     emails: new DrizzleEmailRepository(db),
     leads: new DrizzleLeadRepository(db),
     stats: new DrizzleStatsRepository(db),
+    insights: new DrizzleInsightsRepository(db),
     notifications: new DrizzleNotificationRepository(db),
     shares: new DrizzleShareRepository(db),
   };

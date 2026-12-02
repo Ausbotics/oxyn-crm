@@ -2,13 +2,13 @@ import "server-only";
 import type { Repositories } from "@/server/repositories";
 import type { LeadChoices, LeadCounts } from "@/server/repositories/contracts/lead";
 import type { MemberRecord } from "@/server/repositories/contracts/core";
-import { LEADS_PAGE_SIZE, MAX_IMPORT_ROWS, type LeadFilters, type LeadInput, type LeadRecord, type LeadRow } from "@/lib/leads";
+import { LEAD_NOTICE, LEADS_PAGE_SIZE, MAX_IMPORT_ROWS, type LeadFilters, type LeadInput, type LeadRecord, type LeadRow } from "@/lib/leads";
 import type { Ctx } from "./base";
 import { NotificationService } from "./notification.service";
 
 /** Thrown when someone tries a lead action they are not allowed to do. `message` is plain words for the screen. */
 export class LeadDenied extends Error {
-  constructor(message = "Only an organization owner or admin can do that.") {
+  constructor(message: string = LEAD_NOTICE.notAllowed) {
     super(message);
     this.name = "LeadDenied";
   }

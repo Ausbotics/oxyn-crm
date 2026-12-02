@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { isEmail } from "@/lib/format";
-import { LEAD_FIELDS, readLeadFilters, type LeadField, type LeadFormState, type LeadInput } from "@/lib/leads";
+import { LEAD_FIELDS, LEAD_NOTICE, readLeadFilters, type LeadField, type LeadFormState, type LeadInput } from "@/lib/leads";
 import { ctxOf, service } from "@/server/services/base";
 import { LeadDenied, LeadService } from "@/server/services/lead.service";
 
@@ -95,7 +95,7 @@ export async function deleteLead(leadId: string): Promise<void> {
     gone = await leads.remove(ctx, leadId);
   });
   // Someone else may have held or emailed it first. The row comes back with this notice.
-  if (!gone) redirect(`/leads?error=${encodeURIComponent("This lead is no longer open, so it can't be deleted.")}`);
+  if (!gone) redirect(`/leads?error=${encodeURIComponent(LEAD_NOTICE.notOpen)}`);
 }
 
 /** Anyone in the organization: holds an open lead for themselves without logging an email. */
@@ -104,7 +104,7 @@ export async function lockLead(leadId: string): Promise<void> {
   const held = await leads.lock(ctx, leadId);
   revalidatePath("/leads");
   // Someone else got there first. The row comes back with this notice.
-  if (!held) redirect(`/leads?error=${encodeURIComponent("Someone else has this lead now, so it can't be locked for you.")}`);
+  if (!held) redirect(`/leads?error=${encodeURIComponent(LEAD_NOTICE.lockTaken)}`);
 }
 
 /** Owner or admin only: makes a held or contacted lead open again and tells the person who had it. */
@@ -114,7 +114,7 @@ export async function unlockLead(leadId: string): Promise<void> {
   await guarded(async () => {
     freed = await leads.unlock(ctx, leadId);
   });
-  if (!freed) redirect(`/leads?error=${encodeURIComponent("This lead changed before it could be unlocked. Check the list and try again.")}`);
+  if (!freed) redirect(`/leads?error=${encodeURIComponent(LEAD_NOTICE.unlockChanged)}`);
 }
 
 /**

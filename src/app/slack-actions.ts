@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
+import { slackDetail } from "@/lib/slack";
 import { ctxOf, service } from "@/server/services/base";
 import { SlackDeliveryService } from "@/server/services/slack-delivery.service";
 
@@ -19,14 +20,14 @@ export async function sendSlackTest() {
   const r = await (await service(SlackDeliveryService)).sendTest(ctxOf(user));
   if (r.notSetUp) done(false, NOT_SET_UP);
   if (r.ok) done(true, "Sent to Slack.");
-  done(false, `Slack didn't accept it: ${r.error}.`);
+  done(false, `Slack didn't accept it: ${slackDetail(r.error)}.`);
 }
 
 export async function sendSlackToday() {
   const user = await requireAdmin();
   const r = await (await service(SlackDeliveryService)).sendToday(ctxOf(user));
   if (r.notSetUp) done(false, NOT_SET_UP);
-  if (r.error) done(false, `Slack didn't accept it: ${r.error}.`);
+  if (r.error) done(false, `Slack didn't accept it: ${slackDetail(r.error)}.`);
   if (!r.posted) done(true, "Nothing is due today, so nothing was sent.");
   done(true, `Sent to Slack: ${r.items} ${r.items === 1 ? "follow-up" : "follow-ups"} for ${r.people} ${r.people === 1 ? "person" : "people"}.`);
 }

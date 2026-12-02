@@ -12,14 +12,14 @@
 
 /* ---------- Copy buttons ---------- */
 .tt-copy { position: relative; overflow: visible; gap: 8px; }
-.tt-copy:focus-visible, .tt-chip:focus-visible, .tb:focus-visible { outline: 2px solid var(--a-blue); outline-offset: 3px; }
+.tt-copy:focus-visible, .tt-chip:focus-visible, .tb:focus-visible { outline: 2px solid var(--a-focus); outline-offset: 3px; }
 .btn-sm .tt-copy-icon { width: 16px; height: 16px; }
 .btn-sm .tt-copy-icon svg { width: 16px; height: 16px; }
 .sm-pill.tt-pill-up { left: 50%; top: auto; bottom: calc(100% + 6px); margin: 0; translate: -50% 0; z-index: 3; }
 
 /* ---------- Tabs and filter chips ---------- */
 .tt-tabs { position: relative; display: flex; flex-wrap: wrap; gap: 8px; }
-.tt-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 12px; background: var(--a-blue-wash); border: 1px solid var(--a-blue-line); box-shadow: 0 1px 0 var(--a-blue-line); box-sizing: border-box; pointer-events: none; opacity: 0; }
+.tt-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 12px; background: var(--a-sel-wash); border: 1px solid var(--a-sel-line); box-shadow: 0 1px 0 var(--a-sel-line); box-sizing: border-box; pointer-events: none; opacity: 0; }
 .tt-tabs[data-ready] .tt-pill { opacity: 1; }
 .tt-tabs[data-animate] .tt-pill { transition: transform 320ms var(--cel-spring), width 320ms var(--cel-spring), height 320ms var(--cel-spring); }
 .tt-chip { position: relative; z-index: 1; }

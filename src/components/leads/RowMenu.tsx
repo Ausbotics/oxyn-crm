@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 /**
- * A lead's "⋯" menu: the quieter actions (lock, share, edit, see email, unlock, delete) so only one
+ * A lead's "⋯" button and the panel it opens: the quieter actions (lock, share, edit, see email, unlock, delete) so only one
  * button stays out on the row. The items stay mounted while it is closed (just hidden), so a pop-up an
  * item opened (Edit's dialog) keeps working. A click on an item closes the menu, except inside an
- * element marked `data-keep-open` (Share's panel, a two-click confirm).
+ * element marked `data-keep-open` (Share's panel, a two-click confirm). It is a plain show / hide panel, not an
+ * ARIA menu: its contents are buttons, links and forms, which Tab reaches in order, so no arrow keys are promised.
  */
 export function RowMenu({ label, children, tour }: { label: string; children: ReactNode; tour?: string }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const panel = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -42,8 +44,8 @@ export function RowMenu({ label, children, tour }: { label: string; children: Re
       <button
         type="button"
         className="rm-btn"
-        aria-haspopup="menu"
         aria-expanded={open}
+        aria-controls={panel}
         aria-label={`More for ${label}`}
         data-tip="More"
         data-tour={tour}
@@ -55,7 +57,7 @@ export function RowMenu({ label, children, tour }: { label: string; children: Re
           <circle cx="18.5" cy="12" r="1.7" />
         </svg>
       </button>
-      <div className="rm-pop" role="menu" aria-label={`Actions for ${label}`} onClick={closeUnlessKept}>
+      <div className="rm-pop" id={panel} role="group" aria-label={`Actions for ${label}`} onClick={closeUnlessKept}>
         {children}
       </div>
     </div>

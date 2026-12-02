@@ -180,7 +180,7 @@ export function BellMenu({ unread: startUnread, items: startItems, sounds }: { u
             </button>
           </div>
           {err && (
-            <p role="alert" className="nt-when" style={{ margin: 0, padding: "0 18px 8px", color: "var(--red-ink)" }}>
+            <p role="alert" className="nt-when nt-err">
               {err}
             </p>
           )}

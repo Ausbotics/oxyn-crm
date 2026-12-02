@@ -38,10 +38,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         </div>
       )}
       <PasswordField id="password" label="New password" autoComplete="new-password" hint="At least 8 characters." autoFocus invalid={/password|characters/i.test(error)} />
-      <div className="field">
-        <label htmlFor="confirm">Type it again</label>
-        <input id="confirm" name="confirm" type="password" className="input" required autoComplete="new-password" aria-invalid={/different/.test(error) || undefined} />
-      </div>
+      <PasswordField id="confirm" name="confirm" label="Type it again" autoComplete="new-password" invalid={/different/.test(error)} />
       <button type="submit" className="btn btn-primary btn-lg tb" disabled={busy} aria-busy={busy || undefined}>
         <PendingLabel pending={busy} pendingText="Saving…">
           Save new password

@@ -49,6 +49,17 @@ export function HeroVideo({ media }: { media: HeroMedia }) {
   const showPause = useVideo ? playing && !paused : !paused;
   const thing = useVideo ? "recording" : "example";
 
+  // Acts on what the label says. (If the browser blocked autoplay, `paused` is still false while the label says
+  // "Play", so flipping `paused` would do nothing on the first click.)
+  const toggle = () => {
+    if (showPause) {
+      setUserPaused(true);
+      return;
+    }
+    setUserPaused(false);
+    video.current?.play().catch(() => setPlaying(false)); // a click is allowed to start it
+  };
+
   return (
     <figure ref={wrap} className="ld-film">
       <div className="ld-film-stage">
@@ -87,7 +98,7 @@ export function HeroVideo({ media }: { media: HeroMedia }) {
         <button
           type="button"
           className="ld-play"
-          onClick={() => setUserPaused(!paused)}
+          onClick={toggle}
         >
           {showPause ? <PauseGlyph /> : <PlayGlyph />}
           <span>

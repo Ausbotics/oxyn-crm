@@ -32,7 +32,7 @@ export function Heatmap({ times, noun = "email" }: { times: string[]; noun?: str
   const max = Math.max(1, ...rows.flat());
 
   return (
-    <div className="heat" role="img" aria-label={`${times.length} ${noun}s by weekday and hour`}>
+    <div className="heat" role="img" aria-label={`${times.length} ${times.length === 1 ? noun : `${noun}s`} by weekday and hour`}>
       {rows.map((row, d) => (
         <div key={d} style={{ display: "contents" }}>
           <span>{DAYS[d]}</span>
