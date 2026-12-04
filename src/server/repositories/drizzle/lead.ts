@@ -3,6 +3,7 @@ import type { Db } from "@/db";
 import { emails, leads } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { LEAD_HOLD_MS, LEAD_STAGES, leadState, type LeadFilters, type LeadFollowUp, type LeadInput, type LeadRecord, type LeadStage } from "@/lib/leads";
+import type { Pipeline } from "@/lib/deals";
 import { followUpDue } from "./shared/follow-up-due";
 import type { LeadChoices, LeadCounts, LeadListItem, LeadRepository, LeadSaveResult } from "../contracts/lead";
 
@@ -91,6 +92,8 @@ const cols = {
   emailId: leads.emailId,
   stage: leads.stage,
   stageAt: leads.stageAt,
+  dealValue: leads.dealValue,
+  closeOn: leads.closeOn,
 };
 
 const asRecord = <R extends { heldAt: Date | null; contactedAt: Date | null }>(r: R, now = Date.now()) => ({ ...r, state: leadState(r, now) });
@@ -291,6 +294,33 @@ export class DrizzleLeadRepository implements LeadRepository {
     return rows.length > 0;
   }
 
+  async setDeal(orgId: string, id: string, deal: { value: number | null; closeOn: string | null }): Promise<boolean> {
+    const rows = await this.db.update(leads).set({ dealValue: deal.value, closeOn: deal.closeOn }).where(and(eq(leads.orgId, orgId), eq(leads.id, id))).returning({ id: leads.id });
+    return rows.length > 0;
+  }
+
+  async pipeline(orgId: string, wonSince: Date): Promise<Pipeline> {
+    const rows = await this.db
+      .select({
+        stage: leads.stage,
+        count: sql<number>`count(*)::int`,
+        value: sql<number>`coalesce(sum(${leads.dealValue}), 0)::float8`,
+        wonCount: sql<number>`count(*) filter (where ${leads.stageAt} >= ${wonSince.toISOString()}::timestamptz)::int`,
+        wonValue: sql<number>`coalesce(sum(${leads.dealValue}) filter (where ${leads.stageAt} >= ${wonSince.toISOString()}::timestamptz), 0)::float8`,
+      })
+      .from(leads)
+      .where(and(eq(leads.orgId, orgId), isNotNull(leads.stage)))
+      .groupBy(leads.stage);
+    const stages = Object.fromEntries(LEAD_STAGES.map((st) => [st, { count: 0, value: 0 }])) as Pipeline["stages"];
+    let won = { count: 0, value: 0 };
+    for (const r of rows) {
+      if (!r.stage) continue;
+      stages[r.stage] = { count: Number(r.count), value: Number(r.value) };
+      if (r.stage === "won") won = { count: Number(r.wonCount), value: Number(r.wonValue) };
+    }
+    return { stages, won };
+  }
+
   async markReplied(orgId: string, address: string): Promise<{ id: string } | null> {
     const [row] = await this.db
       .update(leads)
@@ -309,8 +339,8 @@ export class DrizzleLeadRepository implements LeadRepository {
     return rows.length > 0;
   }
 
-  async cold(orgId: string, opts: { before: Date; since?: Date; limit: number }): Promise<{ total: number; fresh: number; rows: LeadRecord[] }> {
-    const all = and(eq(leads.orgId, orgId), isNotNull(leads.contactedAt), lte(leads.contactedAt, opts.before), isNull(leads.stage));
+  async cold(orgId: string, opts: { before: Date; since?: Date; limit: number; heldBy?: string }): Promise<{ total: number; fresh: number; rows: LeadRecord[] }> {
+    const all = and(eq(leads.orgId, orgId), isNotNull(leads.contactedAt), lte(leads.contactedAt, opts.before), isNull(leads.stage), opts.heldBy ? eq(leads.heldBy, opts.heldBy) : undefined);
     const listed = opts.since ? and(all, gt(leads.contactedAt, opts.since)) : all;
     const [[count], [fresh], rows] = await Promise.all([
       this.db.select({ n: sql<number>`count(*)::int` }).from(leads).where(all),

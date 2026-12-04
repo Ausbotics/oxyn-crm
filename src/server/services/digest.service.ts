@@ -1,5 +1,5 @@
 import "server-only";
-import { startOfDayAgoIn, startOfDayIn } from "@/lib/org-time";
+import { startOfDayAgoIn, startOfDayIn, startOfMonthIn } from "@/lib/org-time";
 import type { DigestExtra } from "@/lib/slack";
 import type { Repositories } from "@/server/repositories";
 
@@ -20,11 +20,12 @@ const DAY = 86_400_000;
 export class DigestService {
   constructor(private readonly repos: Repositories) {}
 
-  async extras(orgId: string, timeZone: string, now: Date = new Date()): Promise<DigestExtra> {
-    const [team, cold, counts] = await Promise.all([
+  async extras(orgId: string, timeZone: string, now: Date = new Date(), only?: { heldBy: string }): Promise<DigestExtra> {
+    const [team, cold, counts, pipeline] = await Promise.all([
       this.repos.members.listActive(orgId),
-      this.repos.leads.cold(orgId, { before: new Date(now.getTime() - COLD_AFTER_DAYS * DAY), since: new Date(now.getTime() - (COLD_AFTER_DAYS + 1) * DAY), limit: COLD_SHOWN }),
+      this.repos.leads.cold(orgId, { before: new Date(now.getTime() - COLD_AFTER_DAYS * DAY), since: new Date(now.getTime() - (COLD_AFTER_DAYS + 1) * DAY), limit: COLD_SHOWN, heldBy: only?.heldBy }),
       this.repos.stats.countsByOwner(orgId, new Date(startOfDayAgoIn(now.getTime(), 1, timeZone)), new Date(startOfDayIn(now.getTime(), timeZone))),
+      this.repos.leads.pipeline(orgId, new Date(startOfMonthIn(now.getTime(), timeZone))),
     ]);
     const names = new Map(team.map((m) => [m.userId, m.name]));
     const rows = counts
@@ -44,6 +45,7 @@ export class DigestService {
           by: l.heldBy ? (names.get(l.heldBy) ?? null) : null,
         })),
       },
+      pipeline,
       yesterday: rows.length ? { total: rows.reduce((n, r) => n + r.sent, 0), rows } : null,
     };
   }

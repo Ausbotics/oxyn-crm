@@ -4,7 +4,9 @@
  * settings (organizations.slack_webhook_url). The old single link in SLACK_WEBHOOK_URL is only used when
  * there is exactly one organization (see FollowUpService.webhookFor), so lists never mix organizations.
  */
+import { money, type Pipeline } from "@/lib/deals";
 import type { DueItem } from "@/lib/follow-up-time";
+import { LEAD_STAGES, STAGE_LABEL } from "@/lib/leads";
 
 export const SLACK_ZONE = "Asia/Kolkata";
 const MAX_LINES_PER_PERSON = 8;
@@ -16,6 +18,9 @@ export type PersonDue = { name: string; items: DueItem[] };
 export type DigestExtra = {
   cold?: { total: number; fresh: number; shown: { id: string; label: string; company: string | null; days: number; by: string | null }[]; afterDays: number };
   yesterday?: { total: number; rows: { name: string; sent: number }[] } | null;
+  pipeline?: Pipeline | null;
+  /** Replaces the heading, e.g. "Your morning" for a personal message. */
+  title?: string;
 };
 export type SlackBlock = Record<string, unknown>;
 export type SlackMessage = { blocks: SlackBlock[]; text: string };
@@ -125,7 +130,7 @@ export function buildMorningMessage(groups: PersonDue[], base: string, now: Date
   const zone = safeZone(timeZone);
   const people = groups.filter((g) => g.items.length > 0);
   const when = new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "long", day: "numeric", month: "long" }).format(now);
-  const title = extra ? `Morning digest · ${when}` : `Follow-ups for today · ${when}`;
+  const title = extra ? `${extra.title ?? "Morning digest"} · ${when}` : `Follow-ups for today · ${when}`;
   const total = people.reduce((n, g) => n + g.items.length, 0);
 
   const blocks: SlackBlock[] = [{ type: "header", text: { type: "plain_text", text: title, emoji: false } }];
@@ -162,6 +167,14 @@ export function buildMorningMessage(groups: PersonDue[], base: string, now: Date
     if (cold.fresh > lines.length) lines.push(`and ${cold.fresh - lines.length} more`);
     blocks.push({ type: "section", text: { type: "mrkdwn", text: [`*Gone quiet* · ${cold.fresh} ${cold.fresh === 1 ? "lead" : "leads"} with no reply after ${cold.afterDays} days${cold.total > cold.fresh ? ` (${cold.total} quiet in all)` : ""}`, ...lines].join("\n").slice(0, MAX_TEXT) } });
     notes.push(`${cold.fresh} gone quiet`);
+  }
+  const pipe = extra?.pipeline;
+  if (pipe) {
+    const inPlay = LEAD_STAGES.filter((st) => st !== "won" && st !== "lost" && pipe.stages[st].count > 0);
+    if (inPlay.length > 0 || pipe.won.count > 0) {
+      const line = inPlay.map((st) => `${STAGE_LABEL[st]} ${pipe.stages[st].count}${pipe.stages[st].value > 0 ? ` (${money(pipe.stages[st].value)})` : ""}`).join(" · ");
+      blocks.push({ type: "section", text: { type: "mrkdwn", text: [`*Pipeline*`, line || "Nothing in play", `Won this month: ${money(pipe.won.value)} (${pipe.won.count})`].join("\n") } });
+    }
   }
   const yday = extra?.yesterday;
   if (yday && yday.total > 0) {

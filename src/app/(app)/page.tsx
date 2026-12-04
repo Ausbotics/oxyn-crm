@@ -4,6 +4,7 @@ import { getGameState } from "@/components/game/state";
 import { FollowThroughCard } from "@/components/home/FollowThroughCard";
 import { Hero } from "@/components/home/Hero";
 import { PaceCard } from "@/components/home/PaceCard";
+import { PipelineCard } from "@/components/home/PipelineCard";
 import { PointMark } from "@/components/home/PointMark";
 import { Prizes } from "@/components/home/Prizes";
 import { SideColumn } from "@/components/home/SideColumn";
@@ -23,6 +24,7 @@ import { emailPointsNote, pointsForEmail } from "@/lib/game";
 import { ctxOf, service } from "@/server/services/base";
 import { EmailService, type ResultsFilter } from "@/server/services/email.service";
 import { FollowUpService } from "@/server/services/follow-up.service";
+import { LeadService } from "@/server/services/lead.service";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -52,6 +54,8 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   const ctx = ctxOf(me);
   const [emails, followUps] = await Promise.all([service(EmailService), service(FollowUpService)]);
   // The follow-through numbers are extra: if that read fails, Home still loads and just leaves the card out.
+  // Extra too: Home still loads without the pipeline.
+  const pipeline = await (await service(LeadService)).pipeline(ctx).catch(() => null);
   const loadOwn = () =>
     Promise.all([
       getGameState(me.id, me.orgId),
@@ -166,6 +170,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
               </h2>
               <PaceCard times={own[0].times} olderSends={own[0].facts.sent > own[0].times.length} />
               {own[4] && <FollowThroughCard data={own[4]} />}
+              {pipeline && <PipelineCard data={pipeline} />}
             </section>
           )}
 

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { members, organizations, users, type OrgRole } from "@/db/schema";
 import type {
@@ -101,4 +101,26 @@ export class DrizzleMemberRepository implements MemberRepository {
     }));
   }
 
+  async getSlackLink(orgId: string, userId: string): Promise<string | null> {
+    const [row] = await this.db.select({ url: members.slackWebhookUrl }).from(members).where(and(eq(members.organizationId, orgId), eq(members.userId, userId))).limit(1);
+    return row?.url ?? null;
+  }
+
+  async setSlackLink(orgId: string, userId: string, url: string | null) {
+    await this.db.update(members).set({ slackWebhookUrl: url }).where(and(eq(members.organizationId, orgId), eq(members.userId, userId)));
+  }
+
+  async listSlackLinks(orgId: string) {
+    const rows = await this.db
+      .select({ userId: users.id, name: users.name, url: members.slackWebhookUrl })
+      .from(members)
+      .innerJoin(users, eq(users.id, members.userId))
+      .where(and(eq(members.organizationId, orgId), eq(users.active, true), isNull(members.pausedAt), isNotNull(members.slackWebhookUrl)));
+    return rows.flatMap((r) => (r.url ? [{ userId: r.userId, name: r.name, url: r.url }] : []));
+  }
+
+  async orgIdsWithSlackLinks(): Promise<string[]> {
+    const rows = await this.db.selectDistinct({ id: members.organizationId }).from(members).where(isNotNull(members.slackWebhookUrl)).limit(10_000);
+    return rows.map((r) => r.id);
+  }
 }

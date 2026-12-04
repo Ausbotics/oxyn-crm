@@ -117,7 +117,7 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
               See email
             </Link>
           )}
-          {r.state === "contacted" && (mine || isAdmin) && <LeadStageMenu id={r.id} stage={r.stage} />}
+          {r.state === "contacted" && (mine || isAdmin) && <LeadStageMenu id={r.id} stage={r.stage} dealValue={r.dealValue} closeOn={r.closeOn} />}
           <div className="rm-share" data-keep-open>
             <ShareMenu kind="lead" targetId={r.id} label="Share" />
           </div>

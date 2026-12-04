@@ -9,6 +9,7 @@ import { DrizzleInsightsRepository } from "./insights";
 import { DrizzleLeadRepository } from "./lead";
 import { DrizzleNotificationRepository } from "./notification";
 import { DrizzleShareRepository } from "./share";
+import { DrizzlePaymentStore } from "./payments";
 import { DrizzleStatsRepository } from "./stats";
 import { DrizzleTemplateRepository } from "./template";
 
@@ -31,5 +32,6 @@ export async function buildDrizzleRepositories(): Promise<Repositories> {
     resetLinks: new DrizzleResetLinkRepository(db),
     rateLimits: new DrizzleRateLimitRepository(db),
     templates: new DrizzleTemplateRepository(db),
+    payments: new DrizzlePaymentStore(db),
   };
 }

@@ -1,8 +1,10 @@
 import { sql } from "drizzle-orm";
 import {
   bigserial,
+  bigint,
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
@@ -162,6 +164,8 @@ export const members = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
     // Paused in THIS organization by its owner/admin (they can still use their other organizations).
     pausedAt: ts("paused_at"),
+    // This person's own Slack link in this organization (their personal morning message). Only they set it.
+    slackWebhookUrl: text("slack_webhook_url"),
   },
   (t) => [unique("members_org_user_key").on(t.organizationId, t.userId), index("members_user_idx").on(t.userId)],
 );
@@ -320,8 +324,12 @@ export const leads = pgTable(
     // Where the lead stands after the first email (replied, interested, meeting, won, lost). Null until set.
     stage: text("stage", { enum: LEAD_STAGES }),
     stageAt: ts("stage_at"),
+    // What the deal is worth (whole currency units) and when it is expected to close.
+    dealValue: integer("deal_value"),
+    closeOn: date("close_on", { mode: "string" }),
   },
   (t) => [
+    check("leads_deal_value_check", sql`${t.dealValue} is null or ${t.dealValue} >= 0`),
     check("leads_stage_check", sql`${t.stage} is null or ${t.stage} in (${list(LEAD_STAGES)})`),
     // The same address can't be in one organization's list twice, whatever its capital letters.
     uniqueIndex("leads_org_email_key").on(t.orgId, sql`lower(${t.email})`),
@@ -426,3 +434,77 @@ export const auditLogs = pgTable(
   },
   (t) => [index("audit_logs_org_recent_idx").on(t.orgId, sql`${t.createdAt} desc`)],
 );
+
+/* ------------------------------------------------------------------ */
+/* Payments (provider-neutral records; Dodo Payments fills them)       */
+/* ------------------------------------------------------------------ */
+
+export const payCustomers = pgTable(
+  "pay_customers",
+  {
+    id: text("id").primaryKey(), // the provider's customer id
+    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    email: text("email").notNull(),
+    name: text("name"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("pay_customers_org_idx").on(t.orgId)],
+);
+
+export const payPayments = pgTable(
+  "pay_payments",
+  {
+    id: text("id").primaryKey(), // the provider's payment id
+    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    customerId: text("customer_id"),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    refundedMinor: bigint("refunded_minor", { mode: "number" }).notNull().default(0),
+    currency: text("currency").notNull(),
+    status: text("status").notNull(),
+    description: text("description"),
+    actionUrl: text("action_url"),
+    metadata: jsonb("metadata").$type<Record<string, string>>().notNull().default({}),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("pay_payments_org_idx").on(t.orgId, sql`${t.createdAt} desc`)],
+);
+
+export const payRefunds = pgTable(
+  "pay_refunds",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    paymentId: text("payment_id").notNull(),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    currency: text("currency").notNull(),
+    status: text("status").notNull(),
+    reason: text("reason"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("pay_refunds_payment_idx").on(t.orgId, t.paymentId)],
+);
+
+export const paySubscriptions = pgTable(
+  "pay_subscriptions",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    customerId: text("customer_id").notNull(),
+    planId: text("plan_id").notNull(),
+    status: text("status").notNull(),
+    currentPeriodEnd: ts("current_period_end"),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("pay_subscriptions_org_idx").on(t.orgId)],
+);
+
+/** Webhook events already acted on, so a provider that sends one twice only changes things once. */
+export const payWebhookEvents = pgTable("pay_webhook_events", {
+  eventId: text("event_id").primaryKey(),
+  provider: text("provider").notNull(),
+  processedAt: ts("processed_at").notNull().defaultNow(),
+});

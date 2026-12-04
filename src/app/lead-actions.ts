@@ -117,6 +117,15 @@ export async function setLeadStage(leadId: string, stage: string): Promise<void>
   if (r === "denied") redirect(`/leads?error=${encodeURIComponent(LEAD_NOTICE.notAllowed)}`);
 }
 
+/** What the deal is worth and when it should close. Empty boxes clear them. Same people as the stage. */
+export async function setLeadDeal(leadId: string, form: FormData): Promise<void> {
+  const { ctx, leads } = await leadsFor();
+  const r = await leads.setDeal(ctx, leadId, { value: form.get("value"), closeOn: form.get("closeOn") });
+  revalidatePath("/leads");
+  revalidatePath("/");
+  if (r === "denied") redirect(`/leads?error=${encodeURIComponent(LEAD_NOTICE.notAllowed)}`);
+}
+
 /** Owner or admin only: makes a held or contacted lead open again and tells the person who had it. */
 export async function unlockLead(leadId: string): Promise<void> {
   const { ctx, leads } = await leadsFor();

@@ -1,4 +1,5 @@
 import { HeldMark } from "@/components/touch/HeldStamp";
+import { money } from "@/lib/deals";
 import { STAGE_LABEL, type LeadRow } from "@/lib/leads";
 import { holdLeft } from "./lead-format";
 import { LockIcon } from "./LeadIcons";
@@ -51,6 +52,12 @@ export function LeadStatusCell({ r, meId, mine, due, who }: { r: LeadRow; meId: 
           </span>
         )}
         {r.stage && <span className={`lq-stage lq-stage-${r.stage}`}>{STAGE_LABEL[r.stage]}</span>}
+        {r.dealValue !== null && (
+          <span className="lq-deal">
+            {money(r.dealValue)}
+            {r.closeOn ? ` · close ${r.closeOn}` : ""}
+          </span>
+        )}
       </div>
   );
 }

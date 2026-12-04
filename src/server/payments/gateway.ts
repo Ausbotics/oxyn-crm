@@ -105,8 +105,11 @@ export abstract class SubscriptionGateway {
  * A provider only writes `verify` (signature check + turning its JSON into a PaymentEvent).
  */
 export abstract class PaymentWebhook {
-  /** Throws PaymentError("bad_signature") when the request isn't really from the provider. */
-  protected abstract verify(raw: RawWebhook): Promise<PaymentEvent>;
+  /**
+   * Throws PaymentError("bad_signature") when the request isn't really from the provider.
+   * Returns null for a genuine event of a kind we don't act on (or one we can't tie to an organization).
+   */
+  protected abstract verify(raw: RawWebhook): Promise<PaymentEvent | null>;
 
   /** Ids already handled, so a provider that sends the same event twice only acts once. */
   protected abstract alreadySeen(eventId: string): Promise<boolean>;
@@ -114,6 +117,7 @@ export abstract class PaymentWebhook {
 
   async handle(raw: RawWebhook, handlers: PaymentEventHandlers): Promise<"handled" | "duplicate" | "ignored"> {
     const event = await this.verify(raw);
+    if (!event) return "ignored";
     if (await this.alreadySeen(event.eventId)) return "duplicate";
     const run = handlers[event.type] as ((e: PaymentEvent) => Promise<void>) | undefined;
     if (!run) return "ignored";
@@ -123,7 +127,7 @@ export abstract class PaymentWebhook {
   }
 }
 
-/** Our own copy of what was paid, per organization (Postgres later). Every method takes the organization id. */
+/** Our own copy of what was paid, per organization (Postgres: repositories/drizzle/payments.ts). Every method takes the organization id. */
 export abstract class PaymentRecordStore {
   abstract save(payment: Payment): Promise<void>;
   abstract find(orgId: string, id: PaymentId): Promise<Payment | null>;
@@ -132,4 +136,17 @@ export abstract class PaymentRecordStore {
   abstract refundsOf(orgId: string, paymentId: PaymentId): Promise<Refund[]>;
   abstract customer(orgId: string, id: CustomerId): Promise<Customer | null>;
   abstract saveCustomer(customer: Customer): Promise<void>;
+  /** The provider gives a payment its real id only after it is paid: moves what was saved under the checkout's id. No-op when absent. */
+  abstract rename(orgId: string, from: PaymentId, to: PaymentId): Promise<void>;
+  abstract saveSubscription(subscription: Subscription): Promise<void>;
+  abstract findSubscription(orgId: string, id: SubscriptionId): Promise<Subscription | null>;
+  /**
+   * Which organization a payment or subscription we saved belongs to. Only for routing an already verified webhook
+   * (its id came from the provider, signed); never use it to read or show anything.
+   */
+  abstract orgOfPayment(id: PaymentId): Promise<string | null>;
+  abstract orgOfSubscription(id: SubscriptionId): Promise<string | null>;
+  /** Webhook ids already acted on. */
+  abstract eventSeen(eventId: string): Promise<boolean>;
+  abstract markEvent(eventId: string, provider: string): Promise<void>;
 }

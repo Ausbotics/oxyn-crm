@@ -1,6 +1,6 @@
 /**
  * Payment contracts: plain, provider-neutral types (no Razorpay/Stripe/Drizzle types in here).
- * Nothing in the app uses these yet. A provider implements the abstract classes in ./gateway.ts.
+ * A provider implements the abstract classes in ./gateway.ts (the first one is Dodo Payments, in ./dodo).
  */
 
 declare const brand: unique symbol;
@@ -29,7 +29,8 @@ export type Money = { readonly amountMinor: number; readonly currency: CurrencyC
 
 export type PaymentStatus = "requires_action" | "processing" | "authorized" | "succeeded" | "failed" | "canceled";
 export type RefundStatus = "pending" | "succeeded" | "failed";
-export type SubscriptionStatus = "trialing" | "active" | "past_due" | "paused" | "canceled";
+/** "incomplete" = started but not paid yet (the person still has to finish at `actionUrl`). */
+export type SubscriptionStatus = "incomplete" | "trialing" | "active" | "past_due" | "paused" | "canceled";
 
 /** Every record is tied to one organization, like the rest of the app's tenant data. */
 export type OrgScoped = { readonly orgId: string };
@@ -75,8 +76,10 @@ export type Subscription = OrgScoped & {
   customerId: CustomerId;
   planId: PlanId;
   status: SubscriptionStatus;
-  currentPeriodEnd: Date;
+  currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;
+  /** Where the person finishes paying, while the subscription is "incomplete". */
+  actionUrl: string | null;
 };
 
 /* ---------- Inputs ---------- */

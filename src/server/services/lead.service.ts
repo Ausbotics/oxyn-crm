@@ -3,6 +3,8 @@ import type { Repositories } from "@/server/repositories";
 import type { LeadChoices, LeadCounts } from "@/server/repositories/contracts/lead";
 import type { MemberRecord } from "@/server/repositories/contracts/core";
 import { LEAD_NOTICE, LEADS_PAGE_SIZE, MAX_IMPORT_ROWS, type LeadFilters, type LeadInput, type LeadRecord, type LeadRow, type LeadStage } from "@/lib/leads";
+import { readCloseOn, readDealValue, type Pipeline } from "@/lib/deals";
+import { startOfMonthIn } from "@/lib/org-time";
 import { isManager, type Ctx } from "./base";
 import { NotificationService } from "./notification.service";
 
@@ -125,6 +127,30 @@ export class LeadService {
     if (!(await this.repos.leads.setStage(ctx.orgId, leadId, stage))) return "missing";
     await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "lead.stage", targetType: "lead", targetId: leadId, meta: { from: lead.stage, to: stage } });
     return "saved";
+  }
+
+  /**
+   * What a contacted lead is worth and when it should close. Same people as setStage: whoever contacted it, or an
+   * owner or admin. `value` and `closeOn` may be empty to clear them.
+   */
+  async setDeal(ctx: Ctx, leadId: string, input: { value?: unknown; closeOn?: unknown }): Promise<"saved" | "missing" | "denied" | "not_contacted" | "bad_value" | "bad_date"> {
+    const value = readDealValue(input.value);
+    if (value === undefined) return "bad_value";
+    const closeOn = readCloseOn(input.closeOn);
+    if (closeOn === undefined) return "bad_date";
+    const lead = await this.repos.leads.find(ctx.orgId, leadId);
+    if (!lead) return "missing";
+    if (lead.heldBy !== ctx.userId && !isManager(ctx)) return "denied";
+    if (lead.state !== "contacted") return "not_contacted";
+    if (!(await this.repos.leads.setDeal(ctx.orgId, leadId, { value, closeOn }))) return "missing";
+    await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "lead.deal", targetType: "lead", targetId: leadId, meta: { value, closeOn } });
+    return "saved";
+  }
+
+  /** Leads at each stage with what they are worth, and what was won this month (the organization's own month). */
+  async pipeline(ctx: Pick<Ctx, "orgId">, now: Date = new Date()): Promise<Pipeline> {
+    const org = await this.repos.organizations.findById(ctx.orgId);
+    return this.repos.leads.pipeline(ctx.orgId, new Date(startOfMonthIn(now.getTime(), org?.timezone ?? "UTC")));
   }
 
   /** Anyone in the organization can add a line to a lead's notes. It is stamped with the date and who wrote it. */

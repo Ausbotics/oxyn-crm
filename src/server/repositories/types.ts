@@ -5,6 +5,7 @@ import type { InsightsRepository } from "./contracts/insights";
 import type { LeadRepository } from "./contracts/lead";
 import type { NotificationRepository } from "./contracts/notification";
 import type { ShareRepository } from "./contracts/share";
+import type { PaymentRecordStore } from "@/server/payments/gateway";
 import type { StatsRepository } from "./contracts/stats";
 import type { TemplateRepository } from "./contracts/template";
 
@@ -25,4 +26,5 @@ export interface Repositories {
   resetLinks: ResetLinkRepository;
   rateLimits: RateLimitRepository;
   templates: TemplateRepository;
+  payments: PaymentRecordStore;
 }

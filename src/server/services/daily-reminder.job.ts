@@ -2,6 +2,7 @@ import "server-only";
 import { envWebhook, ownWebhook } from "@/lib/slack";
 import type { Repositories } from "@/server/repositories";
 import { NotificationService } from "./notification.service";
+import { PersonalSlackService } from "./personal-slack.service";
 import { SlackDeliveryService } from "./slack-delivery.service";
 
 export type DailyRunResult = {
@@ -36,6 +37,7 @@ export class DailyReminderJob {
     // Paused ones are left out.
     const ids = new Set(await this.repos.emails.organizationsWithDue(now));
     for (const o of await this.repos.organizations.listWithSlack()) ids.add(o.id);
+    for (const id of await this.repos.members.orgIdsWithSlackLinks()) ids.add(id);
     if (useEnv) for (const o of (await this.repos.organizations.listAll({ limit: 1, offset: 0 })).rows) ids.add(o.id);
     for (const orgId of ids) {
       const org = await this.repos.organizations.findById(orgId);
@@ -60,6 +62,10 @@ export class DailyReminderJob {
           });
           out.notices++;
         }
+
+        // Each person's own Slack message (only for people who added their own link here).
+        const personal = await new PersonalSlackService(this.repos).sendMorning(org.id, now);
+        for (const error of personal.errors) out.errors.push({ orgId: org.id, error });
 
         const url = ownWebhook(org.slackWebhookUrl) ?? (useEnv ? envWebhook() : null);
         if (!url) continue;

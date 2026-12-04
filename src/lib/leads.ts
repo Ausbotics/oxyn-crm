@@ -80,6 +80,9 @@ export type LeadRecord = LeadDetails & {
   emailId: string | null;
   stage: LeadStage | null;
   stageAt: Date | null;
+  /** What the deal is worth (whole units), and the day it is expected to close (YYYY-MM-DD). */
+  dealValue: number | null;
+  closeOn: string | null;
 };
 
 /** The viewer's own reminder that is due for this lead's address (so a contacted lead can show "Follow up"). */

@@ -139,6 +139,13 @@ export interface MemberRepository {
   setPaused(orgId: string, userId: string, paused: boolean): Promise<void>;
   /** Every organization this person belongs to, oldest membership first. */
   listForUser(userId: string): Promise<MembershipRecord[]>;
+  /** This person's own Slack link in this organization (their personal morning message), or null. */
+  getSlackLink(orgId: string, userId: string): Promise<string | null>;
+  setSlackLink(orgId: string, userId: string, url: string | null): Promise<void>;
+  /** Active people of this organization who have a personal Slack link. */
+  listSlackLinks(orgId: string): Promise<{ userId: string; name: string; url: string }[]>;
+  /** Organizations where anyone has a personal Slack link (the daily job). */
+  orgIdsWithSlackLinks(): Promise<string[]>;
 }
 
 export type AuditEntry = {

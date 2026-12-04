@@ -62,3 +62,10 @@ export function startOfDayAgoIn(at: number, n: number, timeZone: string): number
   const { y, m, d } = partsIn(at, z);
   return midnightOf(y, m, d - n, z);
 }
+
+/** When the organization's calendar month containing `at` began. */
+export function startOfMonthIn(at: number, timeZone: string): number {
+  const z = safeZone(timeZone);
+  const { y, m } = partsIn(at, z);
+  return midnightOf(y, m, 1, z);
+}

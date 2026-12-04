@@ -120,7 +120,7 @@ const TOOLS: Tool[] = [
         page: filters.page,
         leads: p.rows.map((l) => ({
           id: l.id, email: l.email, name: l.name, company: l.company, title: l.title, phone: l.phone,
-          city: l.city, country: l.country, state: l.state, stage: l.stage, heldBy: l.heldByName,
+          city: l.city, country: l.country, state: l.state, stage: l.stage, dealValue: l.dealValue, closeOn: l.closeOn, heldBy: l.heldByName,
           contactedAt: iso(l.contactedAt), notes: l.notes,
         })),
       };
@@ -193,6 +193,22 @@ const TOOLS: Tool[] = [
         goneQuiet: extra.cold,
         yesterday: extra.yesterday,
       };
+    },
+  },
+  {
+    name: "pipeline",
+    description: "The pipeline: how many contacted leads are at each stage (replied, interested, meeting) and what they are worth, plus what was won this month.",
+    inputSchema: obj(),
+    run: async (ctx) => (await service(LeadService)).pipeline(ctx),
+  },
+  {
+    name: "set_lead_deal",
+    description: "Set what a contacted lead's deal is worth (whole rupees) and the day it should close (YYYY-MM-DD). Leave a field out or empty to clear it. Only the person who contacted the lead, or an owner/admin.",
+    write: true,
+    inputSchema: obj({ lead_id: { type: "string" }, value: { type: "number" }, close_on: { type: "string", description: "YYYY-MM-DD" } }, ["lead_id"]),
+    run: async (ctx, a) => {
+      const r = await (await service(LeadService)).setDeal(ctx, str(a.lead_id, 80), { value: a.value, closeOn: a.close_on });
+      return { saved: "Deal saved.", missing: "That lead wasn't found.", denied: "Only the person who contacted this lead, or an owner/admin, can change its deal.", not_contacted: "This lead hasn't been contacted yet.", bad_value: "The value must be a number from 0 up.", bad_date: "The date must look like 2026-12-31." }[r];
     },
   },
   {

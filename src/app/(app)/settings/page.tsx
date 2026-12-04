@@ -4,6 +4,7 @@ import { SettingsForm } from "@/components/onboarding/SettingsForm";
 import { AppearanceSection } from "@/components/settings/AppearanceSection";
 import { GuidesSection, LeaveOrg } from "@/components/settings/GuidesAndDanger";
 import { NotifyPrefsForm } from "@/components/settings/NotifyPrefsForm";
+import { PersonalSlackForm } from "@/components/settings/PersonalSlackForm";
 import { ProfileSection } from "@/components/settings/ProfileSection";
 import { SettingsTabs } from "@/components/settings/SettingsTabs";
 import { PageHead } from "@/components/ui";
@@ -12,6 +13,7 @@ import { requireUser } from "@/lib/auth";
 import { THEME_COOKIE, themeFrom } from "@/lib/theme";
 import { getSettings } from "@/lib/user-settings";
 import { service } from "@/server/services/base";
+import { PersonalSlackService } from "@/server/services/personal-slack.service";
 import { TeamService } from "@/server/services/team.service";
 import { UserSettingsService } from "@/server/services/user-settings.service";
 
@@ -23,6 +25,7 @@ export default async function SettingsPage() {
     cookies(),
     service(TeamService).then((s) => s.countOwners(me.orgId)),
   ]);
+  const slackSet = await service(PersonalSlackService).then((s) => s.isSet({ orgId: me.orgId, userId: me.id }));
   const p = user?.notifyPrefs ?? {};
   const guideSeen = Boolean(user?.seenGuides?.includes("settings"));
   // Everything is on unless the person turned it off. Sounds start off.
@@ -47,6 +50,7 @@ export default async function SettingsPage() {
               </section>
             ),
           },
+          { id: "slack", label: "Slack", node: <PersonalSlackForm orgName={me.orgName} set={slackSet} /> },
           { id: "appearance", label: "Appearance", node: <AppearanceSection theme={themeFrom(jar.get(THEME_COOKIE)?.value)} /> },
           { id: "help", label: "Help & guides", node: <GuidesSection /> },
           {
