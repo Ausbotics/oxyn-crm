@@ -17,6 +17,7 @@ export function Nav({ admin, superAdmin = false }: { admin: boolean; superAdmin?
         { href: "/", label: "Home", icon: <HomeLine />, active: path === "/" || path.startsWith("/emails") },
         { href: "/leads", label: "Leads", icon: <LeadsLine />, active: path.startsWith("/leads") },
         { href: "/templates", label: "Templates", icon: <TemplatesLine />, active: path.startsWith("/templates") },
+        { href: "/campaigns", label: "Campaigns", icon: <TrophyLine />, active: path.startsWith("/campaigns") },
         { href: "/insights", label: "Insights", icon: <InsightsLine />, active: path.startsWith("/insights") },
         { href: "/leaderboard", label: "Leaderboard", icon: <TrophyLine />, active: path.startsWith("/leaderboard") },
       ],
@@ -25,6 +26,7 @@ export function Nav({ admin, superAdmin = false }: { admin: boolean; superAdmin?
       label: "Workspace",
       items: [
         { href: "/profile", label: "Profile", icon: <ProfileLine />, active: path === "/profile" },
+        ...(admin ? [{ href: "/billing", label: "Billing", icon: <SettingsLine />, active: path.startsWith("/billing") }] : []),
         ...(admin ? [{ href: "/team", label: "Team", icon: <TeamLine />, active: path.startsWith("/team") }] : []),
         { href: "/shares", label: "Shared", icon: <SharedLine />, active: path.startsWith("/shares") },
         { href: "/settings", label: "Settings", icon: <SettingsLine />, active: path.startsWith("/settings") || path === "/account" },

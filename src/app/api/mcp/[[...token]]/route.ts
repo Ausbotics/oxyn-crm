@@ -7,6 +7,7 @@ import { FollowUpService } from "@/server/services/follow-up.service";
 import { GameService } from "@/server/services/game.service";
 import { LeadService } from "@/server/services/lead.service";
 import { DigestService } from "@/server/services/digest.service";
+import { CampaignService } from "@/server/services/campaign.service";
 import { InteractionService } from "@/server/services/interaction.service";
 import { INTERACTION_CHANNELS } from "@/lib/interactions";
 import { TemplateService } from "@/server/services/template.service";
@@ -122,7 +123,7 @@ const TOOLS: Tool[] = [
         page: filters.page,
         leads: p.rows.map((l) => ({
           id: l.id, email: l.email, name: l.name, company: l.company, title: l.title, phone: l.phone,
-          city: l.city, country: l.country, state: l.state, stage: l.stage, dealValue: l.dealValue, closeOn: l.closeOn, heldBy: l.heldByName,
+          city: l.city, country: l.country, state: l.state, activities: l.activities, stage: l.stage, dealValue: l.dealValue, closeOn: l.closeOn, heldBy: l.heldByName,
           contactedAt: iso(l.contactedAt), notes: l.notes,
         })),
       };
@@ -272,17 +273,41 @@ const TOOLS: Tool[] = [
     name: "log_interaction",
     description: `Note down a touchpoint with a lead that wasn't an email (${INTERACTION_CHANNELS.join(", ")}), e.g. a LinkedIn message or a call. Optionally say which day (YYYY-MM-DD).`,
     write: true,
-    inputSchema: obj({ lead_id: { type: "string" }, channel: { type: "string", enum: [...INTERACTION_CHANNELS] }, note: { type: "string", description: "Up to 1,000 characters" }, on: { type: "string", description: "YYYY-MM-DD, default today" } }, ["lead_id", "channel", "note"]),
+    inputSchema: obj({ lead_id: { type: "string" }, channel: { type: "string", enum: [...INTERACTION_CHANNELS] }, note: { type: "string", description: "Up to 1,000 characters" }, on: { type: "string", description: "YYYY-MM-DD, default today" }, remind_on: { type: "string", description: "YYYY-MM-DD: remind me to follow up on this day" } }, ["lead_id", "channel", "note"]),
     run: async (ctx, a) => {
-      const r = await (await service(InteractionService)).log(ctx, str(a.lead_id, 80), { channel: a.channel, note: a.note, on: a.on });
-      return { saved: "Logged.", missing: "That lead wasn't found.", bad_channel: "Unknown kind of touchpoint.", empty: "The note is empty.", too_long: "That note is too long.", bad_date: "That date isn't valid, or it is in the future." }[r];
+      const r = await (await service(InteractionService)).log(ctx, str(a.lead_id, 80), { channel: a.channel, note: a.note, on: a.on, remindOn: a.remind_on });
+      return { saved: "Logged.", missing: "That lead wasn't found.", bad_channel: "Unknown kind of touchpoint.", empty: "The note is empty.", too_long: "That note is too long.", bad_date: "That date isn't valid, or it is in the future.", bad_reminder: "The reminder day must be from today to a year ahead." }[r];
     },
   },
   {
     name: "lead_interactions",
     description: "The recent touchpoints (LinkedIn, calls, chats, ...) logged on one lead, newest first.",
     inputSchema: obj({ lead_id: { type: "string" } }, ["lead_id"]),
-    run: async (ctx, a) => (await (await service(InteractionService)).list(ctx, str(a.lead_id, 80))).map((i) => ({ channel: i.channel, note: i.note, by: i.userName, at: i.happenedAt.toISOString() })),
+    run: async (ctx, a) => (await (await service(InteractionService)).list(ctx, str(a.lead_id, 80))).map((i) => ({ channel: i.channel, note: i.note, by: i.userName, at: i.happenedAt.toISOString(), followUpOn: i.remindAt?.toISOString().slice(0, 10) ?? null, followUpDone: i.reminderDone })),
+  },
+  {
+    name: "due_touchpoint_reminders",
+    description: "Reminders you set on LinkedIn messages, calls and chats that are due now. Use the id with finish_touchpoint_reminder.",
+    inputSchema: obj(),
+    run: async (ctx) => (await service(InteractionService)).dueReminders(ctx),
+  },
+  {
+    name: "finish_touchpoint_reminder",
+    description: "Finish a touchpoint reminder (done), or push it back 1 or 3 days with snooze_days.",
+    write: true,
+    inputSchema: obj({ id: { type: "string" }, snooze_days: { type: "number", enum: [1, 3] } }, ["id"]),
+    run: async (ctx, a) => {
+      const svc = await service(InteractionService);
+      const ok = a.snooze_days ? await svc.snoozeReminder(ctx, str(a.id, 80), Number(a.snooze_days)) : await svc.finishReminder(ctx, str(a.id, 80));
+      return ok ? (a.snooze_days ? "Snoozed." : "Done.") : "Nothing changed: it isn't one of your reminders.";
+    },
+  },
+  {
+    name: "campaigns",
+    description: "The team's campaigns with progress against each target (emails, LinkedIn, calls, ...) and who did what.",
+    inputSchema: obj(),
+    run: async (ctx) =>
+      (await (await service(CampaignService)).progress(ctx)).map((p) => ({ name: p.campaign.name, state: p.state, from: p.campaign.startsOn, to: p.campaign.endsOn, tag: p.campaign.tag, daysLeft: p.daysLeft, targets: p.targets.map((t) => `${t.label}: ${t.done}/${t.target}`), people: p.people.map((x) => `${x.name}: ${x.total}`) })),
   },
   {
     name: "claim_lead",

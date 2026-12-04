@@ -136,6 +136,9 @@ export abstract class PaymentRecordStore {
   abstract refundsOf(orgId: string, paymentId: PaymentId): Promise<Refund[]>;
   abstract customer(orgId: string, id: CustomerId): Promise<Customer | null>;
   abstract saveCustomer(customer: Customer): Promise<void>;
+  abstract customerByEmail(orgId: string, email: string): Promise<Customer | null>;
+  /** This organization's subscriptions, newest first. */
+  abstract subscriptionsOf(orgId: string): Promise<Subscription[]>;
   /** The provider gives a payment its real id only after it is paid: moves what was saved under the checkout's id. No-op when absent. */
   abstract rename(orgId: string, from: PaymentId, to: PaymentId): Promise<void>;
   abstract saveSubscription(subscription: Subscription): Promise<void>;

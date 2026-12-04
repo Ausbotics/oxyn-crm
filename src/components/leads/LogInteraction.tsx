@@ -33,7 +33,7 @@ function Dialog({ id, label, onClose }: { id: string; label: string; onClose: ()
   }, [id, state.saved]);
   const today = new Date().toLocaleDateString("en-CA");
   return (
-    <FormModal open onClose={onClose} title={`Log a touchpoint with ${label}`} description="Anything besides an email: it keeps the lead from counting as gone quiet." action={action} submitLabel="Save" pendingText="Saving…" error={state.error}>
+    <FormModal open onClose={onClose} title={`Log a touchpoint with ${label}`} description="Anything besides an email. It counts as an activity (and a point), and keeps the lead from going quiet." action={action} submitLabel="Save" pendingText="Saving…" error={state.error}>
       <div className="field">
         <label htmlFor={`li-ch-${id}`}>What was it</label>
         <select id={`li-ch-${id}`} name="channel" className="input" defaultValue="linkedin">
@@ -52,6 +52,10 @@ function Dialog({ id, label, onClose }: { id: string; label: string; onClose: ()
         <label htmlFor={`li-on-${id}`}>When</label>
         <input id={`li-on-${id}`} name="on" type="date" className="input" max={today} defaultValue={today} />
       </div>
+      <div className="field">
+        <label htmlFor={`li-re-${id}`}>Remind me to follow up on (optional)</label>
+        <input id={`li-re-${id}`} name="remindOn" type="date" className="input" min={today} />
+      </div>
       {history && history.length > 0 && (
         <ul className="li-history" aria-label="Earlier touchpoints">
           {history.map((h) => (
@@ -59,6 +63,12 @@ function Dialog({ id, label, onClose }: { id: string; label: string; onClose: ()
               <strong>{CHANNEL_LABEL[h.channel]}</strong> · {h.happenedAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
               {h.userName ? ` · ${h.userName}` : ""}
               <span>{h.note}</span>
+              {h.remindAt && (
+                <span className="small muted">
+                  Follow up {h.remindAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}
+                  {h.reminderDone ? " · done" : ""}
+                </span>
+              )}
             </li>
           ))}
         </ul>

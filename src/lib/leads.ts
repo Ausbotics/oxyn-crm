@@ -93,6 +93,8 @@ export type LeadRow = LeadRecord & {
   heldByName: string | null;
   addedByName: string | null;
   followUp: LeadFollowUp | null;
+  /** Emails sent to this address plus touchpoints logged on the lead. */
+  activities: number;
 };
 
 /** What the Track pop-up needs to start an email from a lead. */

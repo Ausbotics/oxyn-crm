@@ -83,6 +83,16 @@ export class DrizzlePaymentStore extends PaymentRecordStore {
       .onConflictDoUpdate({ target: payCustomers.id, set: { email: c.email, name: c.name }, setWhere: eq(payCustomers.orgId, c.orgId) });
   }
 
+  async customerByEmail(orgId: string, email: string): Promise<Customer | null> {
+    const [r] = await this.db.select().from(payCustomers).where(and(eq(payCustomers.orgId, orgId), sql`lower(${payCustomers.email}) = lower(${email})`)).limit(1);
+    return r ? { orgId: r.orgId, id: asCustomerId(r.id), email: r.email, name: r.name } : null;
+  }
+
+  async subscriptionsOf(orgId: string): Promise<Subscription[]> {
+    const rows = await this.db.select().from(paySubscriptions).where(eq(paySubscriptions.orgId, orgId)).orderBy(desc(paySubscriptions.updatedAt)).limit(20);
+    return rows.map((r) => ({ orgId: r.orgId, id: asSubscriptionId(r.id), customerId: asCustomerId(r.customerId), planId: asPlanId(r.planId), status: r.status as SubscriptionStatus, currentPeriodEnd: r.currentPeriodEnd, cancelAtPeriodEnd: r.cancelAtPeriodEnd, actionUrl: null }));
+  }
+
   async rename(orgId: string, from: PaymentId, to: PaymentId): Promise<void> {
     if (from === to) return;
     // Only when the real id isn't saved yet; refunds that already point at the old id follow it.

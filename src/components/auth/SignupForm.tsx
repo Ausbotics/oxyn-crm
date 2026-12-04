@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createOrganization } from "@/app/organization-actions";
 import { PendingLabel } from "@/components/SubmitButton";
 import { authClient } from "@/lib/client/auth-client";
@@ -20,6 +20,19 @@ function timeZone(): string {
   }
 }
 
+const FALLBACK_ZONES = ["Asia/Kolkata", "UTC", "Europe/London", "America/New_York", "America/Los_Angeles", "Asia/Singapore", "Australia/Sydney"];
+
+/** Every time zone this browser knows, with its own zone included. Read in the browser only, so it can't differ from the server's list. */
+function allZones(own: string): string[] {
+  let list = FALLBACK_ZONES;
+  try {
+    list = (Intl as unknown as { supportedValuesOf(k: string): string[] }).supportedValuesOf("timeZone");
+  } catch {
+    /* keep the short list */
+  }
+  return own && !list.includes(own) ? [own, ...list] : list;
+}
+
 /**
  * "Start your organization". Signed out: your name, email and a password make your account
  * (Better Auth), then the organization is made with you as its owner. Signed in (`account={false}`):
@@ -30,6 +43,14 @@ export function SignupForm({ account = true, cta = "Create my organization" }: {
   const [error, setError] = useState<{ text: string; field: Field } | null>(null);
   // Once the account exists, a second press only needs to make the organization.
   const [made, setMade] = useState(!account);
+  // The person picks their organization's time zone; it starts at the one this browser is in.
+  const [zones, setZones] = useState<string[]>([]);
+  const [zone, setZone] = useState("");
+  useEffect(() => {
+    const own = timeZone() || "Asia/Kolkata";
+    setZones(allZones(own));
+    setZone(own);
+  }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -63,7 +84,7 @@ export function SignupForm({ account = true, cta = "Create my organization" }: {
     }
     const out = new FormData();
     out.set("org", org);
-    out.set("timezone", timeZone());
+    out.set("timezone", zone || timeZone());
     const r = await createOrganization({}, out).catch(() => ({ error: "We couldn't reach OxynCRM. Check your internet connection and try again.", next: undefined, field: undefined }));
     if (r.error || !r.next) return fail(r.error ?? "Something went wrong just now. Please try again.", "org");
     window.location.assign(r.next);
@@ -115,6 +136,15 @@ export function SignupForm({ account = true, cta = "Create my organization" }: {
         />
         <span className="hint" id="org-hint">
           Usually your company or team. You can change it later.
+        </span>
+      </div>
+      <div className="field">
+        <label htmlFor="org-zone">Time zone</label>
+        <select id="org-zone" name="zone" className="input" value={zone} onChange={(e) => setZone(e.target.value)} disabled={zones.length === 0} aria-describedby="org-zone-hint">
+          {zones.length === 0 ? <option value="">Detecting…</option> : zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}
+        </select>
+        <span className="hint" id="org-zone-hint">
+          Decides what &quot;today&quot; means for goals, reminders and the morning Slack message. Change it later in Team settings.
         </span>
       </div>
       <button type="submit" className="btn btn-primary btn-lg tb" disabled={busy} aria-busy={busy || undefined}>

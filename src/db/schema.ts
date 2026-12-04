@@ -356,10 +356,50 @@ export const leadInteractions = pgTable(
     note: text("note").notNull().default(""),
     happenedAt: ts("happened_at").notNull().defaultNow(),
     createdAt: ts("created_at").notNull().defaultNow(),
+    // "Remind me to follow up on this": the day (start of day), and when it was finished.
+    remindAt: ts("remind_at"),
+    reminderDoneAt: ts("reminder_done_at"),
   },
   (t) => [
     check("lead_interactions_channel_check", sql`${t.channel} in (${list(INTERACTION_CHANNELS)})`),
     index("lead_interactions_lead_idx").on(t.orgId, t.leadId, sql`${t.happenedAt} desc`),
+    index("lead_interactions_remind_idx").on(t.userId, t.remindAt).where(sql`${t.remindAt} is not null and ${t.reminderDoneAt} is null`),
+  ],
+);
+
+/**
+ * A campaign: a push over a stretch of days with targets for kinds of activity (50 emails, 30 LinkedIn messages,
+ * 5 meetings). Progress is counted from the emails sent and touchpoints logged in that stretch, optionally only on
+ * leads with one tag.
+ */
+export const campaigns = pgTable(
+  "campaigns",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tag: text("tag"),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }).notNull(),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    archivedAt: ts("archived_at"),
+  },
+  (t) => [index("campaigns_org_idx").on(t.orgId, sql`${t.startsOn} desc`)],
+);
+
+export const campaignTargets = pgTable(
+  "campaign_targets",
+  {
+    id: text("id").primaryKey(),
+    campaignId: text("campaign_id").notNull().references(() => campaigns.id, { onDelete: "cascade" }),
+    // "email" or one of the touchpoint channels.
+    kind: text("kind").notNull(),
+    target: integer("target").notNull(),
+  },
+  (t) => [
+    unique("campaign_targets_kind_key").on(t.campaignId, t.kind),
+    check("campaign_targets_target_check", sql`${t.target} > 0`),
   ],
 );
 

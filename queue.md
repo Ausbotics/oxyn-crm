@@ -4,7 +4,7 @@ Things to set up outside the code. Tick them off as you go. Nothing here is a se
 
 ## 0. Deploy order (important)
 
-The local `.env` points at the live Neon database, and the app applies new migrations the first time it handles a request. Migrations `0008` and `0009` only add columns and tables, so the old version keeps working, but still:
+The local `.env` points at the live Neon database, and the app applies new migrations the first time it handles a request. Migrations `0008` to `0012` only add columns and tables, so the old version keeps working, but still:
 
 - [ ] Push the code and let Vercel deploy it **before** anyone runs the app locally against the live database.
 - [ ] After deploy, open the site once so the migrations apply, then check Home, Leads and Templates load.
@@ -47,7 +47,8 @@ The local `.env` points at the live Neon database, and the app applies new migra
 - [ ] Set the four variables in Vercel and redeploy.
 - [ ] Run one test payment and check a row appears in `pay_payments` (the signature check is tested; Dodo's exact webhook fields are not, so send the Vercel log if it errors).
 - [ ] Only then switch to the live key and the live webhook endpoint.
-- Known limits: Dodo can't hold or cancel a payment, a partial refund names the product, and a new subscription stays "incomplete" until it is paid. Nothing in the app screens uses payments yet (no Billing page).
+- The Billing page (owners and admins, `/billing`) lists your Dodo plans, takes a one-off amount, and shows plans and payments. In test mode, make one recurring product and one "pay what you want" product first.
+- Known limits: Dodo can't hold or cancel a payment, a partial refund names the product, and a new subscription stays "incomplete" until it is paid. A plan only appears after its first payment, once the webhook arrives.
 
 ## 4. Safe local testing (never against the live database)
 
@@ -61,7 +62,6 @@ A space (not empty) makes the app use a throwaway PGlite database. Afterwards ru
 ## 5. Later (not started)
 
 - [ ] OAuth for the phone connector.
-- [ ] A Billing page (plans, pay button, payments list) on top of the Dodo gateways.
 - [ ] A daily digest by email (needs an email provider such as Resend and its key).
 - [ ] Bulk lead actions and duplicate merging on import.
 - [ ] Currency per organization and a separate meeting date.

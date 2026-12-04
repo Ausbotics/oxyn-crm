@@ -51,6 +51,11 @@ export function LeadStatusCell({ r, meId, mine, due, who }: { r: LeadRow; meId: 
             </span>
           </span>
         )}
+        {r.activities > 0 && (
+          <span className="lq-deal" title="Emails sent plus chats, calls and LinkedIn messages logged">
+            {r.activities} {r.activities === 1 ? "activity" : "activities"}
+          </span>
+        )}
         {r.stage && <span className={`lq-stage lq-stage-${r.stage}`}>{STAGE_LABEL[r.stage]}</span>}
         {r.dealValue !== null && (
           <span className="lq-deal">

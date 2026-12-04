@@ -69,3 +69,9 @@ export function startOfMonthIn(at: number, timeZone: string): number {
   const { y, m } = partsIn(at, z);
   return midnightOf(y, m, 1, z);
 }
+
+/** When a calendar day ("2026-12-31") begins in the organization's time zone. */
+export function startOfCalendarDayIn(day: string, timeZone: string): number {
+  const [y, m, d] = day.split("-").map(Number);
+  return midnightOf(y, m, d, safeZone(timeZone));
+}

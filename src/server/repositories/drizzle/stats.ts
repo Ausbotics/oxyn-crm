@@ -1,7 +1,7 @@
 import { and, desc, eq, gt, gte, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
-import { emails, leads } from "@/db/schema";
+import { emails, leadInteractions, leads } from "@/db/schema";
 import type { FollowThroughRecord, OwnerCountsRecord, OwnerSummaryRecord, SentEmailRecord, StatsRepository } from "../contracts/stats";
 import { forLeadSql } from "./email-parts/shared";
 import { followUpDue } from "./shared/follow-up-due";
@@ -24,12 +24,16 @@ export class DrizzleStatsRepository implements StatsRepository {
       })
       .from(emails)
       .where(and(eq(emails.orgId, orgId), eq(emails.ownerId, ownerId), isNotNull(emails.sentAt)));
+    // A touchpoint (LinkedIn message, call, chat) counts as one activity, like a sent email.
+    const touch = await this.touchpointTimes(orgId, ownerId, new Date(0));
+    const day90 = Date.now() - 90 * 86_400_000;
+    const day30 = Date.now() - 30 * 86_400_000;
     return {
-      sent: Number(r?.sent ?? 0),
+      sent: Number(r?.sent ?? 0) + touch.length,
       leadEmails: Number(r?.leadEmails ?? 0),
-      sent30: Number(r?.sent30 ?? 0),
+      sent30: Number(r?.sent30 ?? 0) + touch.filter((t) => t.getTime() >= day30).length,
       leadEmails30: Number(r?.leadEmails30 ?? 0),
-      recentSends: (r?.recent ?? []).map((s) => new Date(Number(s) * 1000)),
+      recentSends: [...(r?.recent ?? []).map((s) => new Date(Number(s) * 1000)), ...touch.filter((t) => t.getTime() >= day90)].sort((a, b) => a.getTime() - b.getTime()),
     };
   }
 
@@ -52,7 +56,15 @@ export class DrizzleStatsRepository implements StatsRepository {
       )
       .orderBy(desc(emails.sentAt))
       .limit(opts.limit ?? 20000);
-    return rows.map((r) => ({ ownerId: r.ownerId, sentAt: r.sentAt!, forLead: Boolean(r.forLead), followUp: r.step > 1 }));
+    const mails = rows.map((r) => ({ ownerId: r.ownerId, sentAt: r.sentAt!, forLead: Boolean(r.forLead), followUp: r.step > 1 }));
+    const touches = await this.db
+      .select({ ownerId: leadInteractions.userId, at: leadInteractions.happenedAt })
+      .from(leadInteractions)
+      .where(and(eq(leadInteractions.orgId, orgId), isNotNull(leadInteractions.userId), opts.since ? gte(leadInteractions.happenedAt, opts.since) : undefined, opts.ownerId ? eq(leadInteractions.userId, opts.ownerId) : undefined))
+      .orderBy(desc(leadInteractions.happenedAt))
+      .limit(opts.limit ?? 20000);
+    const all = [...mails, ...touches.map((t) => ({ ownerId: t.ownerId!, sentAt: t.at, forLead: false, followUp: false }))];
+    return all.sort((a, b) => b.sentAt.getTime() - a.sentAt.getTime()).slice(0, opts.limit ?? 20000);
   }
 
   async countsByOwner(orgId: string, from: Date, to?: Date | null): Promise<OwnerCountsRecord[]> {
@@ -62,7 +74,29 @@ export class DrizzleStatsRepository implements StatsRepository {
       .where(and(eq(emails.orgId, orgId), gte(emails.sentAt, from), to ? lt(emails.sentAt, to) : undefined))
       .groupBy(emails.ownerId)
       .limit(1000);
-    return rows.map((r) => ({ ownerId: r.ownerId, sent: Number(r.sent), leadEmails: Number(r.leadEmails) }));
+    const touches = await this.db
+      .select({ ownerId: leadInteractions.userId, n: sql<number>`count(*)::int` })
+      .from(leadInteractions)
+      .where(and(eq(leadInteractions.orgId, orgId), isNotNull(leadInteractions.userId), gte(leadInteractions.happenedAt, from), to ? lt(leadInteractions.happenedAt, to) : undefined))
+      .groupBy(leadInteractions.userId)
+      .limit(1000);
+    const by = new Map(rows.map((r) => [r.ownerId, { ownerId: r.ownerId, sent: Number(r.sent), leadEmails: Number(r.leadEmails) }]));
+    for (const t of touches) {
+      const cur = by.get(t.ownerId!) ?? { ownerId: t.ownerId!, sent: 0, leadEmails: 0 };
+      cur.sent += Number(t.n);
+      by.set(t.ownerId!, cur);
+    }
+    return [...by.values()];
+  }
+
+  /** When this person logged touchpoints (LinkedIn, calls, chats) on or after `since`. */
+  private async touchpointTimes(orgId: string, userId: string, since: Date): Promise<Date[]> {
+    const rows = await this.db
+      .select({ t: leadInteractions.happenedAt })
+      .from(leadInteractions)
+      .where(and(eq(leadInteractions.orgId, orgId), eq(leadInteractions.userId, userId), gte(leadInteractions.happenedAt, since)))
+      .limit(20000);
+    return rows.map((r) => r.t);
   }
 
   async leadTakenTimes(orgId: string, userId: string, since: Date): Promise<Date[]> {

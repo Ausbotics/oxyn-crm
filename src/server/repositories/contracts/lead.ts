@@ -11,7 +11,7 @@ import type { LeadFilters, LeadFollowUp, LeadInput, LeadRecord, LeadStage } from
  */
 
 /** A lead for the list, with the viewer's own due follow-up to that address (or null). Names are added by the service. */
-export type LeadListItem = LeadRecord & { followUp: LeadFollowUp | null };
+export type LeadListItem = LeadRecord & { followUp: LeadFollowUp | null; activities: number };
 
 export type LeadCounts = {
   open: number;

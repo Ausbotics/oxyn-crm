@@ -164,11 +164,12 @@ const INTERACTION_ERRORS = {
   empty: "Write a line about what happened.",
   too_long: "Keep it under 1,000 characters.",
   bad_date: "That date doesn't look right, or it is in the future.",
+  bad_reminder: "The reminder day should be from today to a year ahead.",
 } as const;
 
 export async function logInteraction(leadId: string, _prev: InteractionFormState, form: FormData): Promise<InteractionFormState> {
   const { ctx } = await leadsFor();
-  const r = await (await service(InteractionService)).log(ctx, leadId, { channel: form.get("channel"), note: form.get("note"), on: form.get("on") });
+  const r = await (await service(InteractionService)).log(ctx, leadId, { channel: form.get("channel"), note: form.get("note"), on: form.get("on"), remindOn: form.get("remindOn") });
   if (r !== "saved") return { error: INTERACTION_ERRORS[r] };
   revalidatePath("/leads");
   return { saved: Date.now() };
@@ -178,4 +179,17 @@ export async function logInteraction(leadId: string, _prev: InteractionFormState
 export async function leadInteractions(leadId: string): Promise<InteractionRecord[]> {
   const { ctx } = await leadsFor();
   return (await service(InteractionService)).list(ctx, leadId, 10);
+}
+
+/** Done / snooze for a touchpoint reminder on Home. */
+export async function finishTouchpointReminder(id: string): Promise<void> {
+  const { ctx } = await leadsFor();
+  await (await service(InteractionService)).finishReminder(ctx, id);
+  revalidatePath("/");
+}
+
+export async function snoozeTouchpointReminder(id: string, days: number): Promise<void> {
+  const { ctx } = await leadsFor();
+  await (await service(InteractionService)).snoozeReminder(ctx, id, days);
+  revalidatePath("/");
 }

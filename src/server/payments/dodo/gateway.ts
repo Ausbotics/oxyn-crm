@@ -113,6 +113,14 @@ export class DodoSubscriptionGateway extends SubscriptionGateway {
     super();
   }
 
+  /** Plans are paid by a customer too, and a setup with no one-off product still needs to make one. */
+  async createCustomer(input: CreateCustomerInput): Promise<Customer> {
+    const r = await this.api.request("POST", "/customers", { name: input.name?.trim() || input.email, email: input.email, metadata: { org_id: input.orgId } });
+    const id = text(r.customer_id);
+    if (!id) throw new PaymentError("provider_error", "Dodo Payments didn't return a customer id.");
+    return { orgId: input.orgId, id: asCustomerId(id), email: input.email, name: input.name ?? null };
+  }
+
   async listPlans(): Promise<Plan[]> {
     const r = await this.api.request("GET", "/products?recurring=true&page_size=100");
     return (Array.isArray(r.items) ? r.items : []).map(obj).map(toPlan);

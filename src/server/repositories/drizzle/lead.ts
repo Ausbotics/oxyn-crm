@@ -130,15 +130,19 @@ export class DrizzleLeadRepository implements LeadRepository {
       .orderBy(asc(emails.followUpAt))
       .limit(1);
     const followUp = sql<LeadFollowUp | null>`CASE WHEN ${leads.heldBy} = ${viewerId} AND ${leads.contactedAt} IS NOT NULL THEN (${due}) END`;
+    const activities = sql<number>`(
+      (select count(*) from ${emails} em where em.org_id = ${leads.orgId} and em.sent_at is not null and lower(em.recipient_email) = lower(${leads.email}))
+      + (select count(*) from ${leadInteractions} li where li.lead_id = ${leads.id} and li.org_id = ${leads.orgId})
+    )::int`;
     const rows = await this.db
-      .select({ ...cols, followUp })
+      .select({ ...cols, followUp, activities })
       .from(leads)
       .where(scoped(orgId, filters, viewerId))
       .orderBy(desc(leads.createdAt), desc(leads.id))
       .limit(page.limit)
       .offset(page.offset);
     const now = Date.now();
-    return rows.map((r) => ({ ...asRecord(r, now), followUp: (typeof r.followUp === "string" ? JSON.parse(r.followUp) : r.followUp) ?? null }));
+    return rows.map((r) => ({ ...asRecord(r, now), followUp: (typeof r.followUp === "string" ? JSON.parse(r.followUp) : r.followUp) ?? null, activities: Number(r.activities ?? 0) }));
   }
 
   async count(orgId: string, filters: LeadFilters, viewerId: string): Promise<number> {
