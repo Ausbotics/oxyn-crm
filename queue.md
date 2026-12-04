@@ -4,7 +4,7 @@ Things to set up outside the code. Tick them off as you go. Nothing here is a se
 
 ## 0. Deploy order (important)
 
-The local `.env` points at the live Neon database, and the app applies new migrations the first time it handles a request. Migrations `0008` to `0012` only add columns and tables, so the old version keeps working, but still:
+The local `.env` points at the live Neon database, and the app applies new migrations the first time it handles a request. Migrations `0008` to `0013` only add columns and tables, so the old version keeps working, but still:
 
 - [ ] Push the code and let Vercel deploy it **before** anyone runs the app locally against the live database.
 - [ ] After deploy, open the site once so the migrations apply, then check Home, Leads and Templates load.
@@ -33,6 +33,9 @@ The local `.env` points at the live Neon database, and the app applies new migra
 - [ ] Set `CRON_SECRET` and `APP_URL`.
 - [ ] Team channel: an owner/admin adds the organization's Slack link on the Team page, then presses "Send today's list".
 - [ ] Personal message: each person adds their own link under Settings > Slack (Slack > Apps > Incoming Webhooks > choose yourself > copy the link), then "Send a test message". It is saved per person, per organization.
+
+- [ ] Monday summary: owners and admins get last week's activities, replies, meetings, deals won, goals and campaigns on Mondays (04:00 UTC job), in the team channel and in their own Slack link. Try it with "Send last week's summary" on Team > Organization.
+- [ ] Weekly goals: Team > Organization > Weekly goals sets the default (and optional per-person numbers). Downloads (leads, activities, payments as CSV) are on the same tab.
 
 ## 3. Dodo Payments
 

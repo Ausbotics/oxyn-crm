@@ -6,6 +6,7 @@ import { slackDetail } from "@/lib/slack";
 import { ctxOf, service } from "@/server/services/base";
 import { PersonalSlackService } from "@/server/services/personal-slack.service";
 import { SlackDeliveryService } from "@/server/services/slack-delivery.service";
+import { WeeklySummaryService } from "@/server/services/weekly-summary.service";
 
 /* Slack buttons on the Team page. Owners and admins only; each organization posts to its own channel. */
 
@@ -32,6 +33,13 @@ export async function sendSlackToday() {
   if (!r.posted) done(true, "Nothing is due today, so nothing was sent.");
   if (r.items === 0) done(true, "Sent to Slack: this morning's digest.");
   done(true, `Sent to Slack: ${r.items} ${r.items === 1 ? "follow-up" : "follow-ups"} for ${r.people} ${r.people === 1 ? "person" : "people"}.`);
+}
+
+export async function sendWeeklySummary() {
+  const user = await requireAdmin();
+  const r = await (await service(WeeklySummaryService)).sendNow(ctxOf(user));
+  if (r.error) done(false, r.error);
+  done(true, `Sent last week's summary to ${r.sent} ${r.sent === 1 ? "place" : "places"} in Slack.`);
 }
 
 /* Each person's own Slack link in this organization (Settings > Slack). Only for yourself. */

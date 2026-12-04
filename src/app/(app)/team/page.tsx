@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { sendSlackTest, sendSlackToday } from "@/app/slack-actions";
+import { sendSlackTest, sendSlackToday, sendWeeklySummary } from "@/app/slack-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { activityTone, describeActivity } from "@/components/team/activity";
 import { DeleteOrg } from "@/components/team/DeleteOrg";
 import { InviteForm } from "@/components/team/InviteForm";
 import { InviteList, type PendingInvite } from "@/components/team/InviteList";
 import { MemberRow } from "@/components/team/MemberRow";
+import { GoalsForm } from "@/components/team/GoalsForm";
+import { GoalService } from "@/server/services/goal.service";
 import { OrgSettings } from "@/components/team/OrgSettings";
 import { When } from "@/components/When";
 import { Empty, Notice, PageHead, Stat, Stats } from "@/components/ui";
@@ -174,9 +176,39 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
     (await service(SlackDeliveryService)).webhookFor(me.orgId),
   ]);
   const slackOn = Boolean(webhook);
+  const goals = await (await service(GoalService)).settings(ctxOf(me));
   return (
     <div className="org-area">
       <OrgSettings org={org} timeZones={timeZones()} />
+      {goals && (
+        <section className="card" aria-label="Weekly goals">
+          <div className="card-head">
+            <h2>Weekly goals</h2>
+          </div>
+          <div className="card-pad">
+            <GoalsForm org={goals.org} people={goals.people} />
+          </div>
+        </section>
+      )}
+      <section className="card" aria-label="Downloads">
+        <div className="card-head">
+          <h2>Download your data</h2>
+        </div>
+        <div className="card-pad stack-sm">
+          <p className="small muted">Spreadsheet files (CSV) for backups, or before someone leaves. Each download is logged.</p>
+          <div className="slack-actions">
+            <a className="a-btn a-btn-ghost a-btn-sm" href="/api/export/leads" download>
+              Leads
+            </a>
+            <a className="a-btn a-btn-ghost a-btn-sm" href="/api/export/activities" download>
+              Activities
+            </a>
+            <a className="a-btn a-btn-ghost a-btn-sm" href="/api/export/payments" download>
+              Payments
+            </a>
+          </div>
+        </div>
+      </section>
       <section className="card org-slack" aria-label="Slack reminders" data-tour="org-slack-card">
         <div className="card-head">
           <h2>Slack reminders</h2>
@@ -185,7 +217,7 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
         <div className="card-pad stack-sm">
           <p className="small muted">
             {slackOn
-              ? "Every morning, one message in your team channel lists the follow-ups that are due. Send a test to check it reaches the right channel."
+              ? "Every morning, one message in your team channel lists the follow-ups that are due, and on Mondays owners and admins get last week's summary. Send a test to check it reaches the right channel."
               : "Paste your Slack link in the form above and save. Then send a test message to check it reaches your channel."}
           </p>
           {slackOn && (
@@ -198,6 +230,11 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
               <form action={sendSlackToday}>
                 <SubmitButton className="a-btn a-btn-sm" pendingText="Sending…">
                   Send today&apos;s list now
+                </SubmitButton>
+              </form>
+              <form action={sendWeeklySummary}>
+                <SubmitButton className="a-btn a-btn-ghost a-btn-sm" pendingText="Sending…">
+                  Send last week&apos;s summary
                 </SubmitButton>
               </form>
             </div>

@@ -4,6 +4,7 @@ import type { Repositories } from "@/server/repositories";
 import { NotificationService } from "./notification.service";
 import { PersonalSlackService } from "./personal-slack.service";
 import { SlackDeliveryService } from "./slack-delivery.service";
+import { WeeklySummaryService } from "./weekly-summary.service";
 
 export type DailyRunResult = {
   organizations: number;
@@ -11,6 +12,7 @@ export type DailyRunResult = {
   people: number;
   items: number;
   notices: number;
+  summaries: number;
   errors: { orgId: string; error: string }[];
 };
 
@@ -28,7 +30,7 @@ export class DailyReminderJob {
    * and each person gets one in-app notice about their own due reminders.
    */
   async runDaily(now: Date = new Date()): Promise<DailyRunResult> {
-    const out: DailyRunResult = { organizations: 0, posted: 0, people: 0, items: 0, notices: 0, errors: [] };
+    const out: DailyRunResult = { organizations: 0, posted: 0, people: 0, items: 0, notices: 0, summaries: 0, errors: [] };
     const notices = new NotificationService(this.repos);
     const useEnv = await this.slack.envWebhookUsable();
 
@@ -68,6 +70,13 @@ export class DailyReminderJob {
         for (const error of personal.errors) out.errors.push({ orgId: org.id, error });
 
         const url = ownWebhook(org.slackWebhookUrl) ?? (useEnv ? envWebhook() : null);
+
+        // Mondays: last week's summary for owners and admins (their channel and their own Slack links).
+        if (WeeklySummaryService.isMonday(org, now)) {
+          const w = await new WeeklySummaryService(this.repos).post(org, now, url);
+          out.summaries += w.sent;
+          for (const error of w.errors) out.errors.push({ orgId: org.id, error: `weekly summary: ${error}` });
+        }
         if (!url) continue;
         const r = await this.slack.postMorningList(org, url, now, groups);
         if (r.posted) {
