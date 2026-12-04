@@ -3,14 +3,13 @@
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { useEffect, useOptimistic, useRef, useState, type ReactNode } from "react";
 import { deleteEmail, markNotSent, markSent } from "@/app/actions";
-import { ConfirmButton } from "@/components/ConfirmButton";
+import { EmailFacts } from "@/components/email/EmailFacts";
 import { SendSteps } from "@/components/email/SendSteps";
+import { EmailQuietActions } from "@/components/email/EmailQuietActions";
 import { EmailPoints } from "@/components/game/EmailPoints";
-import { SubmitButton } from "@/components/SubmitButton";
 import { playSound } from "@/lib/client/sounds";
 import { SentButton } from "@/components/touch/SentButton";
 import { calmNow } from "@/components/touch/store";
-import { When } from "@/components/When";
 import { PageHead, StatusTag } from "@/components/ui";
 import type { EmailStatus as Status } from "@/server/repositories/contracts/email";
 
@@ -178,62 +177,11 @@ export function EmailDetail(p: Props) {
           </div>
 
           <aside className="email-side">
-            <section className="card" aria-label="Details" data-tour="email-details">
-              <dl className="facts">
-                <div className="fact">
-                  <dt>Sent</dt>
-                  <dd>
-                    <When at={shown.sentAt} fallback="Not yet" />
-                  </dd>
-                </div>
-                <div className="fact">
-                  <dt>To</dt>
-                  <dd className="fact-long" title={p.recipientEmail}>
-                    {p.recipientEmail}
-                  </dd>
-                </div>
-                <div className="fact">
-                  <dt>Lead</dt>
-                  <dd className="fact-long" title={p.leadName ?? undefined}>
-                    {p.forLead ? p.leadName || "From the lead list" : "Not from the lead list"}
-                  </dd>
-                </div>
-                {p.sentBy && (
-                  <div className="fact">
-                    <dt>Sent by</dt>
-                    <dd>{p.sentBy}</dd>
-                  </div>
-                )}
-              </dl>
-              {p.detailsNote}
-            </section>
+            <EmailFacts sentAt={shown.sentAt} recipientEmail={p.recipientEmail} forLead={p.forLead} leadName={p.leadName} sentBy={p.sentBy} note={p.detailsNote} />
 
             {p.share}
 
-            {!p.readOnly && (
-              <div className="side-quiet" data-tour="email-quiet">
-                {sent && (
-                  <form action={notSentNow} className="inline-form" data-tour="email-undo">
-                    <SubmitButton className="btn btn-quiet btn-sm" pendingText="Saving…" data-tip="Puts it back to not sent">
-                      Mark as not sent
-                    </SubmitButton>
-                  </form>
-                )}
-                {undoError && (
-                  <p className="tt-error" role="alert">
-                    {undoError}
-                  </p>
-                )}
-                <form action={deleteNow} className="inline-form" data-tour="email-delete">
-                  <ConfirmButton className="btn btn-quiet btn-sm btn-danger" label="Delete" confirmLabel="Click again to delete" pendingText="Deleting…" tip="Removes this email and its history for good" />
-                </form>
-                {deleteError && (
-                  <p className="tt-error" role="alert">
-                    {deleteError}
-                  </p>
-                )}
-              </div>
-            )}
+            {!p.readOnly && <EmailQuietActions sent={sent} onNotSent={notSentNow} onDelete={deleteNow} undoError={undoError} deleteError={deleteError} />}
           </aside>
         </div>
       </div>

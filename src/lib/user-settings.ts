@@ -3,7 +3,8 @@
  * The validator is plain code (no extra packages) so the setup screens and the settings page share it.
  */
 import { cache } from "react";
-import { getRepositories } from "@/server/repositories";
+import { service } from "@/server/services/base";
+import { UserSettingsService } from "@/server/services/user-settings.service";
 
 export type UserSettings = {
   name: string;
@@ -25,8 +26,8 @@ export const DEFAULT_SETTINGS = { followUpAuto: true, followUpDays: 3, dailyGoal
 
 /** This person's settings, looked up once per request (through the user repository). */
 export const getSettings = cache(async (userId: string): Promise<UserSettings> => {
-  const users = (await getRepositories()).users;
-  const [user, prefs] = await Promise.all([users.findById(userId), users.getSettings(userId)]);
+  const users = await service(UserSettingsService);
+  const [user, prefs] = await Promise.all([users.findUser(userId), users.getPrefs(userId)]);
   if (!user) throw new Error("No such user");
   return { name: user.name, onboardedAt: user.onboardedAt, followUpAuto: prefs.followUpAuto, followUpDays: prefs.followUpDays, dailyGoal: prefs.dailyGoal };
 });

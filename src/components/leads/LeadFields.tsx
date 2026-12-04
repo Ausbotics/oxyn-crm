@@ -7,109 +7,12 @@ import { isEmail } from "@/lib/format";
 import type { LeadField, LeadFormState } from "@/lib/leads";
 import { nameFromEmail, tidySite } from "./lead-format";
 import { LeadPreview } from "./LeadPreview";
+import { LeadText as Text } from "./LeadText";
 import { TagInput } from "./TagInput";
+import type { LeadSuggestions, LeadValues } from "./use-lead-values";
 
-export type LeadValues = Record<LeadField, string>;
-export type LeadSuggestions = { companies?: string[]; industries?: string[]; countries?: string[]; sources?: string[]; tags?: string[] };
-
-const EMPTY: LeadValues = { email: "", name: "", company: "", title: "", phone: "", website: "", city: "", country: "", industry: "", source: "", tags: "", notes: "" };
-
-/** What's typed in the form. It lives with the pop-up so the preview and the save buttons can see it. */
-export function useLeadValues(initial: Partial<Record<LeadField, string | null>> = {}) {
-  const [values, setValues] = useState<LeadValues>(() => {
-    const v = { ...EMPTY };
-    for (const k of Object.keys(EMPTY) as LeadField[]) v[k] = initial[k] ?? "";
-    return v;
-  });
-  const set = (key: LeadField, value: string) => setValues((v) => ({ ...v, [key]: value }));
-  const reset = (keep: LeadField[] = []) => setValues((v) => ({ ...EMPTY, ...Object.fromEntries(keep.map((k) => [k, v[k]])) }));
-  return { values, set, reset };
-}
-
-function ErrorLine({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <span className="error" id={id} role="alert">
-      {children}
-    </span>
-  );
-}
-
-/** One text box with an optional list of earlier answers to pick from. */
-function Text({
-  idPrefix,
-  name,
-  label,
-  values,
-  set,
-  list,
-  suggestions,
-  type = "text",
-  placeholder,
-  required,
-  autoFocus,
-  disabled,
-  hint,
-  error,
-  onBlur,
-  autoComplete = "off",
-}: {
-  idPrefix: string;
-  name: LeadField;
-  label: string;
-  values: LeadValues;
-  set: (k: LeadField, v: string) => void;
-  list?: string;
-  suggestions?: string[];
-  type?: string;
-  placeholder?: string;
-  required?: boolean;
-  autoFocus?: boolean;
-  disabled?: boolean;
-  hint?: string;
-  error?: string;
-  onBlur?: () => void;
-  autoComplete?: string;
-}) {
-  const id = `${idPrefix}-${name}`;
-  const notes = [error ? `${id}-error` : "", hint ? `${id}-hint` : ""].filter(Boolean).join(" ") || undefined;
-  return (
-    <div className="field">
-      <label htmlFor={id}>
-        {label}
-        {required && <span className="req" aria-hidden="true"> *</span>}
-      </label>
-      <input
-        id={id}
-        name={disabled ? undefined : name}
-        type={type}
-        className="input"
-        value={values[name]}
-        onChange={(e) => set(name, e.target.value)}
-        onBlur={onBlur}
-        required={required}
-        autoFocus={autoFocus}
-        disabled={disabled}
-        maxLength={300}
-        placeholder={placeholder}
-        autoComplete={autoComplete}
-        list={suggestions?.length ? list : undefined}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={notes}
-        spellCheck={type === "email" ? false : undefined}
-        autoCapitalize={type === "email" ? "off" : undefined}
-      />
-      {suggestions?.length && list ? (
-        <datalist id={list}>
-          {suggestions.map((s) => (
-            <option key={s} value={s} />
-          ))}
-        </datalist>
-      ) : null}
-      {hint && <span className="hint" id={`${id}-hint`}>{hint}</span>}
-      {error && <ErrorLine id={`${id}-error`}>{error}</ErrorLine>}
-    </div>
-  );
-}
+export { useLeadValues } from "./use-lead-values";
+export type { LeadSuggestions, LeadValues } from "./use-lead-values";
 
 /** The lead's details as grouped fields, shared by the Add and Edit pop-ups. Put it inside a FormModal. */
 export function LeadFields({

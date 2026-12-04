@@ -11,12 +11,18 @@ import { SettingsGuide } from "@/components/tour/PageGuides";
 import { requireUser } from "@/lib/auth";
 import { THEME_COOKIE, themeFrom } from "@/lib/theme";
 import { getSettings } from "@/lib/user-settings";
-import { getRepositories } from "@/server/repositories";
+import { service } from "@/server/services/base";
+import { TeamService } from "@/server/services/team.service";
+import { UserSettingsService } from "@/server/services/user-settings.service";
 
 export default async function SettingsPage() {
   const me = await requireUser();
-  const repos = await getRepositories();
-  const [settings, user, jar, owners] = await Promise.all([getSettings(me.id), repos.users.findById(me.id), cookies(), repos.members.countOwners(me.orgId)]);
+  const [settings, user, jar, owners] = await Promise.all([
+    getSettings(me.id),
+    service(UserSettingsService).then((s) => s.findUser(me.id)),
+    cookies(),
+    service(TeamService).then((s) => s.countOwners(me.orgId)),
+  ]);
   const p = user?.notifyPrefs ?? {};
   const guideSeen = Boolean(user?.seenGuides?.includes("settings"));
   // Everything is on unless the person turned it off. Sounds start off.

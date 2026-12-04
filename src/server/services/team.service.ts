@@ -3,7 +3,7 @@ import type { OrgRole } from "@/domain/types";
 import { isEmail } from "@/lib/format";
 import { makeResetLink } from "@/server/auth/make-reset-link";
 import type { AuditEntry, InvitationRecord, MemberRecord, Repositories } from "@/server/repositories";
-import type { Ctx } from "./base";
+import { isManager, type Ctx } from "./base";
 import { NotificationService } from "./notification.service";
 
 /** A rule was broken: the message is shown to the person as it is, so it is written in plain words. */
@@ -40,8 +40,13 @@ export type TeamOverview = {
 export class TeamService {
   constructor(private readonly repos: Repositories) {}
 
+  /** How many owners an organization has (the settings page warns the last owner). */
+  countOwners(orgId: string) {
+    return this.repos.members.countOwners(orgId);
+  }
+
   private requireManager(ctx: Ctx) {
-    if (ctx.orgRole !== "owner" && ctx.orgRole !== "admin") throw new TeamError("Only owners and admins can manage the team.");
+    if (!isManager(ctx)) throw new TeamError("Only owners and admins can manage the team.");
   }
 
   private async target(ctx: Ctx, userId: string): Promise<MemberRecord> {

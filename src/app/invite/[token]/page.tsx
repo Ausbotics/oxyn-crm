@@ -3,7 +3,8 @@ import { logout } from "@/app/session-actions";
 import { InviteJoin } from "@/components/auth/InviteJoin";
 import { AuthFrame, AuthHead } from "@/components/AuthFrame";
 import { getViewer, membershipsOf } from "@/lib/auth";
-import { getRepositories } from "@/server/repositories";
+import { service } from "@/server/services/base";
+import { InvitationViewService } from "@/server/services/invitation-view.service";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "You're invited · OxynCRM" };
@@ -13,8 +14,8 @@ const ROLE_WORD = { owner: "an owner", admin: "an admin", member: "a member" } a
 /** The invite link: /invite/<Better Auth invitation id>. */
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const repos = await getRepositories();
-  const [invite, viewer] = await Promise.all([repos.invitations.findDetail(token), getViewer()]);
+  const invites = await service(InvitationViewService);
+  const [invite, viewer] = await Promise.all([invites.findDetail(token), getViewer()]);
   const inviter = invite?.inviterName?.trim() || "your admin";
 
   const dead = (title: string, line: React.ReactNode) => (
@@ -75,13 +76,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   }
 
   // Someone moved over from the old sign-in has an account but never had a password: they choose one here.
-  const mode = viewer
-    ? "accept"
-    : (await repos.users.hasPassword(invite.email))
-      ? "signin"
-      : (await repos.users.findByEmail(invite.email))
-        ? "setpassword"
-        : "signup";
+  const mode = viewer ? "accept" : await invites.joinMode(invite.email);
   return (
     <AuthFrame foot={mode === "accept" ? <>Signed in as {viewer?.email}.</> : undefined}>
       {head}

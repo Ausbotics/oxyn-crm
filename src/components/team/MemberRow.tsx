@@ -9,32 +9,11 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Avatar } from "@/components/ui";
 import { levelFor, points } from "@/lib/game";
 import { EditMember } from "./EditMember";
+import { FAILED, RANK, ROLE_LABEL, type Member, type Role } from "./member-types";
 import { ResetLinkButton } from "./ResetLinkButton";
+import { RoleConfirm } from "./RoleConfirm";
 
-export type Role = "owner" | "admin" | "member";
-
-export type Member = {
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-  /** Can use this organization (account on and not paused here). */
-  active: boolean;
-  /** Paused in this organization (their other organizations are not affected). */
-  paused: boolean;
-  /** Emails sent (not counting ones still to be sent). */
-  sent: number;
-  /** Sent emails that were for a lead from the lead list. */
-  leadEmails: number;
-  /** Sent emails that were a later step in a chain (a follow-up). */
-  followUps: number;
-};
-
-const ROLE_LABEL: Record<Role, string> = { owner: "Owner", admin: "Admin", member: "Member" };
-const RANK: Record<Role, number> = { owner: 2, admin: 1, member: 0 };
-
-/** What the row says when a request never got an answer (the server's own "no" is shown as it is). */
-const FAILED = "Something went wrong just now. Please try again.";
+export type { Member, Role } from "./member-types";
 
 type Shown = { name: string; email: string };
 
@@ -65,6 +44,18 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
 
   const allPoints = points({ sent: m.sent, leadEmails: m.leadEmails });
   const level = levelFor(allPoints).level;
+
+  // Shows the change at once, then saves it. The server's own "no" (or a failed request) is shown on the row.
+  const attempt = async (show: () => void, call: () => Promise<{ error?: string }>) => {
+    setError("");
+    show();
+    try {
+      const r = await call();
+      if (r.error) setError(r.error);
+    } catch {
+      setError(FAILED);
+    }
+  };
 
   const saveRole = (next: Role) => {
     setError("");
@@ -135,21 +126,7 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
             <ResetLinkButton name={shown.name} make={() => makeResetLink(m.id)} />
           </div>
         )}
-        {asking && (
-          <div className="member-confirm" role="group" aria-label={`Confirm the role change for ${isMe ? "yourself" : shown.name}`}>
-            <p role="alert">
-              {isMe
-                ? `Make yourself ${asking === "admin" ? "an admin" : "a member"}? You'll lose ${role} rights, and only another owner can give them back.`
-                : `Make ${shown.name} ${asking === "admin" ? "an admin" : "a member"}? They'll lose ${role} rights.`}
-            </p>
-            <button type="button" className="btn btn-sm" data-armed="" onClick={confirmRole}>
-              {asking === "admin" ? "Yes, make admin" : "Yes, make member"}
-            </button>
-            <button type="button" className="btn btn-sm btn-quiet" onClick={cancelRole}>
-              Keep as {ROLE_LABEL[role].toLowerCase()}
-            </button>
-          </div>
-        )}
+        {asking && <RoleConfirm asking={asking} role={role} isMe={isMe} name={shown.name} onYes={confirmRole} onKeep={cancelRole} />}
         {error && (
           <p className="member-error" role="alert">
             {error}
@@ -183,16 +160,7 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
         {!isMe && canManage && !lastOwner &&
           (active ? (
             <form
-              action={async () => {
-                setError("");
-                showActive(false);
-                try {
-                  const r = await setActive(m.id, false);
-                  if (r.error) setError(r.error);
-                } catch {
-                  setError(FAILED);
-                }
-              }}
+              action={() => attempt(() => showActive(false), () => setActive(m.id, false))}
               className="act-second confirm"
               data-tour="team-pause"
             >
@@ -200,16 +168,7 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
             </form>
           ) : (
             <form
-              action={async () => {
-                setError("");
-                showActive(true);
-                try {
-                  const r = await setActive(m.id, true);
-                  if (r.error) setError(r.error);
-                } catch {
-                  setError(FAILED);
-                }
-              }}
+              action={() => attempt(() => showActive(true), () => setActive(m.id, true))}
               className="act-second"
               data-tour="team-pause"
             >
@@ -220,16 +179,7 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
           ))}
         {!isMe && canManage && !lastOwner && (
           <form
-            action={async () => {
-              setError("");
-              showGone(true);
-              try {
-                const r = await removeMember(m.id);
-                if (r.error) setError(r.error);
-              } catch {
-                setError(FAILED);
-              }
-            }}
+            action={() => attempt(() => showGone(true), () => removeMember(m.id))}
             className="act-delete confirm"
             data-tour="team-remove"
           >

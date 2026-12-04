@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useDismiss } from "@/lib/client/useDismiss";
 
 /**
  * A lead's "⋯" button and the panel it opens: the quieter actions (lock, share, edit, see email, unlock, delete) so only one
@@ -14,24 +15,11 @@ export function RowMenu({ label, children, tour }: { label: string; children: Re
   const root = useRef<HTMLDivElement>(null);
   const panel = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: PointerEvent) => {
-      const t = e.target as Element;
-      if (!root.current?.contains(t) && !t.closest?.("dialog")) setOpen(false);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      root.current?.querySelector<HTMLButtonElement>(".rm-btn")?.focus();
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
+  useDismiss(open, {
+    inside: (t) => Boolean(root.current?.contains(t) || t.closest?.("dialog")),
+    onDismiss: () => setOpen(false),
+    onEscape: () => root.current?.querySelector<HTMLButtonElement>(".rm-btn")?.focus(),
+  });
 
   const closeUnlessKept = (e: MouseEvent) => {
     const t = e.target as Element;

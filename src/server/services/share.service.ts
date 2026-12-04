@@ -1,10 +1,9 @@
 import "server-only";
 import type { ShareKind } from "@/domain/types";
 import { randomToken } from "@/lib/ids";
-import type { Repositories } from "@/server/repositories";
 import type { ShareListItem, ShareRecord } from "@/server/repositories/contracts/share";
 import { NotificationService } from "./notification.service";
-import type { Ctx } from "./base";
+import { isTeamAdmin, type Ctx, type RepoSlice } from "./base";
 import { isPublicKind, SHARE_KIND_RULES, type PublicPage } from "./share-kinds";
 
 export type { PublicPage } from "./share-kinds";
@@ -25,8 +24,11 @@ export type Result<T = unknown> = ({ ok: true } & T) | { ok: false; message: str
 /** Where each kind of thing lives in the app (for notices and "open it"). */
 export const hrefFor = (kind: ShareKind, targetId: string | null): string => SHARE_KIND_RULES[kind].href(targetId);
 
+/** What sharing needs from storage (includes what the notice sender needs). */
+export type ShareRepos = RepoSlice<"shares" | "members" | "organizations" | "audit" | "users" | "notifications">;
+
 export class ShareService {
-  constructor(private readonly repos: Repositories) {}
+  constructor(private readonly repos: ShareRepos) {}
 
   /** Whether a teammate shared this thing with the signed-in person (lets a member open a teammate's email read-only). */
   async isSharedWithMe(ctx: Ctx, kind: ShareKind, targetId: string): Promise<boolean> {
@@ -115,7 +117,7 @@ export class ShareService {
     const auth = await this.authorize(ctx, kind, tid);
     if (!auth.ok) return auth;
     const active = await this.repos.shares.listActivePublic(ctx.orgId, kind, tid);
-    const ids = active.filter((s) => ctx.role === "admin" || s.createdBy === ctx.userId).map((s) => s.id);
+    const ids = active.filter((s) => isTeamAdmin(ctx) || s.createdBy === ctx.userId).map((s) => s.id);
     const n = await this.repos.shares.revoke(ctx.orgId, ids);
     if (kind === "email" && tid && (await this.repos.shares.legacyTokenOf(ctx.orgId, tid))) {
       await this.repos.shares.clearLegacyToken(ctx.orgId, tid);
@@ -127,7 +129,7 @@ export class ShareService {
   /** Switches one share off from the Shared page (its maker or an admin). */
   async revoke(ctx: Ctx, shareId: string): Promise<Result> {
     const s = await this.repos.shares.find(ctx.orgId, shareId);
-    if (!s || (s.createdBy !== ctx.userId && ctx.role !== "admin")) return { ok: false, message: "We couldn't find that share." };
+    if (!s || (s.createdBy !== ctx.userId && !isTeamAdmin(ctx))) return { ok: false, message: "We couldn't find that share." };
     const n = await this.repos.shares.revoke(ctx.orgId, [s.id]);
     if (n) await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "share.revoke", targetType: s.kind, targetId: s.targetId ?? undefined, meta: { shareId: s.id } });
     return { ok: true };

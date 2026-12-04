@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getRepositories } from "@/server/repositories";
+import { service } from "@/server/services/base";
+import { OldLinkService } from "@/server/services/old-link.service";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ token: str
   const position = /^\d{1,5}$/.test(link) ? Number.parseInt(link, 10) : 0;
 
   // Only ever redirect to a URL the sender saved, so this can't be abused as an open redirect.
-  const saved = position > 0 ? await (await getRepositories()).emails.findLink(token, position) : null;
+  const saved = position > 0 ? await (await service(OldLinkService)).findLink(token, position) : null;
   // A saved address that isn't a plain web address (javascript:, data:, a broken value) is treated as gone.
   const target = saved ? webTarget(saved.url) : null;
   if (!target) {

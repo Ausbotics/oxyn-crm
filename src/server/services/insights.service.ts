@@ -2,7 +2,7 @@ import "server-only";
 import type { Repositories } from "@/server/repositories";
 import type { DueFollowUpRecord, LeadTakenRecord } from "@/server/repositories/contracts/insights";
 import type { SentEmailRecord } from "@/server/repositories/contracts/stats";
-import type { Ctx } from "./base";
+import { isManager, type Ctx } from "./base";
 
 const DAY = 86_400_000;
 /** In the address, ?user=everyone means the whole team added together (owners and admins only). */
@@ -52,7 +52,7 @@ export class InsightsService {
   constructor(private readonly repos: Repositories) {}
 
   static canSeeTeam(ctx: Ctx): boolean {
-    return ctx.orgRole === "owner" || ctx.orgRole === "admin";
+    return isManager(ctx);
   }
 
   /** `asked` is the ?user= value from the address: "", a person's id, or EVERYONE. */

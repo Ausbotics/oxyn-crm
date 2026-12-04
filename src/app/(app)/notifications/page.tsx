@@ -7,7 +7,8 @@ import { requireUser } from "@/lib/auth";
 import { seenGuide } from "@/lib/tours/seen";
 import { FILTER_KINDS, KIND_LABELS, KINDS, toItem } from "@/lib/notifications";
 import type { NotificationKind } from "@/server/repositories/contracts/notification";
-import { getRepositories } from "@/server/repositories";
+import { service } from "@/server/services/base";
+import { NotificationService } from "@/server/services/notification.service";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const PAGE = 20;
@@ -20,7 +21,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const unreadOnly = one(sp.filter) === "unread";
   const show = Math.min(500, Math.max(PAGE, Number(one(sp.show)) || PAGE));
 
-  const { notifications } = await getRepositories();
+  const notifications = await service(NotificationService);
   // The kind filter happens here, so ask for a generous batch and cut it down.
   const rows = await notifications.list(me.id, { orgId: me.orgId, limit: kind ? 500 : show + 1, unreadOnly });
   const filtered = kind ? rows.filter((r) => r.kind === kind) : rows;

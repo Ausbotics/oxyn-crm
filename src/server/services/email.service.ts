@@ -6,7 +6,7 @@ import { pointsForEmail } from "@/lib/game";
 import { newId, randomToken } from "@/lib/ids";
 import { leadState, lockMessage } from "@/lib/leads";
 import { MAX_NOTES, subjectOf } from "@/lib/notes";
-import type { Ctx } from "./base";
+import { isTeamAdmin, type Ctx } from "./base";
 import { ShareService } from "./share.service";
 
 /**
@@ -59,7 +59,7 @@ export type Teammate = { id: string; name: string; role: "admin" | "user" };
 const DAY = 86_400_000;
 
 /** null = any email in the organization (admins); else only this person's own. */
-const ownerScope = (ctx: Ctx) => (ctx.role === "admin" ? null : ctx.userId);
+const ownerScope = (ctx: Ctx) => (isTeamAdmin(ctx) ? null : ctx.userId);
 
 export class EmailService {
   constructor(private readonly repos: Repositories) {}
@@ -165,7 +165,7 @@ export class EmailService {
     const found = await this.repos.emails.detail(ctx.orgId, emailId);
     if (!found) return null;
     const points = pointsForEmail(found.email.status, found.email.forLead);
-    if (found.email.ownerId === ctx.userId || ctx.role === "admin") return { ...found, readOnly: false, points };
+    if (found.email.ownerId === ctx.userId || isTeamAdmin(ctx)) return { ...found, readOnly: false, points };
     if (await new ShareService(this.repos).isSharedWithMe(ctx, "email", emailId)) {
       // Private notes, the link token and the public share link are never given to someone the email was shared with.
       return { ...found, email: { ...found.email, notes: null, token: "", shareToken: null }, readOnly: true, points };
@@ -175,7 +175,7 @@ export class EmailService {
 
   /** The people an admin can switch to on Home: active members of this organization only. Empty for members. */
   async teammates(ctx: Ctx): Promise<Teammate[]> {
-    if (ctx.role !== "admin") return [];
+    if (!isTeamAdmin(ctx)) return [];
     const list = await this.repos.members.listActive(ctx.orgId);
     return list.map((m) => ({ id: m.userId, name: m.name, role: m.role === "member" ? "user" : "admin" }));
   }
@@ -186,7 +186,7 @@ export class EmailService {
    */
   async results(ctx: Ctx, ownerId: string, filter: ResultsFilter, search: string, limit: number): Promise<Results | null> {
     if (ownerId !== ctx.userId) {
-      if (ctx.role !== "admin") return null;
+      if (!isTeamAdmin(ctx)) return null;
       if (!(await this.repos.members.find(ctx.orgId, ownerId))) return null;
     }
     const monthAgo = new Date(Date.now() - 30 * DAY);

@@ -3,7 +3,8 @@
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getRepositories } from "@/server/repositories";
+import { service } from "@/server/services/base";
+import { UserSettingsService } from "@/server/services/user-settings.service";
 import { getAuth } from "@/server/auth/auth";
 import { limitAttempts } from "@/server/auth/rate-limit";
 import { requireUser } from "@/lib/auth";
@@ -23,9 +24,7 @@ export async function saveSettings(_prev: SettingsState, form: FormData): Promis
   const parsed = settingsSchema(form);
   if (!parsed.ok) return { error: parsed.error, field: parsed.field };
   const { name, ...prefs } = parsed.value;
-  const { users } = await getRepositories();
-  await users.updateProfile(user.id, { name });
-  await users.updateSettings(user.id, prefs);
+  await (await service(UserSettingsService)).saveSettings(user.id, name, prefs);
   revalidatePath("/", "layout");
   return { saved: Date.now() };
 }
@@ -46,10 +45,7 @@ export async function completeOnboarding(form: FormData) {
     jar.delete(THEME_COOKIE);
   }
   const { name, ...prefs } = parsed.value;
-  const { users } = await getRepositories();
-  await users.updateProfile(user.id, { name });
-  await users.updateSettings(user.id, prefs);
-  await users.markOnboarded(user.id);
+  await (await service(UserSettingsService)).completeOnboarding(user.id, name, prefs);
   revalidatePath("/", "layout");
   redirect("/?welcome=1");
 }
@@ -66,7 +62,7 @@ export async function saveProfile(_prev: ProfileState, form: FormData): Promise<
   if (!name) return { error: "Enter your name.", field: "name" };
   if (name.length > 80) return { error: "Keep your name under 80 characters.", field: "name" };
   if (!isEmail(email)) return { error: "That email address doesn't look right.", field: "email" };
-  const { users } = await getRepositories();
+  const users = await service(UserSettingsService);
   const changingEmail = email !== user.email.toLowerCase();
   if (changingEmail) {
     // The email is the key to the account (and what an invitation is matched on): it can't be swapped from
@@ -95,14 +91,12 @@ export async function saveNotifyPrefs(prefs: Record<string, boolean>): Promise<v
   const user = await requireUser();
   const clean: NotifyPrefs = {};
   for (const k of PREF_KEYS) clean[k] = prefs[k] === true;
-  const { users } = await getRepositories();
-  await users.setNotifyPrefs(user.id, clean);
+  await (await service(UserSettingsService)).setNotifyPrefs(user.id, clean);
   revalidatePath("/settings");
 }
 
 /** "Show page guides again". */
 export async function showGuidesAgain(): Promise<void> {
   const user = await requireUser();
-  const { users } = await getRepositories();
-  await users.resetGuides(user.id);
+  await (await service(UserSettingsService)).resetGuides(user.id);
 }

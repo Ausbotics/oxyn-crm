@@ -1,11 +1,10 @@
 import "server-only";
-import type { Repositories } from "@/server/repositories";
 import type { MemberRecord } from "@/server/repositories/contracts/core";
 import type { SentEmailRecord } from "@/server/repositories/contracts/stats";
 import { levelFor, points, rank, type Level, type StampFacts } from "@/lib/game";
 import type { WeekRow } from "@/lib/goals";
 import { startOfDayAgoIn, startOfWeekIn, weekKeyIn } from "@/lib/org-time";
-import type { Ctx } from "./base";
+import type { Ctx, RepoSlice } from "./base";
 import { buildLeaderboardView, type LeaderboardView } from "./leaderboard-view";
 
 export type { LeaderboardView } from "./leaderboard-view";
@@ -92,7 +91,7 @@ const emptyTotals = (owner: string): BoardTotals => ({
  * so every organization has its own competition.
  */
 export class GameService {
-  constructor(private readonly repos: Repositories) {}
+  constructor(private readonly repos: RepoSlice<"stats" | "members" | "organizations">) {}
 
   /** The active team, sorted by name. */
   private async team(orgId: string): Promise<BoardPerson[]> {

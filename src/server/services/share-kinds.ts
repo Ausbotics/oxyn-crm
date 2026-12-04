@@ -1,8 +1,7 @@
 import type { ShareKind } from "@/domain/types";
 import { levelFor, points } from "@/lib/game";
-import type { Repositories } from "@/server/repositories";
 import type { EmailShareData, ReportData, ShareRecord, ShareTargetInfo } from "@/server/repositories/contracts/share";
-import type { Ctx } from "./base";
+import { isTeamAdmin, type Ctx, type RepoSlice } from "./base";
 
 export type PublicPage =
   | { kind: "email"; data: EmailShareData }
@@ -20,7 +19,7 @@ export type ShareKindRule = {
   /** Shown when `canShare` says no. */
   deniedMessage: string;
   /** Present only for kinds that can be a public link: what a visitor sees. */
-  loadPublic?(repos: Repositories, share: ShareRecord): Promise<PublicPage | null>;
+  loadPublic?(repos: RepoSlice<"shares" | "members" | "organizations">, share: ShareRecord): Promise<PublicPage | null>;
 };
 
 const anyone = () => true;
@@ -30,7 +29,7 @@ export const SHARE_KIND_RULES: Record<ShareKind, ShareKindRule> = {
   email: {
     href: (id) => `/emails/${id}`,
     needsTarget: true,
-    canShare: (ctx, t) => t.ownerId === ctx.userId || ctx.role === "admin",
+    canShare: (ctx, t) => t.ownerId === ctx.userId || isTeamAdmin(ctx),
     deniedMessage: "Only the person who sent this email, or an admin, can share it.",
     async loadPublic(repos, share) {
       if (!share.targetId) return null;
@@ -61,7 +60,7 @@ export const SHARE_KIND_RULES: Record<ShareKind, ShareKindRule> = {
     href: () => "/insights",
     needsTarget: false,
     // The public report counts the whole organization, which a member can't see on their own Insights page.
-    canShare: (ctx) => ctx.role === "admin",
+    canShare: (ctx) => isTeamAdmin(ctx),
     deniedMessage: "Only an owner or admin can share the team report.",
     async loadPublic(repos, share) {
       // Links made while members were allowed to share the report stay off unless an owner or admin made them.

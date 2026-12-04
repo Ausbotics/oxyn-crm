@@ -1,8 +1,6 @@
 import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { and, eq, like } from "drizzle-orm";
-import type { Db } from "@/db";
-import { authVerifications } from "@/db/schema";
+import type { ResetLinkRepository } from "@/server/repositories/contracts/auth";
 
 /**
  * The app never sends email, so a password reset link is handed to an admin to copy and pass on.
@@ -41,8 +39,7 @@ export async function deliverResetLink({ url }: { url: string }) {
 /**
  * Ends every reset link still waiting for this person. A new link replaces the older ones, and a used link
  * ends the rest, so a link left behind in a chat can't be used after the password was already changed.
- * (Better Auth keeps each link as a row in auth_verifications: identifier "reset-password:<token>", value = the person's id.)
  */
-export async function dropResetLinks(db: Db, userId: string): Promise<void> {
-  await db.delete(authVerifications).where(and(like(authVerifications.identifier, "reset-password:%"), eq(authVerifications.value, userId)));
+export async function dropResetLinks(resetLinks: ResetLinkRepository, userId: string): Promise<void> {
+  await resetLinks.dropForUser(userId);
 }

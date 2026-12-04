@@ -11,6 +11,7 @@ import { adminAc, defaultStatements, userAc } from "better-auth/plugins/admin/ac
 import { getDb, type Db } from "@/db";
 import * as schema from "@/db/schema";
 import { getRepositories } from "@/server/repositories";
+import type { Repositories } from "@/server/repositories";
 import { hashPassword, isWeakPassword, verifyPassword, WEAK_PASSWORD_MESSAGE } from "./passwords";
 import { databaseRateLimit } from "./rate-limit";
 import { deliverResetLink, dropResetLinks } from "./reset-links";
@@ -61,9 +62,9 @@ const CLOSED_PATHS = [
   "/request-password-reset",
 ];
 
-function build(db: Db) {
+function build(db: Db, repos: Repositories) {
   const prod = process.env.NODE_ENV === "production";
-  const limiter = databaseRateLimit(db);
+  const limiter = databaseRateLimit(repos.rateLimits);
   return betterAuth({
     appName: "OxynCRM",
     baseURL: process.env.BETTER_AUTH_URL || process.env.APP_URL || undefined,
@@ -95,7 +96,7 @@ function build(db: Db) {
       revokeSessionsOnPasswordReset: true,
       // The link just used is already spent; this ends any other reset link still waiting for the same person.
       onPasswordReset: async ({ user }) => {
-        await dropResetLinks(db, user.id);
+        await dropResetLinks(repos.resetLinks, user.id);
       },
     },
     session: {
@@ -182,8 +183,9 @@ const g = globalThis as unknown as { __openrateAuth?: Promise<Auth> };
 export function getAuth(): Promise<Auth> {
   if (!g.__openrateAuth) {
     g.__openrateAuth = (async () => {
-      const auth = build(await getDb());
-      await ensureSuperAdmin((input) => auth.api.signUpEmail(input), await getRepositories());
+      const repos = await getRepositories();
+      const auth = build(await getDb(), repos);
+      await ensureSuperAdmin((input) => auth.api.signUpEmail(input), repos);
       return auth;
     })().catch((err) => {
       g.__openrateAuth = undefined;

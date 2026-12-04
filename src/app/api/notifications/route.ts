@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/auth";
 import { toItem } from "@/lib/notifications";
-import { getRepositories } from "@/server/repositories";
+import { service } from "@/server/services/base";
+import { NotificationService } from "@/server/services/notification.service";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const user = await getUser();
   if (!user) return NextResponse.json({ unread: 0, items: [] }, { status: 401, headers: { "cache-control": "no-store" } });
-  const { notifications } = await getRepositories();
+  const notifications = await service(NotificationService);
   const [unread, rows] = await Promise.all([
     notifications.unreadCount(user.id, user.orgId),
     notifications.list(user.id, { orgId: user.orgId, limit: 10 }),

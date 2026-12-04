@@ -2,6 +2,7 @@ import "server-only";
 import { getDb } from "@/db";
 import type { Repositories } from "../types";
 import { DrizzleAuditRepository, DrizzleInvitationRepository, DrizzleMemberRepository, DrizzleOrganizationRepository, DrizzleUserRepository } from "./core";
+import { DrizzleRateLimitRepository, DrizzleResetLinkRepository } from "./auth";
 import { DrizzlePlatformUserRepository } from "./platform-users";
 import { DrizzleEmailRepository } from "./email";
 import { DrizzleInsightsRepository } from "./insights";
@@ -26,5 +27,7 @@ export async function buildDrizzleRepositories(): Promise<Repositories> {
     insights: new DrizzleInsightsRepository(db),
     notifications: new DrizzleNotificationRepository(db),
     shares: new DrizzleShareRepository(db),
+    resetLinks: new DrizzleResetLinkRepository(db),
+    rateLimits: new DrizzleRateLimitRepository(db),
   };
 }
