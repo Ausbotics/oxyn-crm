@@ -22,6 +22,21 @@ export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 export type LeadState = "open" | "held" | "contacted";
 
 /**
+ * After the first email, a lead moves through these stages (set by hand, or "replied" when someone marks that
+ * an email got an answer). Empty means nobody has set one yet. They sit next to the state above, not instead of it.
+ */
+export { LEAD_STAGES, type LeadStage } from "@/domain/types";
+import { LEAD_STAGES, type LeadStage } from "@/domain/types";
+export const STAGE_LABEL: Record<LeadStage, string> = {
+  replied: "Replied",
+  interested: "Interested",
+  meeting: "Meeting",
+  won: "Won",
+  lost: "Not interested",
+};
+export const isLeadStage = (v: unknown): v is LeadStage => typeof v === "string" && (LEAD_STAGES as readonly string[]).includes(v);
+
+/**
  * The only messages the list's address (/leads?error=...) may show. The address can be typed by anyone,
  * so the page prints one of these exact sentences and nothing else.
  */
@@ -63,6 +78,8 @@ export type LeadRecord = LeadDetails & {
   heldAt: Date | null;
   contactedAt: Date | null;
   emailId: string | null;
+  stage: LeadStage | null;
+  stageAt: Date | null;
 };
 
 /** The viewer's own reminder that is due for this lead's address (so a contacted lead can show "Follow up"). */
@@ -76,7 +93,17 @@ export type LeadRow = LeadRecord & {
 };
 
 /** What the Track pop-up needs to start an email from a lead. */
-export type LeadPick = { id: string; email: string; name: string | null; company: string | null };
+export type LeadPick = {
+  id: string;
+  email: string;
+  name: string | null;
+  company: string | null;
+  /** The rest are for filling in a template (optional). */
+  title?: string | null;
+  city?: string | null;
+  country?: string | null;
+  industry?: string | null;
+};
 
 /* ---------- State (the Drizzle lead repository applies the same rule in SQL) ---------- */
 
@@ -101,7 +128,7 @@ export type LeadTab = (typeof LEAD_TABS)[number]["key"];
  * Dropdown filters; each matches one column exactly (tag matches one tag inside `tags`).
  * "by" = the teammate who is emailing or contacted the lead, "added" = the teammate who added it.
  */
-export const LEAD_FILTER_KEYS = ["company", "industry", "country", "source", "tag", "by", "added"] as const;
+export const LEAD_FILTER_KEYS = ["company", "industry", "country", "source", "tag", "by", "added", "stage"] as const;
 export type LeadFilterKey = (typeof LEAD_FILTER_KEYS)[number];
 
 export type LeadFilters = {
@@ -121,7 +148,7 @@ export function readLeadFilters(sp: SP): LeadFilters {
   const out: LeadFilters = { tab, q: get("q").slice(0, 100), page: Math.min(MAX_PAGE, Math.max(1, Number.parseInt(get("page"), 10) || 1)) };
   for (const k of LEAD_FILTER_KEYS) {
     const v = get(k);
-    if (v) out[k] = v;
+    if (v && (k !== "stage" || isLeadStage(v))) out[k] = v;
   }
   return out;
 }

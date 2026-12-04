@@ -144,6 +144,23 @@ export class EmailService {
     return (await this.repos.emails.markNotSent(ctx.orgId, emailId, ownerScope(ctx))).length > 0;
   }
 
+  /**
+   * "They replied": marks a sent email as answered and ends the follow-up reminders of its chain. The lead with this
+   * address (in this organization) moves to the "Replied" stage unless it already has a stage. The app never reads
+   * Gmail, so this is something the sender (or an admin) says. True when it changed.
+   */
+  async markReplied(ctx: Ctx, emailId: string): Promise<boolean> {
+    const r = await this.repos.emails.markReplied(ctx.orgId, emailId, ownerScope(ctx), new Date());
+    if (!r) return false;
+    await this.repos.leads.markReplied(ctx.orgId, r.recipient);
+    return true;
+  }
+
+  /** Takes "they replied" off again (reminders that it ended stay ended; the lead's stage stays as it is). */
+  async clearReplied(ctx: Ctx, emailId: string): Promise<boolean> {
+    return this.repos.emails.clearReplied(ctx.orgId, emailId, ownerScope(ctx));
+  }
+
   async delete(ctx: Ctx, emailId: string): Promise<boolean> {
     const gone = await this.repos.emails.delete(ctx.orgId, emailId, ownerScope(ctx));
     if (gone) {

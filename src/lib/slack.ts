@@ -12,6 +12,11 @@ const MAX_BLOCKS = 50;
 const MAX_TEXT = 3000;
 
 export type PersonDue = { name: string; items: DueItem[] };
+/** The rest of the morning digest: leads that went quiet, and how yesterday went. Both optional. */
+export type DigestExtra = {
+  cold?: { total: number; fresh: number; shown: { id: string; label: string; company: string | null; days: number; by: string | null }[]; afterDays: number };
+  yesterday?: { total: number; rows: { name: string; sent: number }[] } | null;
+};
 export type SlackBlock = Record<string, unknown>;
 export type SlackMessage = { blocks: SlackBlock[]; text: string };
 
@@ -59,6 +64,7 @@ export function isSlackNotice(msg: string): boolean {
     msg === "Sent to Slack." ||
     msg === "Slack isn't set up yet. Follow the steps above first" ||
     msg === "Nothing is due today, so nothing was sent." ||
+    msg === "Sent to Slack: this morning's digest." ||
     /^Sent to Slack: \d{1,6} (?:follow-up|follow-ups) for \d{1,6} (?:person|people)\.$/.test(msg) ||
     /^Slack didn't accept it: (?:[a-z_]{1,60}|Slack took too long to answer|couldn't reach Slack|Slack answered with \d{3}|Only an admin can do this|an unexpected answer)\.$/.test(msg)
   );
@@ -115,11 +121,11 @@ function safeZone(zone: string | undefined): string {
 }
 
 /** The morning list as Slack blocks plus a plain-text fallback. Pure: same input, same output. */
-export function buildMorningMessage(groups: PersonDue[], base: string, now: Date = new Date(), timeZone?: string): SlackMessage {
+export function buildMorningMessage(groups: PersonDue[], base: string, now: Date = new Date(), timeZone?: string, extra?: DigestExtra): SlackMessage {
   const zone = safeZone(timeZone);
   const people = groups.filter((g) => g.items.length > 0);
   const when = new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "long", day: "numeric", month: "long" }).format(now);
-  const title = `Follow-ups for today · ${when}`;
+  const title = extra ? `Morning digest · ${when}` : `Follow-ups for today · ${when}`;
   const total = people.reduce((n, g) => n + g.items.length, 0);
 
   const blocks: SlackBlock[] = [{ type: "header", text: { type: "plain_text", text: title, emoji: false } }];
@@ -144,9 +150,30 @@ export function buildMorningMessage(groups: PersonDue[], base: string, now: Date
   if (people.length > shown.length) {
     blocks.push({ type: "section", text: { type: "mrkdwn", text: `and ${people.length - shown.length} more people` } });
   }
+  const notes: string[] = [];
+  const cold = extra?.cold;
+  if (cold && cold.fresh > 0) {
+    const lines = cold.shown.map((l) => {
+      const parts = [clip(esc(l.label), 60)];
+      if (l.company?.trim()) parts.push(clip(esc(l.company.trim()), 40));
+      parts.push(`${l.days} days ago${l.by ? ` by ${clip(esc(l.by), 30)}` : ""}`);
+      return `• ${parts.join(" — ")}${base ? ` — <${base}/leads?q=${encodeURIComponent(l.label)}|Open>` : ""}`;
+    });
+    if (cold.fresh > lines.length) lines.push(`and ${cold.fresh - lines.length} more`);
+    blocks.push({ type: "section", text: { type: "mrkdwn", text: [`*Gone quiet* · ${cold.fresh} ${cold.fresh === 1 ? "lead" : "leads"} with no reply after ${cold.afterDays} days${cold.total > cold.fresh ? ` (${cold.total} quiet in all)` : ""}`, ...lines].join("\n").slice(0, MAX_TEXT) } });
+    notes.push(`${cold.fresh} gone quiet`);
+  }
+  const yday = extra?.yesterday;
+  if (yday && yday.total > 0) {
+    const medal = ["1.", "2.", "3.", "4.", "5."];
+    const lines = yday.rows.slice(0, 5).map((r, i) => `${medal[i]} ${clip(esc(r.name), 40)} — ${r.sent} ${r.sent === 1 ? "email" : "emails"}`);
+    blocks.push({ type: "section", text: { type: "mrkdwn", text: [`*Yesterday's league* · ${yday.total} ${yday.total === 1 ? "email" : "emails"} sent in all`, ...lines].join("\n") } });
+    notes.push(`${yday.total} sent yesterday`);
+  }
   blocks.push({ type: "context", elements: [{ type: "mrkdwn", text: "Sent by OxynCRM. Change reminders on each email's page." }] });
 
-  const text = `${title}: ${total} due across ${people.length} ${people.length === 1 ? "person" : "people"}`;
+  const head = people.length ? `${total} due across ${people.length} ${people.length === 1 ? "person" : "people"}` : "nothing due";
+  const text = `${title}: ${[head, ...notes].join(", ")}`;
   return { blocks, text };
 }
 

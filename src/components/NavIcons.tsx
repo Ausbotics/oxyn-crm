@@ -95,3 +95,12 @@ export function PlatformLine() {
     </Line>
   );
 }
+
+export function TemplatesLine() {
+  return (
+    <Line>
+      <path d="M6 3.5h8l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V5A1.5 1.5 0 0 1 6 3.5z" />
+      <path d="M14 3.5V8h4M8.5 12.5h7M8.5 16h5" />
+    </Line>
+  );
+}

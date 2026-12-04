@@ -25,6 +25,11 @@ export const EVENT_KINDS = ["real", "maybe", "ignored"] as const;
 export const FOLLOW_UP_RULES = ["always", "not_opened"] as const;
 export const INVITATION_STATUSES = ["pending", "accepted", "rejected", "canceled"] as const;
 export const SHARE_KINDS = ["email", "report", "leaderboard", "lead"] as const;
+/**
+ * Where a contacted lead stands after the first email, in order. `leads.stage` is empty until someone sets it
+ * (or marks that the lead replied to an email). "lost" means they said no.
+ */
+export const LEAD_STAGES = ["replied", "interested", "meeting", "won", "lost"] as const;
 
 export type PlatformRole = (typeof PLATFORM_ROLES)[number];
 export type OrgRole = (typeof ORG_ROLES)[number];
@@ -33,6 +38,7 @@ export type EmailStatus = (typeof EMAIL_STATUSES)[number];
 export type EventKind = (typeof EVENT_KINDS)[number];
 export type FollowUpRule = (typeof FOLLOW_UP_RULES)[number];
 export type ShareKind = (typeof SHARE_KINDS)[number];
+export type LeadStage = (typeof LEAD_STAGES)[number];
 
 /** A stored status as the app reads it: the old "opened", "maybe" and "clicked" count as plain "sent". */
 export function emailStatus(stored: string): EmailStatus {

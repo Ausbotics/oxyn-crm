@@ -29,5 +29,6 @@ export async function sendSlackToday() {
   if (r.notSetUp) done(false, NOT_SET_UP);
   if (r.error) done(false, `Slack didn't accept it: ${slackDetail(r.error)}.`);
   if (!r.posted) done(true, "Nothing is due today, so nothing was sent.");
+  if (r.items === 0) done(true, "Sent to Slack: this morning's digest.");
   done(true, `Sent to Slack: ${r.items} ${r.items === 1 ? "follow-up" : "follow-ups"} for ${r.people} ${r.people === 1 ? "person" : "people"}.`);
 }

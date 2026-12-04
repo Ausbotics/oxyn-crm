@@ -18,6 +18,7 @@ import {
 import {
   EVENT_KINDS,
   FOLLOW_UP_RULES,
+  LEAD_STAGES,
   PLATFORM_ROLES,
   SHARE_KINDS,
   STATUSES,
@@ -220,6 +221,8 @@ export const emails = pgTable(
     followUpAt: ts("follow_up_at"),
     followUpIf: text("follow_up_if", { enum: FOLLOW_UP_RULES }),
     followUpDoneAt: ts("follow_up_done_at"),
+    // When the sender said the person replied (set by hand; the app never reads Gmail). A reply ends the reminders.
+    repliedAt: ts("replied_at"),
   },
   (t) => [
     check("emails_status_check", sql`${t.status} in (${list(STATUSES)})`),
@@ -314,8 +317,12 @@ export const leads = pgTable(
     heldAt: ts("held_at"),
     emailId: text("email_id").references(() => emails.id, { onDelete: "set null" }),
     contactedAt: ts("contacted_at"),
+    // Where the lead stands after the first email (replied, interested, meeting, won, lost). Null until set.
+    stage: text("stage", { enum: LEAD_STAGES }),
+    stageAt: ts("stage_at"),
   },
   (t) => [
+    check("leads_stage_check", sql`${t.stage} is null or ${t.stage} in (${list(LEAD_STAGES)})`),
     // The same address can't be in one organization's list twice, whatever its capital letters.
     uniqueIndex("leads_org_email_key").on(t.orgId, sql`lower(${t.email})`),
     check("leads_contacted_needs_hold", sql`${t.contactedAt} is null or ${t.heldAt} is not null`),
@@ -323,6 +330,27 @@ export const leads = pgTable(
     index("leads_recent_idx").on(t.orgId, sql`${t.createdAt} desc`),
     index("leads_email_id_idx").on(t.emailId),
   ],
+);
+
+/**
+ * Saved email wording the whole organization can use. `subject` and `body` may hold merge fields such as
+ * {{first_name}} or {{company}} (see src/lib/templates.ts). Nothing is sent from here.
+ */
+export const emailTemplates = pgTable(
+  "email_templates",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    subject: text("subject").notNull().default(""),
+    body: text("body").notNull().default(""),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("email_templates_org_idx").on(t.orgId, t.name)],
 );
 
 /* ------------------------------------------------------------------ */

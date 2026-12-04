@@ -53,6 +53,7 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
         pick={{ parentId: email.id, recipient: email.recipientEmail, step: email.step + 1, name: firstName || displayName, subject: email.label }}
         reminder={{ at: iso(email.followUpAt) ?? null, doneAt: iso(email.followUpDoneAt) ?? null }}
         nextId={next?.id ?? null}
+        repliedAt={iso(email.repliedAt) ?? null}
       />
     ) : null;
   const chainCard = data.chain.length > 1 ? <ChainTimeline steps={data.chain} currentId={email.id} /> : null;

@@ -99,6 +99,8 @@ export type EmailRecord = {
   followUpAt: Date | null;
   followUpIf: FollowUpRule | null;
   followUpDoneAt: Date | null;
+  /** When the sender said this person replied. Null until then. */
+  repliedAt: Date | null;
   createdAt: Date;
 };
 
@@ -181,6 +183,17 @@ export interface FollowUpStore {
   onTimeFollowUps(orgId: string, ownerId: string, since: Date): Promise<Date[]>;
 }
 
+/** "They replied": set by hand on a sent email. A reply ends the reminders of the whole chain. */
+export interface EmailReplies {
+  /**
+   * Marks a SENT email as replied to and ends the follow-up reminders of its whole chain (the reply was the point
+   * of them). Returns the address it was sent to, or null when the email isn't there, isn't sent, or isn't this person's.
+   */
+  markReplied(orgId: string, emailId: string, ownerId: string | null, at: Date): Promise<{ recipient: string } | null>;
+  /** Takes the "replied" mark off again. Reminders that were ended stay ended. True when something changed. */
+  clearReplied(orgId: string, emailId: string, ownerId: string | null): Promise<boolean>;
+}
+
 /**
  * Old links: emails sent before links stopped being counted still hold links to /c/<token>/<n>.
  * They keep forwarding to the address the sender saved. Nothing about the visit is recorded.
@@ -202,5 +215,5 @@ export interface EmailReads {
   list(orgId: string, ownerId: string, q: EmailListQuery): Promise<EmailListRow[]>;
 }
 
-/** The whole email storage: the five small interfaces together. */
-export interface EmailRepository extends EmailComposer, EmailLifecycle, FollowUpStore, OldLinkForwarding, EmailReads {}
+/** The whole email storage: the small interfaces together. */
+export interface EmailRepository extends EmailComposer, EmailLifecycle, FollowUpStore, EmailReplies, OldLinkForwarding, EmailReads {}

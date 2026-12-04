@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gt, gte, ilike, isNotNull, isNull, lte, or, sql, ty
 import type { Db } from "@/db";
 import { emails, leads } from "@/db/schema";
 import { newId } from "@/lib/ids";
-import { LEAD_HOLD_MS, leadState, type LeadFilters, type LeadFollowUp, type LeadInput, type LeadRecord } from "@/lib/leads";
+import { LEAD_HOLD_MS, LEAD_STAGES, leadState, type LeadFilters, type LeadFollowUp, type LeadInput, type LeadRecord, type LeadStage } from "@/lib/leads";
 import { followUpDue } from "./shared/follow-up-due";
 import type { LeadChoices, LeadCounts, LeadListItem, LeadRepository, LeadSaveResult } from "../contracts/lead";
 
@@ -64,6 +64,7 @@ function scoped(orgId: string, f: LeadFilters | null, me: string): SQL {
     if (f.tag) parts.push(hasTag(f.tag));
     if (f.by) parts.push(and(eq(leads.heldBy, f.by), heldOrContacted));
     if (f.added) parts.push(eq(leads.addedBy, f.added));
+    if (f.stage) parts.push(eq(leads.stage, f.stage as LeadStage));
   }
   return and(...parts)!;
 }
@@ -88,6 +89,8 @@ const cols = {
   heldAt: leads.heldAt,
   contactedAt: leads.contactedAt,
   emailId: leads.emailId,
+  stage: leads.stage,
+  stageAt: leads.stageAt,
 };
 
 const asRecord = <R extends { heldAt: Date | null; contactedAt: Date | null }>(r: R, now = Date.now()) => ({ ...r, state: leadState(r, now) });
@@ -152,11 +155,14 @@ export class DrizzleLeadRepository implements LeadRepository {
         mine: n(and(mine, or(heldNow(now), contactedNow()))),
         mineContacted: n(and(mine, contactedNow())),
         mineSince: n(and(mine, contactedNow(), gte(leads.contactedAt, since))),
+        ...Object.fromEntries(LEAD_STAGES.map((st) => [`stage_${st}`, n(eq(leads.stage, st))])),
       })
       .from(leads)
       .where(eq(leads.orgId, orgId));
     const z = (v: number | undefined) => Number(v ?? 0);
-    return { open: z(row?.open), held: z(row?.held), contacted: z(row?.contacted), mine: z(row?.mine), mineContacted: z(row?.mineContacted), mineSince: z(row?.mineSince) };
+    const counted = (row ?? {}) as Record<string, number | undefined>;
+    const stages = Object.fromEntries(LEAD_STAGES.map((st) => [st, z(counted[`stage_${st}`])])) as Record<LeadStage, number>;
+    return { open: z(row?.open), held: z(row?.held), contacted: z(row?.contacted), mine: z(row?.mine), mineContacted: z(row?.mineContacted), mineSince: z(row?.mineSince), stages };
   }
 
   async heldBy(orgId: string, userId: string, limit: number): Promise<LeadRecord[]> {
@@ -274,6 +280,45 @@ export class DrizzleLeadRepository implements LeadRepository {
       .where(and(eq(leads.orgId, orgId), eq(leads.id, id), same))
       .returning({ id: leads.id });
     return done ? before : null;
+  }
+
+  async setStage(orgId: string, id: string, stage: LeadStage | null, opts: { onlyIfEmpty?: boolean } = {}): Promise<boolean> {
+    const rows = await this.db
+      .update(leads)
+      .set({ stage, stageAt: stage ? new Date() : null })
+      .where(and(eq(leads.orgId, orgId), eq(leads.id, id), opts.onlyIfEmpty ? isNull(leads.stage) : undefined))
+      .returning({ id: leads.id });
+    return rows.length > 0;
+  }
+
+  async markReplied(orgId: string, address: string): Promise<{ id: string } | null> {
+    const [row] = await this.db
+      .update(leads)
+      .set({ stage: "replied", stageAt: new Date() })
+      .where(and(eq(leads.orgId, orgId), sql`lower(${leads.email}) = lower(${address})`, isNull(leads.stage)))
+      .returning({ id: leads.id });
+    return row ?? null;
+  }
+
+  async appendNote(orgId: string, id: string, line: string): Promise<boolean> {
+    const rows = await this.db
+      .update(leads)
+      .set({ notes: sql`case when coalesce(${leads.notes}, '') = '' then ${line} else ${leads.notes} || chr(10) || ${line} end` })
+      .where(and(eq(leads.orgId, orgId), eq(leads.id, id)))
+      .returning({ id: leads.id });
+    return rows.length > 0;
+  }
+
+  async cold(orgId: string, opts: { before: Date; since?: Date; limit: number }): Promise<{ total: number; fresh: number; rows: LeadRecord[] }> {
+    const all = and(eq(leads.orgId, orgId), isNotNull(leads.contactedAt), lte(leads.contactedAt, opts.before), isNull(leads.stage));
+    const listed = opts.since ? and(all, gt(leads.contactedAt, opts.since)) : all;
+    const [[count], [fresh], rows] = await Promise.all([
+      this.db.select({ n: sql<number>`count(*)::int` }).from(leads).where(all),
+      this.db.select({ n: sql<number>`count(*)::int` }).from(leads).where(listed),
+      this.db.select(cols).from(leads).where(listed).orderBy(asc(leads.contactedAt)).limit(opts.limit),
+    ]);
+    const now = Date.now();
+    return { total: Number(count?.n ?? 0), fresh: Number(fresh?.n ?? 0), rows: rows.map((r) => asRecord(r, now)) };
   }
 
   async exportRows(orgId: string, filters: LeadFilters, viewerId: string, limit: number): Promise<LeadRecord[]> {

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { isEmail } from "@/lib/format";
-import { LEAD_FIELDS, LEAD_NOTICE, readLeadFilters, type LeadField, type LeadFormState, type LeadInput } from "@/lib/leads";
+import { isLeadStage, LEAD_FIELDS, LEAD_NOTICE, readLeadFilters, type LeadField, type LeadFormState, type LeadInput } from "@/lib/leads";
 import { ctxOf, service } from "@/server/services/base";
 import { LeadDenied, LeadService } from "@/server/services/lead.service";
 
@@ -105,6 +105,16 @@ export async function lockLead(leadId: string): Promise<void> {
   revalidatePath("/leads");
   // Someone else got there first. The row comes back with this notice.
   if (!held) redirect(`/leads?error=${encodeURIComponent(LEAD_NOTICE.lockTaken)}`);
+}
+
+/** The person who contacted the lead (or an owner or admin) moves it along: replied, interested, meeting, won, lost. "" clears it. */
+export async function setLeadStage(leadId: string, stage: string): Promise<void> {
+  const { ctx, leads } = await leadsFor();
+  const next = stage === "" ? null : isLeadStage(stage) ? stage : undefined;
+  if (next === undefined) return;
+  const r = await leads.setStage(ctx, leadId, next);
+  revalidatePath("/leads");
+  if (r === "denied") redirect(`/leads?error=${encodeURIComponent(LEAD_NOTICE.notAllowed)}`);
 }
 
 /** Owner or admin only: makes a held or contacted lead open again and tells the person who had it. */

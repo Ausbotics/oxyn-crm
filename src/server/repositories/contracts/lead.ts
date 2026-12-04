@@ -1,4 +1,4 @@
-import type { LeadFilters, LeadFollowUp, LeadInput, LeadRecord } from "@/lib/leads";
+import type { LeadFilters, LeadFollowUp, LeadInput, LeadRecord, LeadStage } from "@/lib/leads";
 
 /**
  * Lead storage contract. See contracts/core.ts for the rules every repository follows
@@ -22,6 +22,8 @@ export type LeadCounts = {
   mineContacted: number;
   /** Contacted by the viewer since `since`. */
   mineSince: number;
+  /** How many leads are at each stage. */
+  stages: Record<LeadStage, number>;
 };
 
 /** The different values already used, for the filter dropdowns and the Add form's suggestions. */
@@ -54,6 +56,18 @@ export interface LeadRepository {
   unlock(orgId: string, id: string): Promise<LeadRecord | null>;
   /** Holds an open lead for this person without an email (one statement). False when it is held, contacted or missing. */
   hold(orgId: string, id: string, userId: string): Promise<boolean>;
+  /** Sets (or, with null, clears) where a lead stands. With `onlyIfEmpty` it changes nothing when a stage is already set. False when nothing changed. */
+  setStage(orgId: string, id: string, stage: LeadStage | null, opts?: { onlyIfEmpty?: boolean }): Promise<boolean>;
+  /** Sets "replied" on the lead with this address, only when it has no stage yet. Returns the lead it changed, or null. */
+  markReplied(orgId: string, address: string): Promise<{ id: string } | null>;
+  /** Adds one line to the end of a lead's notes (one statement, so two people adding at once keep both). False when the lead isn't there. */
+  appendNote(orgId: string, id: string, line: string): Promise<boolean>;
+  /**
+   * Leads someone contacted before `before` that never got a reply or a stage: gone cold. Oldest contact first.
+   * `total` is how many there are. With `since`, `fresh` counts (and `rows` lists) only the ones contacted after it,
+   * i.e. the ones that went cold since then; without it `rows` are the first `limit` of all of them.
+   */
+  cold(orgId: string, opts: { before: Date; since?: Date; limit: number }): Promise<{ total: number; fresh: number; rows: LeadRecord[] }>;
   /** Leads matching the filters for a spreadsheet file, newest first. */
   exportRows(orgId: string, filters: LeadFilters, viewerId: string, limit: number): Promise<LeadRecord[]>;
 }

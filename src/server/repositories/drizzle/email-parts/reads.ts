@@ -51,6 +51,7 @@ export class DrizzleEmailReads implements EmailReads {
           followUpAt: emails.followUpAt,
           followUpIf: emails.followUpIf,
           followUpDoneAt: emails.followUpDoneAt,
+          repliedAt: emails.repliedAt,
           createdAt: emails.createdAt,
         })
         .from(emails)

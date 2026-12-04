@@ -86,6 +86,22 @@ export async function markNotSent(emailId: string) {
   revalidatePath("/leads");
 }
 
+/** "They replied": ends this chain's reminders and moves the lead to "Replied". */
+export async function markReplied(emailId: string) {
+  const user = await requireUser();
+  await (await service(EmailService)).markReplied(ctxOf(user), emailId);
+  refreshReminder(emailId);
+  revalidatePath("/leads");
+}
+
+/** Takes "they replied" off again. */
+export async function clearReplied(emailId: string) {
+  const user = await requireUser();
+  await (await service(EmailService)).clearReplied(ctxOf(user), emailId);
+  refreshReminder(emailId);
+  revalidatePath("/leads");
+}
+
 export async function deleteEmail(emailId: string) {
   const user = await requireUser();
   const gone = await (await service(EmailService)).delete(ctxOf(user), emailId);

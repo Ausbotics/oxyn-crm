@@ -3,7 +3,7 @@
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { Announce } from "@/components/celebrate/parts";
-import { doneFollowUp, setFollowUp, snoozeFollowUp } from "@/app/actions";
+import { clearReplied, doneFollowUp, markReplied, setFollowUp, snoozeFollowUp } from "@/app/actions";
 import { TrackButton } from "@/components/TrackEmail";
 import { useNow } from "@/components/home/useNow";
 import {
@@ -25,10 +25,13 @@ type Props = {
   reminder: Reminder;
   /** The next email in the chain already exists. */
   nextId: string | null;
+  /** When "they replied" was marked (ISO), or null. */
+  repliedAt: string | null;
 };
 
 /** The follow-up card on an email's page: the reminder (set, change, snooze, done) and the big "Write follow-up" button. */
-export function FollowUpCard({ emailId, pick, reminder, nextId }: Props) {
+export function FollowUpCard({ emailId, pick, reminder, nextId, repliedAt }: Props) {
+  const [replied, setReplied] = useOptimistic(repliedAt, (_old, next: string | null) => next);
   const [shown, change] = useOptimistic(reminder, (_old, next: Reminder) => next);
   const [editing, setEditing] = useState(false);
   const [choice, setChoice] = useState<string>("2d");
@@ -92,7 +95,21 @@ export function FollowUpCard({ emailId, pick, reminder, nextId }: Props) {
     saveNow({ ...shown, doneAt: new Date().toISOString() }, () => doneFollowUp(emailId));
   }
 
-  const choosing = editing || (!shown.at && !nextId);
+  function reply(on: boolean) {
+    setError("");
+    start(async () => {
+      setReplied(on ? new Date().toISOString() : null);
+      if (on) change({ ...shown, doneAt: new Date().toISOString() });
+      try {
+        await (on ? markReplied(emailId) : clearReplied(emailId));
+      } catch (err) {
+        if (isRedirectError(err)) throw err;
+        setError("Couldn't save that just now. Please try again.");
+      }
+    });
+  }
+
+  const choosing = !replied && (editing || (!shown.at && !nextId));
   const words = active && now ? dueWords(shown.at!, now) : null;
 
   return (
@@ -102,7 +119,16 @@ export function FollowUpCard({ emailId, pick, reminder, nextId }: Props) {
         {active && words && <span className={`fu-due${words.late || words.today ? " fu-due-now" : ""}`}>{words.text}</span>}
       </div>
       <div className="fu-body" data-tour="email-followup-body">
-        {nextId ? (
+        {replied ? (
+          <div className="tt-swap">
+            <p className="small muted fu-done">They replied. No more reminders for this chain.</p>
+            <div className="fu-actions">
+              <button type="button" className="a-btn a-btn-sm a-btn-ghost" onClick={() => reply(false)}>
+                Undo
+              </button>
+            </div>
+          </div>
+        ) : nextId ? (
           <p className="small muted">
             You wrote the {ordinal(pick.step)} email. You can find it in the chain below.
           </p>
@@ -187,7 +213,13 @@ export function FollowUpCard({ emailId, pick, reminder, nextId }: Props) {
           </p>
         )}
 
-        {!nextId && (
+        {!replied && (
+          <button type="button" className="a-btn a-btn-sm a-btn-ghost" data-tip="Ends the reminders and moves the lead to Replied" onClick={() => reply(true)}>
+            They replied
+          </button>
+        )}
+
+        {!nextId && !replied && (
           <TrackButton className="a-btn a-btn-lg a-btn-block" followUp={pick} tour="email-followup-write">
             Write follow-up
           </TrackButton>

@@ -3,6 +3,8 @@
 import { usePathname } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { createEmail, findLastSent, trackSettings, type TrackState } from "@/app/actions";
+import { templatesForTrack } from "@/app/template-actions";
+import { asNotes, fillTemplate, type MergeField } from "@/lib/templates";
 import type { LastSent } from "@/lib/lead-claim";
 import type { LeadPick } from "@/lib/leads";
 import { followUpLine, type FollowUpPick } from "@/lib/follow-up-time";
@@ -63,6 +65,9 @@ export function useTrackEmail() {
   const [looking, setLooking] = useState(false);
   // The address whose look-up failed, so the helper line can say so instead of waiting forever.
   const [lookFailedFor, setLookFailedFor] = useState<string | null>(null);
+  // The team's saved templates, fetched the first time the pop-up opens.
+  const [tpl, setTpl] = useState<Awaited<ReturnType<typeof templatesForTrack>> | null>(null);
+  const [tplMissing, setTplMissing] = useState<MergeField[]>([]);
   const [state, action] = useActionState<TrackState, FormData>(createEmail, {});
   // The result that was already on screen when the pop-up last opened. Its message is old news.
   const [staleState, setStaleState] = useState<TrackState | null>(null);
@@ -123,6 +128,15 @@ export function useTrackEmail() {
     };
   }, [open, reminder]);
 
+  useEffect(() => {
+    if (!open || tpl) return;
+    let cancelled = false;
+    templatesForTrack().then((r) => !cancelled && setTpl(r), () => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [open, tpl]);
+
   // With a lead the address is fixed, so start in the notes instead.
   useEffect(() => {
     if (open && (lead || followUp)) bodyRef.current?.querySelector("textarea")?.focus();
@@ -178,6 +192,20 @@ export function useTrackEmail() {
     setTimeout(() => emailRef.current?.focus(), 0);
   }
 
+  /** Fills a saved template in for this lead (or this follow-up's person) and puts it in the notes. */
+  function applyTemplate(id: string) {
+    const t = tpl?.templates.find((x) => x.id === id);
+    if (!t) return;
+    const who = lead
+      ? { name: lead.name, company: lead.company, title: lead.title, city: lead.city, country: lead.country, industry: lead.industry, email: lead.email }
+      : { name: followUp?.name ?? null, email: recipient.trim() };
+    const me = { name: tpl?.me ?? "" };
+    const subject = fillTemplate(t.subject, who, me);
+    const body = fillTemplate(t.body, who, me);
+    setNotes(asNotes(subject.text, body.text));
+    setTplMissing([...new Set([...subject.missing, ...body.missing])]);
+  }
+
   const subject = useMemo(() => subjectOf(notes), [notes]);
   const emailError = !recipient.trim()
     ? "Enter their email address."
@@ -189,6 +217,7 @@ export function useTrackEmail() {
 
   return {
     open, setOpen, lead, followUp, recipient, setRecipient, notes, setNotes, setTouched, kind, setKind, state, action,
+    templates: tpl?.templates ?? [], applyTemplate, tplMissing,
     emailRef, bodyRef, plain, asFollowUp, earlier, helper, look, dropLead, subject, emailError, fresh, shownEmailError,
   };
 }

@@ -2,7 +2,7 @@ import "server-only";
 import type { Repositories } from "@/server/repositories";
 import type { LeadChoices, LeadCounts } from "@/server/repositories/contracts/lead";
 import type { MemberRecord } from "@/server/repositories/contracts/core";
-import { LEAD_NOTICE, LEADS_PAGE_SIZE, MAX_IMPORT_ROWS, type LeadFilters, type LeadInput, type LeadRecord, type LeadRow } from "@/lib/leads";
+import { LEAD_NOTICE, LEADS_PAGE_SIZE, MAX_IMPORT_ROWS, type LeadFilters, type LeadInput, type LeadRecord, type LeadRow, type LeadStage } from "@/lib/leads";
 import { isManager, type Ctx } from "./base";
 import { NotificationService } from "./notification.service";
 
@@ -15,6 +15,9 @@ export class LeadDenied extends Error {
 }
 
 const MAX_EXPORT_ROWS = 50_000;
+const MAX_NOTE_LINE = 1_000;
+// The Edit form keeps notes to 2,000 characters, so a note added here must fit that too (or the next edit would cut it).
+const MAX_NOTES_TOTAL = 2_000;
 const CHOICE_LIMIT = 200;
 const HELD_SHOWN = 10;
 const FORMER = "A former teammate";
@@ -107,6 +110,33 @@ export class LeadService {
       await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "lead.lock", targetType: "lead", targetId: leadId });
     }
     return ok;
+  }
+
+  /**
+   * Moves a contacted lead to a stage (replied, interested, meeting, won, lost), or clears it with null.
+   * The person who contacted the lead, or an owner or admin, can do it. Only after the first email was sent.
+   */
+  async setStage(ctx: Ctx, leadId: string, stage: LeadStage | null): Promise<"saved" | "missing" | "denied" | "not_contacted"> {
+    const lead = await this.repos.leads.find(ctx.orgId, leadId);
+    if (!lead) return "missing";
+    if (lead.heldBy !== ctx.userId && !isManager(ctx)) return "denied";
+    if (lead.state !== "contacted" && !lead.stage) return "not_contacted";
+    if (lead.stage === stage) return "saved";
+    if (!(await this.repos.leads.setStage(ctx.orgId, leadId, stage))) return "missing";
+    await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "lead.stage", targetType: "lead", targetId: leadId, meta: { from: lead.stage, to: stage } });
+    return "saved";
+  }
+
+  /** Anyone in the organization can add a line to a lead's notes. It is stamped with the date and who wrote it. */
+  async addNote(ctx: Ctx, leadId: string, text: string, now: Date = new Date()): Promise<"saved" | "missing" | "empty" | "too_long"> {
+    const clean = text.replace(/\s+/g, " ").trim();
+    if (!clean) return "empty";
+    if (clean.length > MAX_NOTE_LINE) return "too_long";
+    const lead = await this.repos.leads.find(ctx.orgId, leadId);
+    if (!lead) return "missing";
+    const line = `${now.toISOString().slice(0, 10)} · ${ctx.userName}: ${clean}`;
+    if ((lead.notes?.length ?? 0) + line.length + 1 > MAX_NOTES_TOTAL) return "too_long";
+    return (await this.repos.leads.appendNote(ctx.orgId, leadId, line)) ? "saved" : "missing";
   }
 
   /** Adds the rows from a CSV file. Addresses already in this organization's list are skipped. */

@@ -6,6 +6,7 @@ import type { LeadRepository } from "./contracts/lead";
 import type { NotificationRepository } from "./contracts/notification";
 import type { ShareRepository } from "./contracts/share";
 import type { StatsRepository } from "./contracts/stats";
+import type { TemplateRepository } from "./contracts/template";
 
 /** Everything the app can read or write, as interfaces. Services receive this, never a database. */
 export interface Repositories {
@@ -23,4 +24,5 @@ export interface Repositories {
   shares: ShareRepository;
   resetLinks: ResetLinkRepository;
   rateLimits: RateLimitRepository;
+  templates: TemplateRepository;
 }

@@ -13,7 +13,7 @@ export type DailyRunResult = {
   errors: { orgId: string; error: string }[];
 };
 
-/** The daily run (/api/cron/follow-ups): in-app notices for each person, then each organization's Slack list. */
+/** The daily run (/api/cron/follow-ups): in-app notices for each person, then each organization's Slack digest. */
 export class DailyReminderJob {
   private readonly slack: SlackDeliveryService;
 
@@ -31,14 +31,18 @@ export class DailyReminderJob {
     const notices = new NotificationService(this.repos);
     const useEnv = await this.slack.envWebhookUsable();
 
-    // Only organizations where someone has a reminder due (paused ones are left out).
-    for (const orgId of await this.repos.emails.organizationsWithDue(now)) {
+    // Organizations where someone has a reminder due (for the in-app notices), and organizations with a Slack
+    // channel (for the digest: leads gone quiet and yesterday's league are worth a post even with nothing due).
+    // Paused ones are left out.
+    const ids = new Set(await this.repos.emails.organizationsWithDue(now));
+    for (const o of await this.repos.organizations.listWithSlack()) ids.add(o.id);
+    if (useEnv) for (const o of (await this.repos.organizations.listAll({ limit: 1, offset: 0 })).rows) ids.add(o.id);
+    for (const orgId of ids) {
       const org = await this.repos.organizations.findById(orgId);
       if (!org || org.suspendedAt) continue;
       out.organizations++;
       try {
         const groups = await this.slack.dueByPerson(org.id, now);
-        if (groups.length === 0) continue;
 
         for (const g of groups) {
           const n = g.items.length;

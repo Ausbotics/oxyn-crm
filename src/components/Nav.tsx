@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
-import { HomeLine, InsightsLine, LeadsLine, PlatformLine, ProfileLine, SettingsLine, SharedLine, TeamLine, TrophyLine } from "./NavIcons";
+import { HomeLine, InsightsLine, LeadsLine, PlatformLine, ProfileLine, SettingsLine, SharedLine, TeamLine, TemplatesLine, TrophyLine } from "./NavIcons";
 
 type Item = { href: string; label: string; icon: ReactNode; active: boolean };
 type Group = { label?: string; items: Item[] };
@@ -16,6 +16,7 @@ export function Nav({ admin, superAdmin = false }: { admin: boolean; superAdmin?
       items: [
         { href: "/", label: "Home", icon: <HomeLine />, active: path === "/" || path.startsWith("/emails") },
         { href: "/leads", label: "Leads", icon: <LeadsLine />, active: path.startsWith("/leads") },
+        { href: "/templates", label: "Templates", icon: <TemplatesLine />, active: path.startsWith("/templates") },
         { href: "/insights", label: "Insights", icon: <InsightsLine />, active: path.startsWith("/insights") },
         { href: "/leaderboard", label: "Leaderboard", icon: <TrophyLine />, active: path.startsWith("/leaderboard") },
       ],

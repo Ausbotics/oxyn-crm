@@ -1,4 +1,4 @@
-import { LEAD_FILTER_KEYS, leadFiltersQuery, type LeadFilterKey, type LeadFilters } from "@/lib/leads";
+import { LEAD_FILTER_KEYS, LEAD_STAGES, STAGE_LABEL, leadFiltersQuery, type LeadFilterKey, type LeadFilters } from "@/lib/leads";
 import type { LeadChoices } from "@/server/repositories/contracts/lead";
 import { FilterBar, type FilterChoice } from "./FilterBar";
 import { leadsHref } from "./lead-format";
@@ -11,6 +11,7 @@ const FILTER_LABEL: Record<LeadFilterKey, string> = {
   tag: "Tag",
   by: "Emailed by",
   added: "Added by",
+  stage: "Stage",
 };
 
 /** Every filter off (used by "Clear all" and "Show all leads"). */
@@ -24,7 +25,7 @@ const FORMER_TEAMMATE = "A former teammate";
 /** The filters that are on, as chips with plain-words text. */
 export function activeFilters(f: LeadFilters, people: Person[], meId: string) {
   const personName = (id: string | undefined) => (id === meId ? "You" : (people.find((p) => p.id === id)?.name ?? FORMER_TEAMMATE));
-  return LEAD_FILTER_KEYS.filter((k) => f[k]).map((k) => ({ key: k, text: `${FILTER_LABEL[k]}: ${k === "by" || k === "added" ? personName(f[k]) : f[k]}` }));
+  return LEAD_FILTER_KEYS.filter((k) => f[k]).map((k) => ({ key: k, text: `${FILTER_LABEL[k]}: ${k === "by" || k === "added" ? personName(f[k]) : k === "stage" ? (STAGE_LABEL[f[k] as keyof typeof STAGE_LABEL] ?? f[k]) : f[k]}` }));
 }
 
 /** The filter pills over the list. "Clear filters" keeps the tab and the search. */
@@ -39,6 +40,7 @@ export function LeadFilterPanel({ f, choices, people, meId }: { f: LeadFilters; 
     { key: "country", label: "Country", value: f.country ?? "", options: opts(choices.countries) },
     { key: "source", label: "Source", value: f.source ?? "", options: opts(choices.sources) },
     { key: "tag", label: "Tag", value: f.tag ?? "", options: opts(choices.tags) },
+    { key: "stage", label: "Stage", value: f.stage ?? "", options: LEAD_STAGES.map((v) => ({ value: v, label: STAGE_LABEL[v] })) },
     { key: "by", label: "Emailed by", value: f.by ?? "", options: teammatesFor(f.by) },
     { key: "added", label: "Added by", value: f.added ?? "", options: teammatesFor(f.added) },
   ];

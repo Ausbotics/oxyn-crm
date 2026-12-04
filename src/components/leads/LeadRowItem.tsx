@@ -10,6 +10,7 @@ import { TrackButton } from "@/components/TrackEmail";
 import { POINTS_MAX, POINTS_SENT } from "@/lib/game";
 import type { LeadRow } from "@/lib/leads";
 import { EditLead } from "./EditLead";
+import { LeadStageMenu } from "./LeadStageMenu";
 import type { LeadSuggestions } from "./LeadFields";
 import { Bolt, LockIcon } from "./LeadIcons";
 import { RowMenu } from "./RowMenu";
@@ -77,7 +78,7 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
             tells you who has it. Contacted leads have no Email button. */}
         {showEmail && (
           <TrackButton
-            lead={{ id: r.id, email: r.email, name: r.name ?? null, company: r.company ?? null }}
+            lead={{ id: r.id, email: r.email, name: r.name ?? null, company: r.company ?? null, title: r.title ?? null, city: r.city ?? null, country: r.country ?? null, industry: r.industry ?? null }}
             className={`a-btn a-btn-sm${canLog ? "" : " a-btn-ghost"}`}
             tour="leads-email"
           >
@@ -116,6 +117,7 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
               See email
             </Link>
           )}
+          {r.state === "contacted" && (mine || isAdmin) && <LeadStageMenu id={r.id} stage={r.stage} />}
           <div className="rm-share" data-keep-open>
             <ShareMenu kind="lead" targetId={r.id} label="Share" />
           </div>

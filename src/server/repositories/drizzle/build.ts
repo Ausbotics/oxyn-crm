@@ -10,6 +10,7 @@ import { DrizzleLeadRepository } from "./lead";
 import { DrizzleNotificationRepository } from "./notification";
 import { DrizzleShareRepository } from "./share";
 import { DrizzleStatsRepository } from "./stats";
+import { DrizzleTemplateRepository } from "./template";
 
 /** Every repository, implemented on Postgres through Drizzle, sharing one database connection. */
 export async function buildDrizzleRepositories(): Promise<Repositories> {
@@ -29,5 +30,6 @@ export async function buildDrizzleRepositories(): Promise<Repositories> {
     shares: new DrizzleShareRepository(db),
     resetLinks: new DrizzleResetLinkRepository(db),
     rateLimits: new DrizzleRateLimitRepository(db),
+    templates: new DrizzleTemplateRepository(db),
   };
 }
