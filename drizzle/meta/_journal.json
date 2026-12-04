@@ -92,6 +92,13 @@
       "when": 1796422553146,
       "tag": "0012_campaigns",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796423140516,
+      "tag": "0013_goals",
+      "breakpoints": true
     }
   ]
 }

@@ -146,6 +146,9 @@ export const organizations = pgTable("organizations", {
   createdAt: ts("created_at").notNull().defaultNow(),
   // Per-organization settings.
   slackWebhookUrl: text("slack_webhook_url"),
+  // Weekly targets everyone starts with; a person's own numbers (on members) replace them.
+  goalActivities: integer("goal_activities"),
+  goalMeetings: integer("goal_meetings"),
   timezone: text("timezone").notNull().default("Asia/Kolkata"),
   // A paused organization can't be used by its members (set by the platform super admin).
   suspendedAt: ts("suspended_at"),
@@ -167,6 +170,8 @@ export const members = pgTable(
     pausedAt: ts("paused_at"),
     // This person's own Slack link in this organization (their personal morning message). Only they set it.
     slackWebhookUrl: text("slack_webhook_url"),
+    goalActivities: integer("goal_activities"),
+    goalMeetings: integer("goal_meetings"),
   },
   (t) => [unique("members_org_user_key").on(t.organizationId, t.userId), index("members_user_idx").on(t.userId)],
 );
