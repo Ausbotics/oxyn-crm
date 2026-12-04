@@ -71,6 +71,13 @@
       "when": 1796422009559,
       "tag": "0009_deals_slack_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796422431541,
+      "tag": "0010_lead_interactions",
+      "breakpoints": true
     }
   ]
 }

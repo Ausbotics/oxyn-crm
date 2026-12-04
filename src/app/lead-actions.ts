@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { isEmail } from "@/lib/format";
 import { isLeadStage, LEAD_FIELDS, LEAD_NOTICE, readLeadFilters, type LeadField, type LeadFormState, type LeadInput } from "@/lib/leads";
+import type { InteractionRecord } from "@/lib/interactions";
 import { ctxOf, service } from "@/server/services/base";
+import { InteractionService } from "@/server/services/interaction.service";
 import { LeadDenied, LeadService } from "@/server/services/lead.service";
 
 const TAKEN = "That email is already in your organization's lead list.";
@@ -150,4 +152,30 @@ export async function deleteMatchingLeads(query: string): Promise<void> {
 /** Owner or admin only: empties the organization's whole lead list. */
 export async function deleteAllLeads(): Promise<void> {
   await deleteMatchingLeads("");
+}
+
+/* ---------- Other touchpoints: LinkedIn, call, WhatsApp, meeting, informal chat ---------- */
+
+export type InteractionFormState = { error?: string; saved?: number };
+
+const INTERACTION_ERRORS = {
+  missing: "That lead is no longer in the list.",
+  bad_channel: "Pick what kind of touchpoint it was.",
+  empty: "Write a line about what happened.",
+  too_long: "Keep it under 1,000 characters.",
+  bad_date: "That date doesn't look right, or it is in the future.",
+} as const;
+
+export async function logInteraction(leadId: string, _prev: InteractionFormState, form: FormData): Promise<InteractionFormState> {
+  const { ctx } = await leadsFor();
+  const r = await (await service(InteractionService)).log(ctx, leadId, { channel: form.get("channel"), note: form.get("note"), on: form.get("on") });
+  if (r !== "saved") return { error: INTERACTION_ERRORS[r] };
+  revalidatePath("/leads");
+  return { saved: Date.now() };
+}
+
+/** The lead's recent touchpoints (for the pop-up). */
+export async function leadInteractions(leadId: string): Promise<InteractionRecord[]> {
+  const { ctx } = await leadsFor();
+  return (await service(InteractionService)).list(ctx, leadId, 10);
 }

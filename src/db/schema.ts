@@ -20,6 +20,7 @@ import {
 import {
   EVENT_KINDS,
   FOLLOW_UP_RULES,
+  INTERACTION_CHANNELS,
   LEAD_STAGES,
   PLATFORM_ROLES,
   SHARE_KINDS,
@@ -337,6 +338,28 @@ export const leads = pgTable(
     index("leads_state_idx").on(t.orgId, t.contactedAt, t.heldAt),
     index("leads_recent_idx").on(t.orgId, sql`${t.createdAt} desc`),
     index("leads_email_id_idx").on(t.emailId),
+  ],
+);
+
+/**
+ * Everything else that happens with a lead besides logged emails: a LinkedIn message, a call, WhatsApp, a meeting,
+ * an informal chat. Written by hand; it also keeps a lead from counting as "gone quiet".
+ */
+export const leadInteractions = pgTable(
+  "lead_interactions",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    leadId: text("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    channel: text("channel", { enum: INTERACTION_CHANNELS }).notNull(),
+    note: text("note").notNull().default(""),
+    happenedAt: ts("happened_at").notNull().defaultNow(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("lead_interactions_channel_check", sql`${t.channel} in (${list(INTERACTION_CHANNELS)})`),
+    index("lead_interactions_lead_idx").on(t.orgId, t.leadId, sql`${t.happenedAt} desc`),
   ],
 );
 

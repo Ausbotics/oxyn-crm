@@ -11,6 +11,7 @@ import { POINTS_MAX, POINTS_SENT } from "@/lib/game";
 import type { LeadRow } from "@/lib/leads";
 import { EditLead } from "./EditLead";
 import { LeadStageMenu } from "./LeadStageMenu";
+import { LogInteraction } from "./LogInteraction";
 import type { LeadSuggestions } from "./LeadFields";
 import { Bolt, LockIcon } from "./LeadIcons";
 import { RowMenu } from "./RowMenu";
@@ -121,6 +122,7 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
           <div className="rm-share" data-keep-open>
             <ShareMenu kind="lead" targetId={r.id} label="Share" />
           </div>
+          <LogInteraction id={r.id} label={label} />
           <EditLead
             asItem
             id={r.id}

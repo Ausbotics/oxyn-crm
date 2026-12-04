@@ -6,6 +6,7 @@ import { DrizzleRateLimitRepository, DrizzleResetLinkRepository } from "./auth";
 import { DrizzlePlatformUserRepository } from "./platform-users";
 import { DrizzleEmailRepository } from "./email";
 import { DrizzleInsightsRepository } from "./insights";
+import { DrizzleInteractionRepository } from "./interaction";
 import { DrizzleLeadRepository } from "./lead";
 import { DrizzleNotificationRepository } from "./notification";
 import { DrizzleShareRepository } from "./share";
@@ -33,5 +34,6 @@ export async function buildDrizzleRepositories(): Promise<Repositories> {
     rateLimits: new DrizzleRateLimitRepository(db),
     templates: new DrizzleTemplateRepository(db),
     payments: new DrizzlePaymentStore(db),
+    interactions: new DrizzleInteractionRepository(db),
   };
 }

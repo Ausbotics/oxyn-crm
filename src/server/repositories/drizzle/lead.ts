@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, gte, ilike, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db";
-import { emails, leads } from "@/db/schema";
+import { emails, leadInteractions, leads } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { LEAD_HOLD_MS, LEAD_STAGES, leadState, type LeadFilters, type LeadFollowUp, type LeadInput, type LeadRecord, type LeadStage } from "@/lib/leads";
 import type { Pipeline } from "@/lib/deals";
@@ -340,7 +340,9 @@ export class DrizzleLeadRepository implements LeadRepository {
   }
 
   async cold(orgId: string, opts: { before: Date; since?: Date; limit: number; heldBy?: string }): Promise<{ total: number; fresh: number; rows: LeadRecord[] }> {
-    const all = and(eq(leads.orgId, orgId), isNotNull(leads.contactedAt), lte(leads.contactedAt, opts.before), isNull(leads.stage), opts.heldBy ? eq(leads.heldBy, opts.heldBy) : undefined);
+    const all = and(eq(leads.orgId, orgId), isNotNull(leads.contactedAt), lte(leads.contactedAt, opts.before), isNull(leads.stage), opts.heldBy ? eq(leads.heldBy, opts.heldBy) : undefined,
+      // A LinkedIn message, call or chat since the cut-off means it isn't quiet.
+      sql`not exists (select 1 from ${leadInteractions} li where li.lead_id = ${leads.id} and li.org_id = ${leads.orgId} and li.happened_at > ${opts.before.toISOString()}::timestamptz)`);
     const listed = opts.since ? and(all, gt(leads.contactedAt, opts.since)) : all;
     const [[count], [fresh], rows] = await Promise.all([
       this.db.select({ n: sql<number>`count(*)::int` }).from(leads).where(all),

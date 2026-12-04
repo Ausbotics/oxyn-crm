@@ -1,0 +1,68 @@
+"use client";
+
+import { useActionState, useEffect, useState } from "react";
+import { leadInteractions, logInteraction, type InteractionFormState } from "@/app/lead-actions";
+import { FormModal } from "@/components/FormModal";
+import { CHANNEL_LABEL, INTERACTION_CHANNELS, MAX_INTERACTION_NOTE, type InteractionRecord } from "@/lib/interactions";
+
+/** In a lead's "⋯" menu: note down a LinkedIn message, call, WhatsApp, meeting or informal chat, and see the history. */
+export function LogInteraction({ id, label }: { id: string; label: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="rm-item" onClick={() => setOpen(true)}>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-3.7A8 8 0 1 1 20 12Z" />
+        </svg>
+        Log a chat, call or LinkedIn
+      </button>
+      {open && <Dialog id={id} label={label} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function Dialog({ id, label, onClose }: { id: string; label: string; onClose: () => void }) {
+  const [state, action] = useActionState<InteractionFormState, FormData>(logInteraction.bind(null, id), {});
+  const [history, setHistory] = useState<InteractionRecord[] | null>(null);
+  useEffect(() => {
+    let off = false;
+    leadInteractions(id).then((h) => !off && setHistory(h), () => !off && setHistory([]));
+    return () => {
+      off = true;
+    };
+  }, [id, state.saved]);
+  const today = new Date().toLocaleDateString("en-CA");
+  return (
+    <FormModal open onClose={onClose} title={`Log a touchpoint with ${label}`} description="Anything besides an email: it keeps the lead from counting as gone quiet." action={action} submitLabel="Save" pendingText="Saving…" error={state.error}>
+      <div className="field">
+        <label htmlFor={`li-ch-${id}`}>What was it</label>
+        <select id={`li-ch-${id}`} name="channel" className="input" defaultValue="linkedin">
+          {INTERACTION_CHANNELS.map((c) => (
+            <option key={c} value={c}>
+              {CHANNEL_LABEL[c]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor={`li-note-${id}`}>What happened</label>
+        <textarea id={`li-note-${id}`} name="note" className="input" rows={4} maxLength={MAX_INTERACTION_NOTE} required placeholder="Sent a connection request and a short note about the pricing." />
+      </div>
+      <div className="field">
+        <label htmlFor={`li-on-${id}`}>When</label>
+        <input id={`li-on-${id}`} name="on" type="date" className="input" max={today} defaultValue={today} />
+      </div>
+      {history && history.length > 0 && (
+        <ul className="li-history" aria-label="Earlier touchpoints">
+          {history.map((h) => (
+            <li key={h.id}>
+              <strong>{CHANNEL_LABEL[h.channel]}</strong> · {h.happenedAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+              {h.userName ? ` · ${h.userName}` : ""}
+              <span>{h.note}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </FormModal>
+  );
+}

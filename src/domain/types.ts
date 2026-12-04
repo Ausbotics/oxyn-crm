@@ -29,6 +29,8 @@ export const SHARE_KINDS = ["email", "report", "leaderboard", "lead"] as const;
  * Where a contacted lead stands after the first email, in order. `leads.stage` is empty until someone sets it
  * (or marks that the lead replied to an email). "lost" means they said no.
  */
+/** Ways of touching a lead besides a logged email. */
+export const INTERACTION_CHANNELS = ["linkedin", "call", "whatsapp", "meeting", "informal", "other"] as const;
 export const LEAD_STAGES = ["replied", "interested", "meeting", "won", "lost"] as const;
 
 export type PlatformRole = (typeof PLATFORM_ROLES)[number];
@@ -38,6 +40,7 @@ export type EmailStatus = (typeof EMAIL_STATUSES)[number];
 export type EventKind = (typeof EVENT_KINDS)[number];
 export type FollowUpRule = (typeof FOLLOW_UP_RULES)[number];
 export type ShareKind = (typeof SHARE_KINDS)[number];
+export type InteractionChannel = (typeof INTERACTION_CHANNELS)[number];
 export type LeadStage = (typeof LEAD_STAGES)[number];
 
 /** A stored status as the app reads it: the old "opened", "maybe" and "clicked" count as plain "sent". */

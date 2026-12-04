@@ -1,6 +1,7 @@
 import type { AuditRepository, InvitationRepository, MemberRepository, OrganizationRepository, PlatformUserRepository, UserRepository } from "./contracts/core";
 import type { RateLimitRepository, ResetLinkRepository } from "./contracts/auth";
 import type { EmailRepository } from "./contracts/email";
+import type { InteractionRepository } from "./contracts/interaction";
 import type { InsightsRepository } from "./contracts/insights";
 import type { LeadRepository } from "./contracts/lead";
 import type { NotificationRepository } from "./contracts/notification";
@@ -27,4 +28,5 @@ export interface Repositories {
   rateLimits: RateLimitRepository;
   templates: TemplateRepository;
   payments: PaymentRecordStore;
+  interactions: InteractionRepository;
 }

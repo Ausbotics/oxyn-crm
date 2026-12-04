@@ -7,6 +7,8 @@ import { FollowUpService } from "@/server/services/follow-up.service";
 import { GameService } from "@/server/services/game.service";
 import { LeadService } from "@/server/services/lead.service";
 import { DigestService } from "@/server/services/digest.service";
+import { InteractionService } from "@/server/services/interaction.service";
+import { INTERACTION_CHANNELS } from "@/lib/interactions";
 import { TemplateService } from "@/server/services/template.service";
 import { isLeadStage, LEAD_STAGES, LEAD_TABS, readLeadFilters } from "@/lib/leads";
 
@@ -265,6 +267,22 @@ const TOOLS: Tool[] = [
       const r = await (await service(LeadService)).addNote(ctx, str(a.lead_id, 80), typeof a.note === "string" ? a.note : "");
       return { saved: "Note added.", missing: "That lead wasn't found.", empty: "The note is empty.", too_long: "That note is too long (or the lead's notes are full)." }[r];
     },
+  },
+  {
+    name: "log_interaction",
+    description: `Note down a touchpoint with a lead that wasn't an email (${INTERACTION_CHANNELS.join(", ")}), e.g. a LinkedIn message or a call. Optionally say which day (YYYY-MM-DD).`,
+    write: true,
+    inputSchema: obj({ lead_id: { type: "string" }, channel: { type: "string", enum: [...INTERACTION_CHANNELS] }, note: { type: "string", description: "Up to 1,000 characters" }, on: { type: "string", description: "YYYY-MM-DD, default today" } }, ["lead_id", "channel", "note"]),
+    run: async (ctx, a) => {
+      const r = await (await service(InteractionService)).log(ctx, str(a.lead_id, 80), { channel: a.channel, note: a.note, on: a.on });
+      return { saved: "Logged.", missing: "That lead wasn't found.", bad_channel: "Unknown kind of touchpoint.", empty: "The note is empty.", too_long: "That note is too long.", bad_date: "That date isn't valid, or it is in the future." }[r];
+    },
+  },
+  {
+    name: "lead_interactions",
+    description: "The recent touchpoints (LinkedIn, calls, chats, ...) logged on one lead, newest first.",
+    inputSchema: obj({ lead_id: { type: "string" } }, ["lead_id"]),
+    run: async (ctx, a) => (await (await service(InteractionService)).list(ctx, str(a.lead_id, 80))).map((i) => ({ channel: i.channel, note: i.note, by: i.userName, at: i.happenedAt.toISOString() })),
   },
   {
     name: "claim_lead",
