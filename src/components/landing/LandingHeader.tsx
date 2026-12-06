@@ -3,11 +3,6 @@ import { BrandMark } from "@/components/BrandMark";
 import { NAV_LINKS, WORDMARK } from "./content";
 import { LandingMenu } from "./LandingMenu";
 
-/**
- * The sticky top bar: the mark and name, four links into the page, Sign in and Start your organization
- * (shortened to Start on a phone, where the full button is right below it in the hero).
- * On smaller screens the links fold into a menu (LandingMenu).
- */
 export function LandingHeader() {
   return (
     <header className="ld-header">

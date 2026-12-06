@@ -2,10 +2,6 @@ import Link from "next/link";
 import { BRAND, NAV_LINKS } from "./content";
 import { DitherEdge } from "./DitherEdge";
 
-/**
- * The footer: the second blue field of the page, bookending the league. The logo and one line say what
- * the product is; three short lists carry the way around, the way in, and the three plain promises.
- */
 export function LandingFooter() {
   return (
     <footer className="ld-footer ld-rises">
@@ -14,7 +10,6 @@ export function LandingFooter() {
         <div className="ld-footer-top">
           <div className="ld-footer-say">
             <a href="#top" className="ld-footer-mark" aria-label={`${BRAND}, back to the top`}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- the fixed logo, already sized small */}
               <img src="/brand/oxyn-logo-128.png" srcSet="/brand/oxyn-logo-128.png 1x, /brand/oxyn-logo-256.png 2x" width={64} height={64} alt="" />
             </a>
             <p className="ld-footer-line">

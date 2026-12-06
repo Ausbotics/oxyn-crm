@@ -2,11 +2,6 @@ import Link from "next/link";
 import { HeroDither } from "./HeroDither";
 import { HeroVideo, type HeroMedia } from "./HeroVideo";
 
-/**
- * The first screen. The headline names the three things the product is, in plain type:
- * the lead list, the follow-ups and the league. Beside it, one line on what that adds up
- * to and the one action. The recording of the app starts straight under it, inside the first screen.
- */
 export function Hero({ media }: { media: HeroMedia }) {
   return (
     <section className="ld-hero" aria-labelledby="hero-title">

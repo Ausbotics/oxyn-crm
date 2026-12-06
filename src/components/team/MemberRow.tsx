@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useRef, useState, useTransition } from "react";
 import { changeRole, makeResetLink, removeMember, setActive } from "@/app/team-actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { LevelMark } from "@/components/game/LevelMark";
@@ -9,36 +9,14 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Avatar } from "@/components/ui";
 import { levelFor, points } from "@/lib/game";
 import { EditMember } from "./EditMember";
+import { FAILED, RANK, ROLE_LABEL, type Member, type Role } from "./member-types";
 import { ResetLinkButton } from "./ResetLinkButton";
+import { RoleConfirm } from "./RoleConfirm";
 
-export type Role = "owner" | "admin" | "member";
-
-export type Member = {
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-  /** Can use this organization (account on and not paused here). */
-  active: boolean;
-  /** Paused in this organization (their other organizations are not affected). */
-  paused: boolean;
-  /** Emails sent (not counting ones still to be sent). */
-  sent: number;
-  /** Sent emails that were for a lead from the lead list. */
-  leadEmails: number;
-  /** Sent emails that were a later step in a chain (a follow-up). */
-  followUps: number;
-};
-
-const ROLE_LABEL: Record<Role, string> = { owner: "Owner", admin: "Admin", member: "Member" };
+export type { Member, Role } from "./member-types";
 
 type Shown = { name: string; email: string };
 
-/**
- * One person: who they are, how many emails they have sent, and what you can do with them.
- * Changing the role, pausing, removing and editing show their result straight away. If the
- * server says no, the row goes back to how it was and says why.
- */
 export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolean; myRole: Role; owners: number }) {
   const [active, showActive] = useOptimistic(!m.paused, (_before: boolean, next: boolean) => next);
   const accountOff = !m.active && !m.paused;
@@ -46,11 +24,12 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
   const [role, showRole] = useOptimistic<Role, Role>(m.role, (_before, next) => next);
   const [shown, showSaved] = useOptimistic<Shown, Shown>({ name: m.name, email: m.email }, (_before, next) => next);
   const [error, setError] = useState("");
-  const [, startTransition] = useTransition();
+  const [saving, startTransition] = useTransition();
+  const [asking, setAsking] = useState<Role | null>(null);
+  const roleBox = useRef<HTMLSelectElement>(null);
 
   if (gone) return null;
 
-  // Owners manage everyone. Admins manage members only. Nobody pauses or removes themselves.
   const canManage = myRole === "owner" || m.role === "member";
   const lastOwner = m.role === "owner" && owners <= 1;
   const roleChoices: Role[] = myRole === "owner" ? ["owner", "admin", "member"] : ["admin", "member"];
@@ -59,14 +38,51 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
   const allPoints = points({ sent: m.sent, leadEmails: m.leadEmails });
   const level = levelFor(allPoints).level;
 
-  const pickRole = (next: Role) => {
-    if (next === role) return;
+  const attempt = async (show: () => void, call: () => Promise<{ error?: string }>) => {
+    setError("");
+    show();
+    try {
+      const r = await call();
+      if (r.error) setError(r.error);
+    } catch {
+      setError(FAILED);
+    }
+  };
+
+  const saveRole = (next: Role) => {
     setError("");
     startTransition(async () => {
       showRole(next);
-      const r = await changeRole(m.id, next);
-      if (r.error) setError(r.error);
+      try {
+        const r = await changeRole(m.id, next);
+        if (r.error) setError(r.error);
+      } catch {
+        setError(FAILED);
+      }
     });
+  };
+
+  const pickRole = (next: Role) => {
+    if (next === role) {
+      setAsking(null);
+    } else if (RANK[next] < RANK[role]) {
+      setError("");
+      setAsking(next);
+    } else {
+      setAsking(null);
+      saveRole(next);
+    }
+  };
+
+  const confirmRole = () => {
+    const next = asking;
+    setAsking(null);
+    if (next) saveRole(next);
+  };
+
+  const cancelRole = () => {
+    setAsking(null);
+    roleBox.current?.focus();
   };
 
   return (
@@ -98,9 +114,10 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
         </div>
         {!isMe && canManage && !lastOwner && (
           <div className="member-reset" data-tour="team-reset">
-            <ResetLinkButton name={shown.name} make={() => makeResetLink(m.id)} label="Make a password reset link" />
+            <ResetLinkButton name={shown.name} make={() => makeResetLink(m.id)} />
           </div>
         )}
+        {asking && <RoleConfirm asking={asking} role={role} isMe={isMe} name={shown.name} onYes={confirmRole} onKeep={cancelRole} />}
         {error && (
           <p className="member-error" role="alert">
             {error}
@@ -112,7 +129,7 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
         {canChangeRole ? (
           <label className="role-pick act-role" data-tour="team-role">
             <span className="sr-only">Role of {shown.name}</span>
-            <select className="input role-select" value={role} onChange={(e) => pickRole(e.target.value as Role)}>
+            <select ref={roleBox} className="input role-select" value={asking ?? role} disabled={saving} onChange={(e) => pickRole(e.target.value as Role)}>
               {(roleChoices.includes(role) ? roleChoices : [role, ...roleChoices]).map((r) => (
                 <option key={r} value={r}>
                   {ROLE_LABEL[r]}
@@ -134,12 +151,7 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
         {!isMe && canManage && !lastOwner &&
           (active ? (
             <form
-              action={async () => {
-                setError("");
-                showActive(false);
-                const r = await setActive(m.id, false);
-                if (r.error) setError(r.error);
-              }}
+              action={() => attempt(() => showActive(false), () => setActive(m.id, false))}
               className="act-second confirm"
               data-tour="team-pause"
             >
@@ -147,12 +159,7 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
             </form>
           ) : (
             <form
-              action={async () => {
-                setError("");
-                showActive(true);
-                const r = await setActive(m.id, true);
-                if (r.error) setError(r.error);
-              }}
+              action={() => attempt(() => showActive(true), () => setActive(m.id, true))}
               className="act-second"
               data-tour="team-pause"
             >
@@ -163,12 +170,7 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
           ))}
         {!isMe && canManage && !lastOwner && (
           <form
-            action={async () => {
-              setError("");
-              showGone(true);
-              const r = await removeMember(m.id);
-              if (r.error) setError(r.error);
-            }}
+            action={() => attempt(() => showGone(true), () => removeMember(m.id))}
             className="act-delete confirm"
             data-tour="team-remove"
           >

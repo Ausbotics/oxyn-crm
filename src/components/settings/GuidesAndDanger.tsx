@@ -7,7 +7,6 @@ import { authClient } from "@/lib/client/auth-client";
 
 export function GuidesSection() {
   const [done, setDone] = useState(false);
-  // Shows "Done" at once. If the save fails, it goes back to not done and says why.
   const [shownDone, showDone] = useOptimistic<boolean, boolean>(done, (_before, next) => next);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();

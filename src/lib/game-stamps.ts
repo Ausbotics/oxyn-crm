@@ -1,25 +1,14 @@
-/* Stamps. See game.ts for the whole set. Nothing here reads the database. */
-
-// ---------- Stamps ----------
-
-/** Everything the stamps look at, for one person. All time unless the name says otherwise. */
 export type StampFacts = {
-  /** Emails marked sent. */
   sent: number;
-  /** Sent emails that were for a lead from the lead list. */
   leadEmails: number;
-  /** Longest streak in the last 90 days (worked out in the browser). */
   bestStreak90: number;
 };
 
 export type Stamp = {
   id: string;
-  /** What is written inside the seal: a short number or two letters. */
   mark: string;
   name: string;
-  /** One line: how to earn it. */
   how: string;
-  /** How far along: `have` of `need`. Earned when have >= need. */
   progress: (f: StampFacts) => { have: number; need: number; unit?: string };
 };
 
@@ -45,15 +34,12 @@ export function earnedCount(f: StampFacts): number {
   return STAMPS.filter((s) => earned(s, f)).length;
 }
 
-/** A stamp still to earn, with how far along it is. */
 export type NextStamp = { stamp: Stamp; have: number; need: number; unit?: string };
 
-/** The stamps a person has, in the order they are listed. */
 export function earnedStamps(f: StampFacts): Stamp[] {
   return STAMPS.filter((s) => earned(s, f));
 }
 
-/** The next stamps to aim for: closest to done first, then in list order. */
 export function nextStamps(f: StampFacts, n = 3): NextStamp[] {
   return STAMPS.filter((s) => !earned(s, f))
     .map((stamp, i) => ({ stamp, i, ...stamp.progress(f) }))

@@ -1,25 +1,19 @@
-/* Small touches wired into the real screens. Same house style as celebrate-small.css: flat, springy, short.
-   Calm mode (the device's "reduce motion"): instant changes, at most a 200ms fade. Tokens (--cel-*) come from celebrate.css. */
-
 @keyframes tt-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tt-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-/* ---------- Mark as sent (real button) ---------- */
 .tt-sent.sm-root { align-items: flex-start; max-width: none; width: auto; gap: 6px; }
 .tt-send-form { flex-direction: column; align-items: flex-start; gap: 8px; }
 .tt-error { margin: 0; font-size: 13px; color: var(--a-red); }
 .tt-enter { animation: tt-rise 320ms var(--cel-out) both; }
 
-/* ---------- Copy buttons ---------- */
 .tt-copy { position: relative; overflow: visible; gap: 8px; }
-.tt-copy:focus-visible, .tt-chip:focus-visible, .tb:focus-visible { outline: 2px solid var(--a-blue); outline-offset: 3px; }
+.tt-copy:focus-visible, .tt-chip:focus-visible, .tb:focus-visible { outline: 2px solid var(--a-focus); outline-offset: 3px; }
 .btn-sm .tt-copy-icon { width: 16px; height: 16px; }
 .btn-sm .tt-copy-icon svg { width: 16px; height: 16px; }
 .sm-pill.tt-pill-up { left: 50%; top: auto; bottom: calc(100% + 6px); margin: 0; translate: -50% 0; z-index: 3; }
 
-/* ---------- Tabs and filter chips ---------- */
 .tt-tabs { position: relative; display: flex; flex-wrap: wrap; gap: 8px; }
-.tt-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 12px; background: var(--a-blue-wash); border: 1px solid var(--a-blue-line); box-shadow: 0 1px 0 var(--a-blue-line); box-sizing: border-box; pointer-events: none; opacity: 0; }
+.tt-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 12px; background: var(--a-sel-wash); border: 1px solid var(--a-sel-line); box-shadow: 0 1px 0 var(--a-sel-line); box-sizing: border-box; pointer-events: none; opacity: 0; }
 .tt-tabs[data-ready] .tt-pill { opacity: 1; }
 .tt-tabs[data-animate] .tt-pill { transition: transform 320ms var(--cel-spring), width 320ms var(--cel-spring), height 320ms var(--cel-spring); }
 .tt-chip { position: relative; z-index: 1; }
@@ -27,19 +21,16 @@
 .tt-n { display: inline-block; }
 @media (max-width: 720px) { .tt-tabs.h-tabs { flex-wrap: nowrap; overflow-x: auto; } .tt-tabs .tt-chip { flex: none; } }
 
-/* ---------- Home level bar ---------- */
 .tt-bar-wrap { position: relative; flex: 1; min-width: 0; }
 .tt-bar-wrap .h-track { width: 100%; }
 .tt-fill { transition: width 800ms var(--cel-spring); }
 .tt-fill[data-instant] { transition: none; }
 .tt-spark.sm-spark { margin-left: -11px; animation-delay: 380ms; transition: none; z-index: 2; }
 
-/* ---------- Streak at risk ---------- */
 .tt-breath { display: inline-flex; transform-origin: 50% 90%; animation: sm-breath 1000ms var(--cel-out), sm-flicker 420ms var(--cel-out) 1000ms; }
 .tt-nudge { margin: 0; }
 .tt-track { align-self: flex-start; margin-top: 10px; }
 
-/* ---------- Claimed and started moments (top of the email page) ---------- */
 .tt-moments { display: grid; gap: 10px; margin-bottom: 14px; }
 .tt-collapse { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 420ms cubic-bezier(.32,.72,0,1), opacity 260ms var(--cel-out), transform 300ms var(--cel-out); }
 .tt-collapse-in { min-height: 0; overflow: hidden; }
@@ -50,14 +41,12 @@
 .tt-started svg { animation: tt-tickpop 380ms var(--cel-spring) both; }
 .tt-strip-wrap[data-out] .tt-strip { animation: none; }
 
-/* ---------- Check badges (follow-ups) ---------- */
 .tt-badge { position: absolute; right: -7px; top: -8px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; background: var(--a-green); box-shadow: 0 1px 0 var(--a-green-edge); pointer-events: none; animation: tt-badge 1900ms var(--cel-spring) both; }
 .tt-badge-lg { width: 22px; height: 22px; right: 6px; top: 6px; animation: tt-badge-hold 900ms var(--cel-spring) both; }
 @keyframes tt-badge { 0% { opacity: 0; transform: scale(.2); } 14% { opacity: 1; transform: scale(1.25); } 26% { transform: scale(1); } 82% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes tt-badge-hold { 0% { opacity: 0; transform: scale(.2); } 30% { opacity: 1; transform: scale(1.25); } 50%, 100% { opacity: 1; transform: scale(1); } }
 @keyframes tt-tickpop { 0% { transform: scale(.3); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
 
-/* ---------- Follow-ups: Done folds the row, Snooze slides it right ---------- */
 .tt-fu-item { position: relative; }
 .tt-fu:not(:first-child) .tt-fu-item { border-top: 1px solid var(--a-line-soft); padding-top: 12px; }
 .tt-fu:first-child .tt-fu-item { border-top: 0; padding-top: 4px; }
@@ -74,18 +63,15 @@
 @keyframes tt-slide-out { to { opacity: 0; transform: translateX(44px); } }
 @keyframes tt-fade-out { to { opacity: .35; } }
 
-/* ---------- Leads: stamp thump ---------- */
 .tt-stamp { display: inline-block; padding: 2px 9px; border-radius: 8px; border: 2px solid var(--a-orange-edge); color: var(--a-orange-ink); background: var(--a-orange-wash); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; transform-origin: 50% 60%; animation: tt-thump 520ms var(--cel-spring) both, tt-fade-away 400ms var(--cel-out) 2800ms both; }
 @keyframes tt-thump { 0% { opacity: 0; transform: scale(2.1) rotate(-10deg); } 45% { opacity: 1; transform: scale(.88, .8) rotate(-4deg); } 70% { transform: scale(1.05, 1.1) rotate(-3deg); } 100% { opacity: 1; transform: scale(1) rotate(-3deg); } }
 @keyframes tt-fade-away { to { opacity: 0; } }
 
-/* ---------- Buttons app-wide: press down, spring back ---------- */
 .tb { transition: transform 300ms var(--cel-spring), box-shadow 260ms var(--cel-spring), background-color 150ms var(--cel-out); }
 .tb:active:not(:disabled) { transform: translateY(2px) scale(.98); transition-duration: 40ms; }
 .tb[data-armed] { animation: tt-shake 420ms var(--cel-out) both; }
 @keyframes tt-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 45% { transform: translateX(3.5px); } 70% { transform: translateX(-2px); } 88% { transform: translateX(1px); } }
 
-/* ---------- Calm mode ---------- */
 @media (prefers-reduced-motion: reduce) {
   .tt-enter, .tt-strip, .tt-in { animation: tt-fade 200ms ease both; }
   .tt-tabs[data-animate] .tt-pill, .tt-fill, .tb { transition: none; }

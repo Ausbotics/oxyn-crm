@@ -12,10 +12,6 @@ import "../share.css";
 type Loaded = { state: ShareState; base: string };
 const WHAT: Record<ShareKind, string> = { email: "these results", report: "this report", leaderboard: "the leaderboard", lead: "this lead" };
 
-/**
- * One "Share" button for anything shareable: an email's results, a report, the leaderboard, a lead.
- * Opens a small panel: copy a public read-only link (with an expiry), or share with a teammate (they get a notice).
- */
 export function ShareMenu({ kind, targetId, label = "Share" }: { kind: ShareKind; targetId?: string | null; label?: string }) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<Loaded | null>(null);
@@ -25,10 +21,12 @@ export function ShareMenu({ kind, targetId, label = "Share" }: { kind: ShareKind
   const root = useRef<HTMLDivElement>(null);
 
   const load = () =>
-    getShareState(kind, targetId).then((r) => {
-      if (r.ok) setData({ state: r.state, base: r.base });
-      else setError(r.message);
-    });
+    getShareState(kind, targetId)
+      .then((r) => {
+        if (r.ok) setData({ state: r.state, base: r.base });
+        else setError(r.message);
+      })
+      .catch(() => setError("Couldn't load sharing options. Try again."));
 
   useEffect(() => {
     if (!open) return;

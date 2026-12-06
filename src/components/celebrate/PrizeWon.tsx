@@ -4,11 +4,6 @@ import { StampArt, stampHue } from "@/components/game/StampArt";
 import type { Stamp } from "@/lib/game";
 import { Announce, Obj, Rays, Shadow, withReplay } from "./parts";
 
-/**
- * A new prize (about 1.4 seconds): the stamp drops in, flips once, lands with a small squash, rays burst in the stamp's
- * own colour and a few sparkles twinkle, then "You won ..." arrives. `onDone` runs when the person presses Nice.
- * Change `play` to run it again; pass `onReplay` to make the stamp a Play again button.
- */
 function PrizeWonInner({ stamp, onDone, calm, onReplay }: { stamp: Stamp; onDone?: () => void; calm?: boolean; play?: number; onReplay?: () => void }) {
   const hue = `var(--g-${stampHue(stamp.id)})`;
   return (

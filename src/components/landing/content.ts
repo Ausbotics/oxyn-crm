@@ -1,12 +1,3 @@
-/*
- * The words on the public landing page (/welcome), in one place so they are easy to read and change.
- * Every line here describes something the app really does. Names inside the examples are made up.
- *
- * The page is about a team's outreach as a whole: the shared lead list, the follow-up list and the league.
- * It says nothing about tracking.
- */
-
-/** The product's name in sentences. The wordmark in the header is the same name in lower case. */
 export const BRAND = "OxynCRM";
 export const WORDMARK = "OxynCRM";
 
@@ -14,10 +5,10 @@ export const NAV_LINKS = [
   { href: "#leads", label: "The lead list" },
   { href: "#follow-ups", label: "Follow-ups" },
   { href: "#league", label: "The league" },
+  { href: "#pricing", label: "Pricing" },
   { href: "#faq", label: "Questions" },
 ] as const;
 
-/** The first level of each league, Bronze to Legend (see LEAGUES in src/lib/game-leagues.ts). */
 export const LADDER = [
   { level: 1, name: "Bronze" },
   { level: 4, name: "Silver" },
@@ -53,6 +44,14 @@ export const FAQ = [
   {
     q: "Can my teammates see my emails?",
     a: "Members see their own emails and follow-ups. Admins and the owner can see everyone's. Nothing from one organization is ever visible in another.",
+  },
+  {
+    q: "What happens when the free trial ends?",
+    a: "Your organization moves to the Free plan unless you've picked Team or Business. Nothing is deleted: your leads, emails and league stay, and the paid features come back the moment you choose a plan.",
+  },
+  {
+    q: "How do I add more people than my plan includes?",
+    a: "An owner or admin adds extra people on the Billing page, for $2 a month each on Team or Business. Only people who have joined count, not invites that haven't been accepted yet.",
   },
   {
     q: "Can I belong to more than one organization?",

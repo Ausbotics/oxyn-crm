@@ -1,9 +1,8 @@
 import { LEAD_FILTER_KEYS, type LeadFilters } from "@/lib/leads";
 
-/** The search box. It keeps the tab and filters that are on. */
 export function LeadSearch({ f }: { f: LeadFilters }) {
   return (
-    <form className="a-search lq-search" action="/leads" role="search" data-tour="leads-search">
+    <form key={f.q} className="a-search lq-search" action="/leads" role="search" data-tour="leads-search">
       {f.tab !== "all" && <input type="hidden" name="show" value={f.tab} />}
       {LEAD_FILTER_KEYS.filter((k) => f[k]).map((k) => (
         <input key={k} type="hidden" name={k} value={f[k]} />

@@ -12,18 +12,12 @@ type Props = {
   mine: boolean;
   sent: boolean;
   name: string;
-  /** The lead this email was written for, while it is still held (not yet sent). */
   lead: { name: string; contact: string } | null;
   step: number;
-  /** How many days a claimed lead is held. */
   holdDays: number;
   createdAt: string | null;
 };
 
-/**
- * The little moments at the top of the email page, each shown once per browser:
- * a lead you just claimed, and a follow-up you just started.
- */
 export function ArrivalMoments(p: Props) {
   const [show, setShow] = useState<{ lead: boolean; follow: boolean }>({ lead: false, follow: false });
   const ran = useRef(false);

@@ -3,10 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
-/**
- * The small-screen menu: a <details> that lists the page's parts and Sign in. It works without scripts;
- * with them, it also closes when a link is picked, when Escape is pressed or when you tap outside it.
- */
 export function LandingMenu({ links }: { links: readonly { href: string; label: string }[] }) {
   const ref = useRef<HTMLDetailsElement>(null);
 

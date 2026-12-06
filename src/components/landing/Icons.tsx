@@ -1,11 +1,5 @@
 import type { ReactNode } from "react";
 
-/*
- * Small flat drawings for the landing page, drawn like the app's menu pictures (ShellIcons.tsx):
- * a 26 x 26 grid, one colour and its darker edge, white details. The colour says what the thing is:
- * green leads, orange streaks, gold points. The small one-colour glyphs at the end are for controls.
- */
-
 function Draw({ children, size = 26 }: { children: ReactNode; size?: number }) {
   return (
     <svg viewBox="0 0 26 26" width={size} height={size} fill="none" focusable="false" aria-hidden="true">
@@ -14,7 +8,6 @@ function Draw({ children, size = 26 }: { children: ReactNode; size?: number }) {
   );
 }
 
-/** A lead contacted: a green round tile with a white envelope and a small tick. */
 export function LeadDoneIcon({ size }: { size?: number }) {
   return (
     <Draw size={size}>
@@ -26,7 +19,6 @@ export function LeadDoneIcon({ size }: { size?: number }) {
   );
 }
 
-/** Streaks: an orange flame. */
 export function FlameIcon({ size, light = false }: { size?: number; light?: boolean }) {
   return (
     <Draw size={size}>
@@ -39,7 +31,6 @@ export function FlameIcon({ size, light = false }: { size?: number; light?: bool
   );
 }
 
-/** A star, for points. */
 export function StarIcon({ size }: { size?: number }) {
   return (
     <Draw size={size}>
@@ -49,7 +40,6 @@ export function StarIcon({ size }: { size?: number }) {
   );
 }
 
-/** Small line icons for controls (play and pause). */
 export function PlayGlyph() {
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
@@ -83,7 +73,6 @@ export function ChevronGlyph() {
   );
 }
 
-/** A lock, for a lead somebody else has (the same drawing as the lead list in the app uses a padlock for). */
 export function LockGlyph() {
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
@@ -93,7 +82,6 @@ export function LockGlyph() {
   );
 }
 
-/** A small lightning bolt, for points on offer. */
 export function BoltGlyph() {
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">

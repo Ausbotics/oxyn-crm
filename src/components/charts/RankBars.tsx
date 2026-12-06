@@ -4,18 +4,11 @@ import { pct } from "./colors";
 export type RankRow = {
   label: string;
   value: number;
-  /** A mark colour (from colors.ts). Leave out for the default green. */
   color?: string;
-  /** Grey bar, for the "nothing happened" line (for example "Not sent yet"). */
   quiet?: boolean;
-  /** Replaces the "· 42%" after the number, for example "of sent". */
   note?: ReactNode;
 };
 
-/**
- * A short ranked list: a name, a thin bar, the number and its share.
- * Bars are sized against the biggest row unless `max` is given (pass the total for a funnel).
- */
 export function RankBars({ rows, total, max, labelWidth }: { rows: RankRow[]; total: number; max?: number; labelWidth?: number }) {
   const top = Math.max(1, max ?? Math.max(...rows.map((r) => r.value)));
   return (

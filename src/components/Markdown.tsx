@@ -1,10 +1,5 @@
 import type { ReactNode } from "react";
 
-/*
- * A small, safe markdown renderer: headings, bold, italic, code, links, lists and quotes.
- * It builds real elements and never injects HTML, so a note can't run anything.
- */
-
 const INLINE = /\*\*([^*]+)\*\*|\*([^*\n]+)\*|_([^_\n]+)_|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s<>()]+)/g;
 
 function inline(text: string, key: string): ReactNode[] {

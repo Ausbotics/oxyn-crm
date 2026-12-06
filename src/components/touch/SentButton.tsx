@@ -3,11 +3,6 @@
 import { POINTS_SENT } from "@/lib/game";
 import { Announce } from "@/components/celebrate/parts";
 
-/**
- * The real "I've sent it" button. It squashes on press, the words turn into a check that draws itself, it turns
- * green and a "+1" floats off it. `done` and `n` come from the page, which sets them the instant the button is pressed
- * (before the server answers) and puts them back if saving fails. Lives inside the form that runs the action.
- */
 export function SentButton({ done, n, onPress }: { done: boolean; n: number; onPress: () => void }) {
   return (
     <div className="sm-root sm-sent-wrap tt-sent">

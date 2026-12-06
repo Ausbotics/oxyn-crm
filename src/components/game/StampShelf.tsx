@@ -2,17 +2,11 @@ import { STAMPS, earnedStamps, nextStamps, type Stamp, type StampFacts } from "@
 import { Seal } from "./Seal";
 import { stampHue } from "./StampArt";
 
-/** How far along a stamp is, 0 to 1. */
 function fraction(s: Stamp, facts: StampFacts): number {
   const p = s.progress(facts);
   return p.need > 0 ? p.have / p.need : 0;
 }
 
-/**
- * The whole stamp collection in one place: the ones you have, the three closest to earning, and the rest as a
- * quiet row so you can see what else exists. It draws only the inside of a card (its own padding included), so it
- * sits under the card's title line.
- */
 export function StampShelf({ facts }: { facts: StampFacts }) {
   const got = earnedStamps(facts);
   const next = nextStamps(facts, 3);

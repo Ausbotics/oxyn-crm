@@ -3,10 +3,6 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
-/**
- * Shows the label on the button, or a spinner plus `pendingText` while its form is saving.
- * The button keeps the width of the longer label, so nothing jumps.
- */
 export function PendingLabel({ pending, pendingText, children }: { pending: boolean; pendingText: string; children: ReactNode }) {
   return (
     <span className="sbtn-stack">
@@ -25,7 +21,6 @@ type Props = Omit<ComponentPropsWithoutRef<"button">, "children" | "type"> & {
   className?: string;
 };
 
-/** A submit button for a form. Use it inside the form whose action it should run. */
 export function SubmitButton({ children, pendingText, className = "", disabled, ...rest }: Props) {
   const { pending } = useFormStatus();
   return (

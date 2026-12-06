@@ -64,6 +64,11 @@ Without a `DATABASE_URL` the data is stored in the `.data` folder, so there's no
    - `DATABASE_URL`: the Neon connection string
    - `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`, `SUPERADMIN_NAME`: the platform admin account
    - `BETTER_AUTH_SECRET`: any long random text; `BETTER_AUTH_URL` and `APP_URL`: your app's address
+   - `SLACK_ENCRYPTION_KEY` (recommended): the key that encrypts the saved Slack links in the database. Make one with
+     `openssl rand -base64 32` (it must be 32 bytes, base64). If it isn't set, the key is derived from `BETTER_AUTH_SECRET`,
+     so **changing `BETTER_AUTH_SECRET` would make every saved Slack link unreadable** (people would have to paste them
+     again). Set `SLACK_ENCRYPTION_KEY` explicitly and keep it; changing it has the same effect. Links saved before
+     encryption existed are encrypted by the hourly cron run, or when they are next saved.
 4. Click **Deploy**. Sign up, start your organization, then invite your team from **Team**.
 
 The platform admin account is created automatically when the app starts.

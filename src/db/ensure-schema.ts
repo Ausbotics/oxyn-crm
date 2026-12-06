@@ -3,15 +3,10 @@ import { readMigrationFiles } from "drizzle-orm/migrator";
 import path from "node:path";
 import type { Db, Migrate } from "./connect";
 
-/** The drivers return either a list of rows or an object holding them. */
 function rowsOf<T>(result: unknown): T[] {
   return Array.isArray(result) ? (result as T[]) : ((result as { rows?: T[] }).rows ?? []);
 }
 
-/**
- * Brings the database up to date. Costs a single quick question when nothing is needed.
- * Returns whether any user exists yet (so the first admin can be created).
- */
 export async function ensureSchema(db: Db, migrate: Migrate): Promise<{ hasUsers: boolean }> {
   const migrationsFolder = path.join(process.cwd(), "drizzle");
   const migrations = readMigrationFiles({ migrationsFolder });
@@ -25,13 +20,8 @@ export async function ensureSchema(db: Db, migrate: Migrate): Promise<{ hasUsers
     );
     if (Number(row?.m) >= latest) return { hasUsers: Boolean(row?.has_users) };
   } catch {
-    // First start on this database: the tables below don't exist yet.
   }
 
-  // A database made before Drizzle (same tables, created by hand, even from an older version
-  // of the app): note that the first migration is already in place instead of creating it again.
-  // The next migration brings an older layout up to date. If the last two indexes below are
-  // missing, an earlier first start was cut short, so the first migration simply runs again.
   const baseline = migrations[0];
   await db.execute(sql`CREATE SCHEMA IF NOT EXISTS drizzle`);
   await db.execute(

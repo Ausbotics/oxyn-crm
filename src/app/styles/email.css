@@ -1,15 +1,9 @@
-/* One email's page: the steps to send it, then its numbers, chart and activity.
-   Also the public shared page (/share/...), which shows the same results to someone signed out. */
 .email-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--gap); align-items: start; }
 .email-side { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 
-/* A time as a headline number ("3 Nov, 13:17") is smaller than a count. */
 .stat .v .stat-when { font-size: 24px; letter-spacing: -0.01em; display: inline-block; padding-top: 6px; }
 .stat .v .stat-when .faint { font-size: 28px; }
 
-/* ---------- Not sent yet: three steps ----------
-   Each step has a small square. Waiting: dashed (the app's "not yet"). The step to do now: solid blue.
-   Finished: soft green with a drawn tick. */
 .step-list { list-style: none; margin: 0; padding: 0; }
 .step { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 16px; padding: 22px var(--pad); border-bottom: 1px solid var(--a-line-soft); }
 .step:last-child { border-bottom: 0; }
@@ -28,19 +22,17 @@
 .step.current h3 { color: var(--ink); }
 .step.done .step-n { background: var(--g-green-wash); border: 1.5px solid color-mix(in oklab, var(--g-green) 45%, transparent); color: var(--g-green-ink); }
 .step.done h3 { color: var(--ink); }
-/* What the send earns: a small orange chip (orange is points everywhere in the app). */
 .step-body > p.step-worth {
   align-self: flex-start; padding: 5px 12px; border-radius: 12px; font-size: var(--fs-small);
   background: var(--g-orange-wash); color: var(--g-orange-ink);
 }
 
-/* ---------- Right column ---------- */
 .fact dd.fact-long { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-quiet { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
-/* ---------- The shared page (signed out) ---------- */
 .share-main { max-width: 760px; }
 .share-brand { padding-bottom: 4px; }
+.share-main .page-head h1, .share-main .page-head .titles p { overflow-wrap: anywhere; }
 .share-foot { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-small); color: var(--ink-3); }
 
 @media (max-width: 1100px) {
@@ -50,6 +42,5 @@
   .stat .v .stat-when { font-size: 19px; padding-top: 4px; }
   .step { gap: 12px; padding: 18px var(--pad); }
 }
-/* Quiet buttons at the foot of the right column keep their words at the left edge. */
 .side-quiet .sbtn-stack { justify-items: start; }
 .share-main .stat .v .stat-when { font-size: 20px; white-space: nowrap; }

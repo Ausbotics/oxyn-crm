@@ -6,17 +6,12 @@ import { Avatar } from "@/components/ui";
 import { StampShelf } from "./StampShelf";
 import { StreakDots } from "./StreakDots";
 
-/** What the server knows about a person; the browser adds the streaks (they depend on the viewer's own days). */
 export type ServerFacts = Omit<StampFacts, "bestStreak90">;
 type Person = { id: string; name: string; admin: boolean };
 type Worked = { streak: number; bestInPeriod: number; facts: StampFacts; stamps: number; recent: { key: string; date: Date; sent: boolean }[] };
 
 const Ctx = createContext<Map<string, Worked> | null>(null);
 
-/**
- * Works out everyone's streaks and stamps once, in the browser, from the send times of the last 90 days.
- * `span` is how many days back the "longest streak" leader looks (7, 30 or 90).
- */
 export function GameData({
   people,
   facts,
@@ -56,21 +51,18 @@ function useWorked(id: string): Worked | null {
 
 const daysWord = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 
-/** A person's current streak, for the ranking. */
 export function StreakCell({ id }: { id: string }) {
   const w = useWorked(id);
   if (!w) return <span> </span>;
   return w.streak ? <span>{daysWord(w.streak)}</span> : <span className="faint">—</span>;
 }
 
-/** How many stamps a person has, for the ranking. */
 export function StampCountCell({ id }: { id: string }) {
   const w = useWorked(id);
   if (!w) return <span> </span>;
   return w.stamps ? <span data-tip={`${w.stamps} of ${STAMPS.length} stamps`} className="tip-right">{w.stamps}</span> : <span className="faint">—</span>;
 }
 
-/** The viewer's streak as a headline number, with their last 10 working days as small squares under it. */
 export function StreakValue({ id }: { id: string }) {
   const w = useWorked(id);
   return <>{w ? daysWord(w.streak) : " "}</>;
@@ -82,7 +74,6 @@ export function StreakDays({ id }: { id: string }) {
   return <StreakDots days={w.recent} />;
 }
 
-/** The "Longest streak" leader for the period, worked out in the browser. */
 export function StreakLeader({ people, meId, spanLabel }: { people: Person[]; meId: string; spanLabel: string }) {
   const all = useContext(Ctx);
   if (!all) return <LeaderBody title="Longest streak" />;
@@ -100,7 +91,6 @@ export function StreakLeader({ people, meId, spanLabel }: { people: Person[]; me
   );
 }
 
-/** One cell of the leaders strip: a plain title, who leads, and the number that earned it. */
 export function LeaderBody({
   title,
   rule,
@@ -138,7 +128,6 @@ export function LeaderBody({
   );
 }
 
-/** The viewer's stamps: the ones they have, the next few to aim for, and the rest still to find. */
 export function YourStamps({ id }: { id: string }) {
   const w = useWorked(id);
   const f = w?.facts;

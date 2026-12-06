@@ -3,7 +3,6 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { splitTags } from "./lead-format";
 
-/** Tags as little chips: type and press comma or Enter to add, Backspace to take the last one off. */
 export function TagInput({ idPrefix, value, onChange, suggestions = [] }: { idPrefix: string; value: string; onChange: (v: string) => void; suggestions?: string[] }) {
   const id = `${idPrefix}-tags`;
   const [draft, setDraft] = useState("");
@@ -18,7 +17,7 @@ export function TagInput({ idPrefix, value, onChange, suggestions = [] }: { idPr
   };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" || e.key === ",") {
-      e.preventDefault(); // Enter here adds a tag; it doesn't save the lead
+      e.preventDefault();
       if (draft.trim()) add(draft);
     } else if (e.key === "Backspace" && !draft && chips.length) {
       write(chips.slice(0, -1));
@@ -50,7 +49,6 @@ export function TagInput({ idPrefix, value, onChange, suggestions = [] }: { idPr
           placeholder={chips.length ? "" : "warm, saas"}
           aria-describedby={`${id}-hint`}
           onChange={(e) => {
-            // Picking a suggestion from the list fills the box with exactly that tag: add it straight away.
             const v = e.target.value;
             const hit = left.find((s) => s === v);
             const kind = (e.nativeEvent as InputEvent).inputType;

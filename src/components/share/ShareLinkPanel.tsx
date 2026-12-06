@@ -11,13 +11,11 @@ function when(iso: string | null) {
   return `Works until ${d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
-/** The "Link anyone can open" part: copy, make a new link, or stop sharing. */
 export function ShareLinkPanel({ ops, state, base }: { ops: ShareOps; state: ShareState; base: string }) {
   const { kind, targetId, busy, setBusy, setError, setNote, reload } = ops;
   const [expiry, setExpiry] = useState("never");
   const [copied, setCopied] = useState(false);
   const [, start] = useTransition();
-  // Stop sharing switches the link off at once. If the server says no, the link comes back.
   const [shown, switchOff] = useOptimistic<ShareState, ShareState>(state, (_before, next) => next);
   const field = useRef<HTMLInputElement>(null);
 
@@ -45,13 +43,18 @@ export function ShareLinkPanel({ ops, state, base }: { ops: ShareOps; state: Sha
     setError(null);
     setNote(null);
     start(async () => {
-      const r = await createShareLink(kind, targetId, expiry);
-      if (!r.ok) setError(r.message);
-      else {
-        await reload();
-        await copy(r.url);
+      try {
+        const r = await createShareLink(kind, targetId, expiry);
+        if (!r.ok) setError(r.message);
+        else {
+          await reload();
+          await copy(r.url);
+        }
+      } catch {
+        setError("Couldn't make the link just now. Please try again.");
+      } finally {
+        setBusy(null);
       }
-      setBusy(null);
     });
   };
 
@@ -60,13 +63,18 @@ export function ShareLinkPanel({ ops, state, base }: { ops: ShareOps; state: Sha
     setError(null);
     start(async () => {
       switchOff({ ...state, link: null, legacyPath: null });
-      const r = await stopSharing(kind, targetId);
-      if (!r.ok) setError(r.message);
-      else {
-        setNote("The link is off. Anyone who has it can't open it now.");
-        await reload();
+      try {
+        const r = await stopSharing(kind, targetId);
+        if (!r.ok) setError(r.message);
+        else {
+          setNote("The link is off. Anyone who has it can't open it now.");
+          await reload();
+        }
+      } catch {
+        setError("Couldn't stop sharing just now. The link is still on. Please try again.");
+      } finally {
+        setBusy(null);
       }
-      setBusy(null);
     });
   };
 

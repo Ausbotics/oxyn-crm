@@ -3,11 +3,6 @@
 import { useEffect, useId, useRef, type FormEvent, type ReactNode } from "react";
 import { SubmitButton } from "./SubmitButton";
 
-/**
- * The shell for a create or edit form: a title, a body that scrolls on its own, and
- * Cancel + the one main button pinned at the bottom so they are always in view.
- * It owns the <form>, so don't put another form or more action buttons inside.
- */
 export function FormModal({
   open,
   onClose,
@@ -16,6 +11,7 @@ export function FormModal({
   action,
   onSubmit,
   submitLabel,
+  submitDisabled,
   pendingText,
   error,
   note,
@@ -29,15 +25,16 @@ export function FormModal({
   action: (form: FormData) => void;
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
   submitLabel: string;
+  submitDisabled?: boolean;
   pendingText: string;
   error?: string;
-  /** One quiet line in the footer, after "* Required". */
   note?: string;
   size?: "md" | "full";
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const pressedOnBackdrop = useRef(false);
 
   useEffect(() => {
     const d = ref.current;
@@ -52,8 +49,12 @@ export function FormModal({
       className={`modal modal-${size}`}
       aria-labelledby={titleId}
       onClose={onClose}
+      onPointerDown={(e) => {
+        pressedOnBackdrop.current = e.target === ref.current;
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) onClose(); // a click on the dimmed area around the form
+        if (e.target === ref.current && pressedOnBackdrop.current) onClose();
+        pressedOnBackdrop.current = false;
       }}
     >
       <form noValidate action={action} onSubmit={onSubmit} className="modal-form">
@@ -78,7 +79,7 @@ export function FormModal({
           <button type="button" className="a-btn a-btn-ghost" onClick={onClose}>
             Cancel
           </button>
-          <SubmitButton className="a-btn" pendingText={pendingText}>
+          <SubmitButton className="a-btn" pendingText={pendingText} disabled={submitDisabled}>
             {submitLabel}
           </SubmitButton>
         </footer>
@@ -87,7 +88,6 @@ export function FormModal({
   );
 }
 
-/** A group of fields about one decision, with a short title and one line saying why. */
 export function FormSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
     <section className="form-section">
@@ -100,7 +100,6 @@ export function FormSection({ title, description, children }: { title: string; d
   );
 }
 
-/** Two or three short, related fields side by side (one per line on a phone). */
 export function FormRow({ columns = 2, children }: { columns?: 2 | 3; children: ReactNode }) {
   return <div className={`form-row form-row-${columns}`}>{children}</div>;
 }

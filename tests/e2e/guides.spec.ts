@@ -1,7 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { newOwner, openAs, sql } from "./helpers";
 
-/** Press Next until the button says Done, then press Done. Returns how many steps there were. */
 async function walkToDone(page: Page): Promise<number> {
   const popover = page.locator(".driver-popover");
   await popover.first().waitFor({ state: "visible" });
@@ -10,7 +9,7 @@ async function walkToDone(page: Page): Promise<number> {
     steps++;
     const next = page.locator(".driver-popover-next-btn");
     await expect(next).toBeVisible();
-    await page.waitForTimeout(400); // let the step finish moving
+    await page.waitForTimeout(400);
     const label = (await next.innerText()).trim();
     await next.click();
     if (label === "Done") break;
@@ -35,7 +34,6 @@ test.describe("page guides", () => {
     await page.waitForTimeout(3000);
     await expect(page.locator(".driver-popover")).toHaveCount(0);
 
-    // A task guide from the Guide menu.
     await page.getByRole("button", { name: "Guide" }).first().click();
     await page.getByRole("menuitem", { name: "Log your first email" }).click();
     expect(await walkToDone(page)).toBeGreaterThan(1);

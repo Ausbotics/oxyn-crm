@@ -1,20 +1,17 @@
 import "server-only";
 import type { ShareKind } from "@/domain/types";
 import { randomToken } from "@/lib/ids";
-import type { Repositories } from "@/server/repositories";
 import type { ShareListItem, ShareRecord } from "@/server/repositories/contracts/share";
 import { NotificationService } from "./notification.service";
-import type { Ctx } from "./base";
+import { isTeamAdmin, type Ctx, type RepoSlice } from "./base";
 import { isPublicKind, SHARE_KIND_RULES, type PublicPage } from "./share-kinds";
 
 export type { PublicPage } from "./share-kinds";
 
 export type Expiry = "never" | "7" | "30";
 
-/** What a person sees in the Share menu. */
 export type ShareState = {
   link: { id: string; path: string; expiresAt: string | null; views: number } | null;
-  /** The older link (emails.share_token), if the email still has one. */
   legacyPath: string | null;
   mates: { id: string; name: string }[];
   canPublic: boolean;
@@ -22,13 +19,13 @@ export type ShareState = {
 
 export type Result<T = unknown> = ({ ok: true } & T) | { ok: false; message: string };
 
-/** Where each kind of thing lives in the app (for notices and "open it"). */
 export const hrefFor = (kind: ShareKind, targetId: string | null): string => SHARE_KIND_RULES[kind].href(targetId);
 
-export class ShareService {
-  constructor(private readonly repos: Repositories) {}
+export type ShareRepos = RepoSlice<"shares" | "members" | "organizations" | "audit" | "users" | "notifications">;
 
-  /** Whether a teammate shared this thing with the signed-in person (lets a member open a teammate's email read-only). */
+export class ShareService {
+  constructor(private readonly repos: ShareRepos) {}
+
   async isSharedWithMe(ctx: Ctx, kind: ShareKind, targetId: string): Promise<boolean> {
     return this.repos.shares.isSharedWith(ctx.orgId, ctx.userId, kind, targetId);
   }
@@ -67,7 +64,6 @@ export class ShareService {
     };
   }
 
-  /** Makes a public link (replaces this person's earlier link for the same thing). Returns the path. */
   async createLink(ctx: Ctx, kind: ShareKind, targetId: string | null | undefined, expiry: Expiry): Promise<Result<{ path: string }>> {
     if (!isPublicKind(kind)) return { ok: false, message: "This can only be shared with a teammate." };
     const tid = this.target(kind, targetId);
@@ -109,13 +105,12 @@ export class ShareService {
     return { ok: true, name: mate.name };
   }
 
-  /** Turns off every public link for this thing that the person may turn off (an admin may turn off anyone's). */
   async stopSharing(ctx: Ctx, kind: ShareKind, targetId: string | null | undefined): Promise<Result> {
     const tid = this.target(kind, targetId);
     const auth = await this.authorize(ctx, kind, tid);
     if (!auth.ok) return auth;
     const active = await this.repos.shares.listActivePublic(ctx.orgId, kind, tid);
-    const ids = active.filter((s) => ctx.role === "admin" || s.createdBy === ctx.userId).map((s) => s.id);
+    const ids = active.filter((s) => isTeamAdmin(ctx) || s.createdBy === ctx.userId).map((s) => s.id);
     const n = await this.repos.shares.revoke(ctx.orgId, ids);
     if (kind === "email" && tid && (await this.repos.shares.legacyTokenOf(ctx.orgId, tid))) {
       await this.repos.shares.clearLegacyToken(ctx.orgId, tid);
@@ -124,10 +119,9 @@ export class ShareService {
     return { ok: true };
   }
 
-  /** Switches one share off from the Shared page (its maker or an admin). */
   async revoke(ctx: Ctx, shareId: string): Promise<Result> {
     const s = await this.repos.shares.find(ctx.orgId, shareId);
-    if (!s || (s.createdBy !== ctx.userId && ctx.role !== "admin")) return { ok: false, message: "We couldn't find that share." };
+    if (!s || (s.createdBy !== ctx.userId && !isTeamAdmin(ctx))) return { ok: false, message: "We couldn't find that share." };
     const n = await this.repos.shares.revoke(ctx.orgId, [s.id]);
     if (n) await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "share.revoke", targetType: s.kind, targetId: s.targetId ?? undefined, meta: { shareId: s.id } });
     return { ok: true };
@@ -141,26 +135,28 @@ export class ShareService {
     return this.repos.shares.listForRecipient(ctx.orgId, ctx.userId, 200);
   }
 
-  /**
-   * What a visitor with this link may see, or null when the link is wrong, turned off or has run out.
-   * `viewerId` is the signed-in person, if any: their own looks are not counted.
-   */
-  async openPublic(token: string, viewerId?: string | null): Promise<PublicPage | null> {
+  async openPublic(token: string, viewerId?: string | null, opts: { countView?: boolean } = {}): Promise<PublicPage | null> {
     const share = await this.repos.shares.findByToken(token);
-    if (share) return this.openShare(share, viewerId);
-    // The older per-email links keep working.
+    if (share) return this.openShare(share, viewerId, opts.countView !== false);
     const legacy = await this.repos.shares.findEmailByLegacyToken(token);
-    if (!legacy) return null;
+    if (!legacy || !(await this.orgIsActive(legacy.orgId))) return null;
     const data = await this.repos.shares.emailData(legacy.orgId, legacy.id);
     return data ? { kind: "email", data } : null;
   }
 
-  private async openShare(share: ShareRecord, viewerId?: string | null): Promise<PublicPage | null> {
+  private async orgIsActive(orgId: string): Promise<boolean> {
+    const org = await this.repos.organizations.findById(orgId);
+    return Boolean(org && !org.suspendedAt);
+  }
+
+  private async openShare(share: ShareRecord, viewerId: string | null | undefined, countView: boolean): Promise<PublicPage | null> {
     if (share.revokedAt || (share.expiresAt && share.expiresAt.getTime() <= Date.now())) return null;
     const load = SHARE_KIND_RULES[share.kind].loadPublic;
-    if (!load) return null;
+    if (!load || !(await this.orgIsActive(share.orgId))) return null;
+    const maker = await this.repos.members.find(share.orgId, share.createdBy);
+    if (!maker?.active) return null;
     const page = await load(this.repos, share);
-    if (page && viewerId !== share.createdBy) await this.repos.shares.recordView(share.id);
+    if (page && countView && viewerId !== share.createdBy) await this.repos.shares.recordView(share.id);
     return page;
   }
 }

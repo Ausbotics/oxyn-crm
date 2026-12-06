@@ -12,13 +12,10 @@ type Props = {
   open: boolean;
   details: Partial<Record<LeadField, string | null>>;
   suggestions?: LeadSuggestions;
-  /** A line under the title, e.g. who added the lead and when. */
   note?: string;
-  /** Show as an item in a lead's "⋯" menu (icon and words) instead of the bare pencil. */
   asItem?: boolean;
 };
 
-/** The pencil on a lead's line: change its details. The email can only change while the lead is open. */
 export function EditLead(props: Props) {
   const [open, setOpen] = useState(false);
   const pencil = (
@@ -30,7 +27,7 @@ export function EditLead(props: Props) {
   return (
     <>
       {props.asItem ? (
-        <button type="button" role="menuitem" className="rm-item" onClick={() => setOpen(true)}>
+        <button type="button" className="rm-item" onClick={() => setOpen(true)}>
           {pencil}
           Edit details
         </button>

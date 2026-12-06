@@ -1,6 +1,3 @@
-/* Live celebrations: the centred card, the corner cards and the floating "+N". Same house style as arcade.css:
-   hairline white cards, soft shadow, flat colour, no glows. */
-
 .live-scrim { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .28); animation: live-fade 200ms ease-out both; }
 .live-card {
   display: flex; flex-direction: column; align-items: center; gap: 14px; box-sizing: border-box;
@@ -22,12 +19,12 @@
 .live-toast-x.btn { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; padding: 0; color: var(--a-ink-3); }
 .live-mini { width: 100%; zoom: .85; }
 .live-line { margin: 0; font-size: 15px; font-weight: 500; color: var(--a-ink); text-align: center; }
-.live-link { font-size: 13px; font-weight: 500; color: var(--a-blue-ink); text-decoration: none; border-radius: 4px; }
+.live-link { font-size: 13px; font-weight: 500; color: var(--a-sel-ink); text-decoration: none; border-radius: 4px; }
 .live-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .live-chip {
   position: fixed; z-index: 65; pointer-events: none; padding: 3px 10px; border-radius: 999px;
-  background: var(--a-green); color: #fff; font-size: 14px; font-weight: 500;
+  background: var(--a-green-edge); color: #fff; font-size: 14px; font-weight: 500;
   animation: live-float 1300ms var(--cel-out, ease-out) both;
 }
 .live-chip.live-calm { animation: live-hold 1600ms ease both; }

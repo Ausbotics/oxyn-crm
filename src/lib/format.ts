@@ -21,7 +21,6 @@ export function percent(part: number, whole: number): string {
   return `${Math.round((part / whole) * 100)}%`;
 }
 
-/** A short, human name for the app or device behind a user agent. */
 export function deviceName(ua: string | null | undefined): string {
   if (!ua) return "Unknown device";
   if (/Outlook|ms-office|Microsoft Office/i.test(ua)) return "Outlook";
@@ -45,6 +44,8 @@ export function normaliseUrl(raw: string): string | null {
   }
 }
 
+export const MAX_EMAIL_LENGTH = 254;
+
 export function isEmail(s: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+  return s.length <= MAX_EMAIL_LENGTH && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 }

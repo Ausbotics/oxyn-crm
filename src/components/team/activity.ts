@@ -1,4 +1,3 @@
-/** Activity-list entries, as one plain sentence each. Shared by the Team page and the platform console. */
 export type ActivityLine = {
   id: number;
   action: string;
@@ -13,7 +12,6 @@ const SETTING_WORD: Record<string, string> = { name: "name", slug: "web address"
 
 const str = (v: unknown) => (typeof v === "string" && v ? v : "");
 
-/** What the dot beside the line looks like: people (blue), invites (green), settings (grey), warnings (red). */
 export function activityTone(action: string): "people" | "invite" | "settings" | "warn" {
   if (/delete|remove|suspend|ban|pause/.test(action) && !/unpause|unsuspend|unban/.test(action)) return "warn";
   if (action.startsWith("invite") || action === "member.join") return "invite";
@@ -23,7 +21,6 @@ export function activityTone(action: string): "people" | "invite" | "settings" |
 
 type Describe = (who: string, name: string, m: Record<string, unknown>) => string;
 
-/** One sentence per recorded action. To describe a new action, add a line here. */
 const DESCRIBERS: Record<string, Describe> = {
   "member.role": (who, name, m) => `${who} made ${name} ${ROLE_WORD[str(m.to)] ?? str(m.to)}`,
   "member.pause": (who, name) => `${who} paused ${name}`,
@@ -57,7 +54,6 @@ export function describeActivity(e: ActivityLine): string {
   const m = e.meta ?? {};
   const describe = Object.prototype.hasOwnProperty.call(DESCRIBERS, e.action) ? DESCRIBERS[e.action] : undefined;
   if (describe) return describe(who, str(m.name) || "someone", m);
-  // Something another part of the app recorded, like "lead.import": say it as words.
   const words = e.action.replace(/[._]/g, " ").trim();
   return `${who}: ${words}`;
 }

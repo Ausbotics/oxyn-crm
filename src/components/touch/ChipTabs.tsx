@@ -4,14 +4,8 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Announce } from "@/components/celebrate/parts";
 
-/** `count` is optional: leave it out when the totals are shown elsewhere on the page. */
 export type ChipTab = { key: string; label: string; count?: number; href: string };
 
-/**
- * Filter tabs that are real links (they work without scripts). On press, one soft highlight slides to the pressed
- * chip straight away, before the new page arrives, and its number gives a small bump. Every press plays it,
- * also on the chip that is already chosen.
- */
 export function ChipTabs({ tabs, current, label, className = "", tour }: { tabs: ChipTab[]; current: string; label: string; className?: string; tour?: string }) {
   const [active, setActive] = useState(current);
   const [tick, setTick] = useState(0);

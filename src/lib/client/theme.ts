@@ -1,12 +1,11 @@
 import { hasConsentClient } from "@/lib/client/consent";
 import { THEME_COOKIE, type Theme } from "@/lib/theme";
 
-/** Light, dark or "match my device": changes the page at once and remembers the choice in a cookie (same as the user menu). */
 export function applyTheme(next: Theme) {
   const root = document.documentElement;
   if (next === "system") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", next);
-  if (!hasConsentClient("preferences")) return; // not allowed to remember: it still changes for now
+  if (!hasConsentClient("preferences")) return;
   const secure = window.location.protocol === "https:" ? "; secure" : "";
   document.cookie =
     next === "system"

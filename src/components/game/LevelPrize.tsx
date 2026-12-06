@@ -6,34 +6,8 @@ import { Beads, FINIAL_CROWN, FINIAL_STAR, GLYPHS, Laurel, Ribbon, Studs } from 
 export { PRIZES, hueStyle, prizeFor };
 export type { Prize, PrizeHue, PrizeLook, PrizeSize, PrizeState };
 
-/*
- * One prize for every level, twenty in all.
- *
- * Each is a small flat emblem with its own outline and its own drawn object inside: a round medal with a sprout, a scalloped
- * rosette with a bow, a hexagon with a bell, and so on. It is drawn on a 48 x 48 board; the objects are drawn on a 24 x 24 grid
- * (round caps and joins) and set in the middle of the medal.
- *
- * The set grows grander as you climb. Levels 1 to 12 are plain medals. Levels 13 to 16 sit above a ribbon (the number is on it).
- * Levels 17 to 20 are wreathed in a laurel with a star or a crown on top. Past Level 20 the twenty start again, each ringed
- * with a row of beads (more rings the more times round).
- *
- * Won prizes wear their colour: a band of the hue, a soft wash for the face, the object in ink with a touch of the hue.
- * The next prize is the same emblem as a dashed outline in its hue (so you can see what you are heading for).
- * Later ones are the same, dashed in grey. The colours come from the stylesheet (game-level.css) through three custom
- * properties set on the element (see hueStyle).
- */
-
 const SAY: Record<PrizeState, string> = { reached: "your level", passed: "won", next: "the next level", later: "not yet won" };
 
-/**
- * The prize for one level.
- *  reached: the level you are on (full colour)      passed: a level you have won (full colour)
- *  next:    the same emblem, dashed, in its colour  later:  the same emblem, dashed, in grey
- * `showNumber` puts the level number on it: by default on sm (the number is the content) and xl (a small numeral on the ribbon
- * or under the drawing). On md it swaps the drawing for the number; on lg it adds a small number plate.
- * From Level 13 the ribbon, laurel and crest only show on lg and xl; smaller, you see the medal alone.
- * Set `decorative` when words beside it already name the level and prize.
- */
 export function LevelPrize({
   level,
   state = "reached",
@@ -66,14 +40,12 @@ export function LevelPrize({
   const kMedal = frame ? MEDAL_K[frame] : 1;
   const px = PX[size] / 48;
 
-  // The drawing, centred on the face (higher up when a numeral goes under it).
   const gs = size === "xl" ? (sh.xs ?? DRAW.xl) : DRAW[size];
   const [gx, gy] = under ? sh.atNum : sh.at;
   const glyphT = `translate(${num(gx - 12 * gs)} ${num(gy - 12 * gs)}) scale(${gs})`;
   const draw = { "--gw": num(LINE[size] / (gs * px * kMedal)) } as CSSProperties;
   const edge = { strokeWidth: num(EDGE[size] / (px * kMedal)) };
 
-  // A numeral that fills the face (sm and md), or sits under the drawing (xl), or in a plate (lg).
   let numEl: ReactNode = null;
   if (numberOnly) {
     const fs = size === "sm" ? [26, 22.5, 18][digits - 1] * (p.art === 3 ? 0.9 : 1) : [19, 16.5, 13][digits - 1];

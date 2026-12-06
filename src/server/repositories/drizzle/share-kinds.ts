@@ -3,16 +3,10 @@ import type { Db } from "@/db";
 import { emails, leads, type ShareKind } from "@/db/schema";
 import type { ShareTargetInfo } from "../contracts/share";
 
-/**
- * What the storage knows about each kind of shareable thing. A kind is either one fixed thing (the
- * leaderboard) with a fixed name, or a row looked up by id. Adding a kind means adding one entry here.
- */
 type KindStore =
   | { fixed: { label: string } }
   | {
-      /** The thing, for the "may I share this" check. Null when it is not in that organization. */
       find(db: Db, orgId: string, targetId: string): Promise<ShareTargetInfo | null>;
-      /** Plain-words names for many things at once (the Shared page), keyed by id. */
       labels(db: Db, orgId: string, ids: string[]): Promise<Map<string, string>>;
     };
 

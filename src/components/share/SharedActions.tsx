@@ -3,11 +3,9 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { revokeShare } from "@/app/share-actions";
 
-/** Copy the link / switch the share off, for one row on the Shared page. */
 export function SharedActions({ shareId, url }: { shareId: string; url: string | null }) {
   const [copied, setCopied] = useState(false);
   const [off, setOff] = useState(false);
-  // Stop sharing shows "Turned off" at once. If the server says no, the row goes back and says why.
   const [gone, showGone] = useOptimistic<boolean, boolean>(off, (_before, next) => next);
   const [failed, setFailed] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -41,9 +39,13 @@ export function SharedActions({ shareId, url }: { shareId: string; url: string |
           start(async () => {
             setFailed(null);
             showGone(true);
-            const r = await revokeShare(shareId);
-            if (r.ok) setOff(true);
-            else setFailed(r.message);
+            try {
+              const r = await revokeShare(shareId);
+              if (r.ok) setOff(true);
+              else setFailed(r.message);
+            } catch {
+              setFailed("Couldn't turn that off just now. Please try again.");
+            }
           })
         }
       >

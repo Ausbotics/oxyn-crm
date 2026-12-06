@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ordinal } from "@/lib/game";
 import { weekRace, weekStandings, type WeekRow } from "@/lib/goals";
 import { useNow } from "./useNow";
@@ -12,16 +12,11 @@ const TOP = 18;
 const BOTTOM = 146;
 const XS = Array.from({ length: 7 }, (_, i) => 44 + i * 85);
 
-/** Round the top of the scale up to a tidy number, with four even steps. */
 function scaleTop(max: number): number {
   const step = Math.max(1, Math.ceil(max / 3 / 5) * 5);
   return step * 3;
 }
 
-/**
- * "Points this week": you (blue) against the person in first place (grey), a point for each day of the last 7.
- * If you are first, the grey line is whoever is second. Hover or tab to a day to see the numbers.
- */
 export function WeekChart({ rows, meId }: { rows: WeekRow[]; meId: string }) {
   const now = useNow();
   const [hover, setHover] = useState<number | null>(null);
@@ -115,7 +110,7 @@ export function WeekChart({ rows, meId }: { rows: WeekRow[]; meId: string }) {
           ))}
         </svg>
         {hover !== null && (
-          <div className={`h-tip${hover === 0 ? " h-tip-l" : hover === 6 ? " h-tip-r" : ""}`} style={{ left: `${(XS[hover] / W) * 100}%` }} role="tooltip">
+          <div className="h-tip" style={{ left: `${(XS[hover] / W) * 100}%`, "--x": (XS[hover] / W) * 100 } as CSSProperties} role="tooltip">
             <span className="h-tip-date">{dayName(hover)}</span>
             <span className="h-tip-row">
               <span className="h-dot" style={{ background: "var(--a-blue)" }} />

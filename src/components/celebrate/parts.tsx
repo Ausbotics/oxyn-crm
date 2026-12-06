@@ -2,16 +2,11 @@
 
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 
-/** True when the device asks for less motion, or when the showroom's calm switch is on. */
 export function wantsCalm(calm?: boolean): boolean {
   if (calm) return true;
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/**
- * A number that counts from `from` to `to` (eases out), starting after `delay` ms. `landed` turns true when it
- * arrives, so the final digit can give one small tick. Calm mode jumps straight to `to` with no tick.
- */
 export function useCount(from: number, to: number, delay: number, duration: number, calm?: boolean): { value: number; landed: boolean } {
   const [state, setState] = useState({ value: from, landed: false });
   useEffect(() => {
@@ -40,12 +35,10 @@ export function useCount(from: number, to: number, delay: number, duration: numb
   return state;
 }
 
-/** The plain number version of useCount. */
 export function useCountUp(from: number, to: number, delay: number, duration: number, calm?: boolean): number {
   return useCount(from, to, delay, duration, calm).value;
 }
 
-/** A counting number whose last step gives one small 1.08 scale tick. */
 export function Count({ from, to, delay, duration, calm, suffix }: { from: number; to: number; delay: number; duration: number; calm?: boolean; suffix?: string }) {
   const { value, landed } = useCount(from, to, delay, duration, calm);
   return (
@@ -56,7 +49,6 @@ export function Count({ from, to, delay, duration, calm, suffix }: { from: numbe
   );
 }
 
-/** Runs `fn` once after `ms`. */
 export function useAfter(ms: number, fn?: () => void) {
   const ref = useRef(fn);
   ref.current = fn;
@@ -68,7 +60,6 @@ export function useAfter(ms: number, fn?: () => void) {
   }, [ms, !!fn]);
 }
 
-/** A hidden line that screen readers announce once, a moment after the celebration starts. */
 export function Announce({ text, delay = 120 }: { text: string; delay?: number }) {
   const [said, setSaid] = useState("");
   useEffect(() => {
@@ -82,10 +73,6 @@ export function Announce({ text, delay = 120 }: { text: string; delay?: number }
   );
 }
 
-/**
- * Restarts every CSS animation running inside `el`, cleanly, from the beginning. Safe to call as fast as the
- * person can press: each call just starts over.
- */
 export function restartAnimations(el: HTMLElement | null) {
   if (!el || typeof el.getAnimations !== "function") return;
   const targets = new Set<HTMLElement>();
@@ -103,20 +90,12 @@ export function restartAnimations(el: HTMLElement | null) {
   });
 }
 
-/**
- * Wraps a celebration so a changing `play` number starts it over from the top (the animation, the counting
- * numbers and the `onDone` timer). The app can bump the number each time the event happens.
- */
 export function withReplay<P extends { play?: number }>(Inner: ComponentType<P>, name: string): ComponentType<P> {
   const Wrapped = (props: P) => <Inner key={props.play ?? 0} {...props} />;
   Wrapped.displayName = name;
   return Wrapped;
 }
 
-/**
- * The main object of a celebration. When `onReplay` is given, a real transparent button covers it
- * ("Play again"), and the object lifts 2px with a thin deeper edge on hover. Without it, it is just a wrapper.
- */
 export function Obj({ onReplay, className = "", style, children }: { onReplay?: () => void; className?: string; style?: CSSProperties; children: ReactNode }) {
   return (
     <span className={`cel-objwrap${onReplay ? " cel-objwrap-on" : ""}${className ? ` ${className}` : ""}`} style={style}>
@@ -126,14 +105,12 @@ export function Obj({ onReplay, className = "", style, children }: { onReplay?: 
   );
 }
 
-/** A soft flat ellipse under something that drops, bounces or swings. Its own keyframes come from `className`. */
 export function Shadow({ className = "" }: { className?: string }) {
   return <span className={`cel-shadow ${className}`} aria-hidden="true" />;
 }
 
 export type AvatarHue = "blue" | "green" | "orange" | "pink" | "purple" | "teal";
 
-/** A round coloured initial, like the app's people avatars. */
 export function Avatar({ name, hue, className = "" }: { name: string; hue: AvatarHue; className?: string }) {
   return (
     <span className={`a-avatar cel-av ${className}`} style={{ ["--a-fill" as string]: `var(--a-${hue})` }} aria-hidden="true">
@@ -142,7 +119,6 @@ export function Avatar({ name, hue, className = "" }: { name: string; hue: Avata
   );
 }
 
-/** Ten rays: each a little different (length, thickness, delay), the same every time. */
 const RAYS = [
   { a: 0, len: 19, w: 6, d: 0 },
   { a: 36, len: 12, w: 5, d: 46 },
@@ -156,7 +132,6 @@ const RAYS = [
   { a: 324, len: 12, w: 5, d: 34 },
 ];
 
-/** Four tiny four-point stars around the object, in a fixed spread. */
 const SPARKS = [
   { x: -74, y: -50, s: 8, d: 0 },
   { x: 70, y: -58, s: 6, d: 90 },
@@ -164,10 +139,6 @@ const SPARKS = [
   { x: -66, y: 54, s: 6, d: 250 },
 ];
 
-/**
- * A ring of short rounded rays that burst out once and fade, then a few tiny flat sparkles that twinkle once.
- * Colour comes from `color`.
- */
 export function Rays({ color, delay = 80 }: { color: string; delay?: number }) {
   return (
     <span className="cel-burst" aria-hidden="true" style={{ ["--ray" as string]: color }}>

@@ -3,12 +3,6 @@ import type { Level } from "@/lib/game";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
-/**
- * Every prize in one tidy grid: the ones you have won in colour with their name, the next one with how far it is to go,
- * and the rest as grey outlines that say only their level. Past Level 12 all twelve are won and your own prize
- * (the set again, with a laurel) is added at the end.
- * It has no card round it: put it in one.
- */
 export function PrizeShelf({ level }: { level: Level }) {
   const n = level.level;
   const shown = PRIZES.map((p) => p.level);

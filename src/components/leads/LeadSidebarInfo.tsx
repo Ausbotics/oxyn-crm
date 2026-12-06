@@ -5,7 +5,6 @@ import { nf } from "./lead-format";
 
 const PAY = [{ n: 1, label: "You log the email", pts: POINTS_SENT, c: "a-c-blue" }];
 
-/** "How a quest pays", in one line for the page header: the points for each step. */
 export function LeadPayNote() {
   return (
     <p className="lq-paynote" aria-label="How a quest pays">
@@ -25,13 +24,12 @@ export function LeadPayNote() {
   );
 }
 
-/** The four totals tiles. */
 export function LeadStats({ counts }: { counts: LeadCounts }) {
   const tiles = [
     { n: counts.open, label: "Open" },
     { n: counts.held, label: "Held" },
     { n: counts.contacted, label: "Contacted" },
-    { n: counts.mineContacted, label: "Yours" },
+    { n: counts.mineContacted, label: "Mine" },
   ];
   return (
     <div className="a-tiles lq-stats" role="group" aria-label="Lead totals">

@@ -6,6 +6,7 @@ import { dayKey, sendDays } from "@/lib/game";
 import { Tick } from "./icons";
 
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
+const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 export function StreakCard({ times, streak, ready, now, risk }: { times: string[]; streak: number; ready: boolean; now: Date | null; risk: boolean }) {
   const days = now ? sendDays(times) : null;
@@ -24,7 +25,10 @@ export function StreakCard({ times, streak, ready, now, risk }: { times: string[
           return (
             <div key={i} className={`a-day${on ? " a-on" : ""}`}>
               {l}
-              <span>{on && <Tick />}</span>
+              <span>
+                {on && <Tick />}
+                {days && <span className="sr-only">{`${DAY_NAMES[i]}: ${on ? "sent" : "not sent"}`}</span>}
+              </span>
             </div>
           );
         })}

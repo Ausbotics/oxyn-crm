@@ -1,58 +1,42 @@
 import "server-only";
-import type { Repositories } from "@/server/repositories";
 import type { MemberRecord } from "@/server/repositories/contracts/core";
 import type { SentEmailRecord } from "@/server/repositories/contracts/stats";
 import { levelFor, points, rank, type Level, type StampFacts } from "@/lib/game";
 import type { WeekRow } from "@/lib/goals";
 import { startOfDayAgoIn, startOfWeekIn, weekKeyIn } from "@/lib/org-time";
-import type { Ctx } from "./base";
+import type { Ctx, RepoSlice } from "./base";
 import { buildLeaderboardView, type LeaderboardView } from "./leaderboard-view";
 
 export type { LeaderboardView } from "./leaderboard-view";
 
 const DAY = 86_400_000;
 
-/** Who is asking. The game only needs the person and the organization they are looking at. */
 export type Who = Pick<Ctx, "userId" | "orgId">;
 
-/** What the server knows about a person's stamps; the browser adds the streaks (they depend on the viewer's own days). */
 export type GameFacts = Omit<StampFacts, "bestStreak90">;
 
-/** One person's game in one organization, as the server knows it. Streaks are finished in the browser. */
 export type GameState = {
-  /** All-time points in this organization. */
   total: number;
   level: Level;
-  /** Everything the stamps look at except the streak. */
   facts: GameFacts;
-  /** When each email of the last 90 days was sent (ISO text), for the streak. */
   times: string[];
 };
 
-/** What the live celebrations need from the server, beyond the game state. */
 export type LiveState = {
-  /** The organization these numbers belong to: celebrations remember what they showed per organization. */
   orgId: string;
-  /** Your place over the last 7 days (the same window as Home's race), or null with no points yet. */
   position: number | null;
-  /** The Monday that started this week ("2026-11-23"): the medal is shown once per week. */
   weekKey: string;
-  /** Your place last Monday-to-Sunday week when it was 1 to 3, otherwise null. */
   lastWeekPlace: 1 | 2 | 3 | null;
-  /** When you took a lead, last 2 days (for today's goals). */
   leadTimes: string[];
 };
 
-export type BoardPlace = { position: number; of: number; points: number; toNext: number | null };
+export type BoardPlace = { position: number | null; of: number; points: number; toNext: number | null };
 
-/** A person on the board: an active member of the organization. */
 export type BoardPerson = { id: string; name: string; admin: boolean };
 
-/** One person's numbers for the leaderboard: this period, the period before, the last 30 days and all time. */
 export type BoardTotals = {
   owner: string;
   sent: number;
-  /** Sent emails that were for a lead from the lead list (leads contacted). */
   leadEmails: number;
   beforeSent: number;
   beforeLeadEmails: number;
@@ -63,11 +47,8 @@ export type BoardTotals = {
 };
 
 export type Board = {
-  /** Active members, sorted by name (so each keeps their colour). */
   people: BoardPerson[];
-  /** One row per person in `people`, zeros for people with nothing sent. */
   totals: BoardTotals[];
-  /** Every sent email of the last 90 days by people on the board, for streaks and the race. */
   recent: { owner: string; at: Date; forLead: boolean }[];
 };
 
@@ -85,21 +66,14 @@ const emptyTotals = (owner: string): BoardTotals => ({
   allLeadEmails: 0,
 });
 
-/**
- * Points, levels, streak facts, leagues, the leaderboard and the live celebrations, for one organization.
- * The team is always the organization's active members, and only emails of that organization count,
- * so every organization has its own competition.
- */
 export class GameService {
-  constructor(private readonly repos: Repositories) {}
+  constructor(private readonly repos: RepoSlice<"stats" | "members" | "organizations">) {}
 
-  /** The active team, sorted by name. */
   private async team(orgId: string): Promise<BoardPerson[]> {
     const members = await this.repos.members.listActive(orgId);
     return members.map((m) => ({ id: m.userId, name: m.name, admin: isAdmin(m) })).sort(byName);
   }
 
-  /** A person's points, level, stamp facts and recent send times, from their emails in this organization. */
   async myGame(who: Who): Promise<GameState> {
     const s = await this.repos.stats.ownerSummary(who.orgId, who.userId);
     const total = points(s);
@@ -114,10 +88,8 @@ export class GameService {
     };
   }
 
-  /** The race place, last week's medal and today's lead times. No writes. */
   async live(who: Who): Promise<LiveState> {
     const now = new Date();
-    // Days and weeks follow the organization's own clock, not UTC.
     const zone = (await this.repos.organizations.findById(who.orgId))?.timezone ?? "UTC";
     const weekStart = new Date(startOfDayAgoIn(now.getTime(), 6, zone));
     const monday = new Date(startOfWeekIn(now.getTime(), zone));
@@ -147,21 +119,15 @@ export class GameService {
     };
   }
 
-  /** Where a person stands on the leaderboard's default view (the last 30 days). */
   async boardPlace(who: Who): Promise<BoardPlace> {
     const [team, counts] = await Promise.all([this.team(who.orgId), this.repos.stats.countsByOwner(who.orgId, new Date(Date.now() - 30 * DAY))]);
     const by = new Map(counts.map((c) => [c.ownerId, c]));
     const ranked = rank(team.map((p) => ({ id: p.id, name: p.name, points: points(by.get(p.id) ?? { sent: 0, leadEmails: 0 }) })));
     const mine = ranked.find((r) => r.id === who.userId);
-    // Points needed to move up one place (null when first or not on the board).
     const above = mine && mine.points > 0 ? ranked.filter((r) => r.points > mine.points).at(-1) : undefined;
-    return { position: mine?.position ?? ranked.length, of: ranked.length, points: mine?.points ?? 0, toNext: above && mine ? above.points - mine.points : null };
+    return { position: mine?.position ?? null, of: ranked.length, points: mine?.points ?? 0, toNext: above && mine ? above.points - mine.points : null };
   }
 
-  /**
-   * Everyone's numbers for the leaderboard: the period from `since`, the period before it (from `before`),
-   * the last 30 days and all time. Only active members, only this organization's emails.
-   */
   async board(who: Who, window: { since: Date; before: Date; now: number }): Promise<Board> {
     const [people, rows] = await Promise.all([this.team(who.orgId), this.repos.stats.sentEmails(who.orgId, { limit: 100000 })]);
     const onBoard = new Set(people.map((p) => p.id));
@@ -172,20 +138,12 @@ export class GameService {
     return { people, totals: people.map((p) => totals.get(p.id) ?? emptyTotals(p.id)), recent };
   }
 
-  /**
-   * Everything the leaderboard page shows for one period (`days` null = all time): the ranking, the "to pass"
-   * card, the leaders strip and the facts for the browser.
-   */
   async leaderboardView(who: Who, period: { days: number | null }, now: number = Date.now()): Promise<LeaderboardView> {
     const since = period.days ? new Date(now - period.days * DAY) : new Date(0);
     const before = period.days ? new Date(now - 2 * period.days * DAY) : new Date(0);
     return buildLeaderboardView(who.userId, await this.board(who, { since, before, now }), now);
   }
 
-  /**
-   * Home's week: every active member's sent emails from the last 8 days (a day of slack for time zones),
-   * plus the leads you took in the last 2 days. The browser picks out "today".
-   */
   async homeWeek(who: Who): Promise<{ rows: WeekRow[]; leadTimes: string[] }> {
     const twoDays = new Date(Date.now() - 2 * DAY);
     const [people, sent, held] = await Promise.all([
@@ -203,7 +161,6 @@ export class GameService {
   }
 }
 
-/** Adds up sent emails into per-person totals for the leaderboard's windows. */
 function addUp(rows: SentEmailRecord[], { since, before, now }: { since: Date; before: Date; now: number }) {
   const since30 = now - 30 * DAY;
   const since90 = now - 90 * DAY;

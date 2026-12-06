@@ -2,23 +2,16 @@ import type { Db } from "@/db";
 import type { EmailRepository } from "../contracts/email";
 import { DrizzleEmailCompose } from "./email-parts/compose";
 import { DrizzleFollowUps } from "./email-parts/follow-ups";
+import { DrizzleReplies } from "./email-parts/replies";
 import { DrizzleEmailLifecycle } from "./email-parts/lifecycle";
 import { DrizzleEmailReads } from "./email-parts/reads";
 import { DrizzleEmailTracking } from "./email-parts/tracking";
 
-/**
- * The email repository, built from five small query modules (each has one job and its own interface):
- *  compose    - saving a new email / follow-up and claiming its lead
- *  lifecycle  - sent, not sent, delete
- *  follow-ups - reminders and what is due
- *  tracking   - old links in emails sent earlier: forwarding only, nothing recorded
- *  reads      - the email page and the results lists
- * Every tenant method takes the organization id; see ../contracts/email.ts.
- */
 export class DrizzleEmailRepository implements EmailRepository {
   private readonly composer: DrizzleEmailCompose;
   private readonly lifecycle: DrizzleEmailLifecycle;
   private readonly followUps: DrizzleFollowUps;
+  private readonly replies: DrizzleReplies;
   private readonly tracking: DrizzleEmailTracking;
   private readonly reads: DrizzleEmailReads;
 
@@ -26,6 +19,7 @@ export class DrizzleEmailRepository implements EmailRepository {
     this.composer = new DrizzleEmailCompose(db);
     this.lifecycle = new DrizzleEmailLifecycle(db);
     this.followUps = new DrizzleFollowUps(db);
+    this.replies = new DrizzleReplies(db);
     this.tracking = new DrizzleEmailTracking(db);
     this.reads = new DrizzleEmailReads(db);
   }
@@ -46,6 +40,9 @@ export class DrizzleEmailRepository implements EmailRepository {
   listDue: EmailRepository["listDue"] = (...a) => this.followUps.listDue(...a);
   organizationsWithDue: EmailRepository["organizationsWithDue"] = (...a) => this.followUps.organizationsWithDue(...a);
   onTimeFollowUps: EmailRepository["onTimeFollowUps"] = (...a) => this.followUps.onTimeFollowUps(...a);
+
+  markReplied: EmailRepository["markReplied"] = (...a) => this.replies.markReplied(...a);
+  clearReplied: EmailRepository["clearReplied"] = (...a) => this.replies.clearReplied(...a);
 
   findLink: EmailRepository["findLink"] = (...a) => this.tracking.findLink(...a);
 

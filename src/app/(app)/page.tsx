@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { TrackButton } from "@/components/TrackEmail";
 import { getGameState } from "@/components/game/state";
+import { FollowThroughCard } from "@/components/home/FollowThroughCard";
 import { Hero } from "@/components/home/Hero";
+import { PaceCard } from "@/components/home/PaceCard";
+import { WeeklyGoalCard } from "@/components/home/WeeklyGoalCard";
+import { TouchpointReminders } from "@/components/home/TouchpointReminders";
+import { PipelineCard } from "@/components/home/PipelineCard";
 import { PointMark } from "@/components/home/PointMark";
 import { Prizes } from "@/components/home/Prizes";
 import { SideColumn } from "@/components/home/SideColumn";
@@ -21,6 +26,9 @@ import { emailPointsNote, pointsForEmail } from "@/lib/game";
 import { ctxOf, service } from "@/server/services/base";
 import { EmailService, type ResultsFilter } from "@/server/services/email.service";
 import { FollowUpService } from "@/server/services/follow-up.service";
+import { GoalService } from "@/server/services/goal.service";
+import { InteractionService } from "@/server/services/interaction.service";
+import { LeadService } from "@/server/services/lead.service";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -31,7 +39,6 @@ const FILTERS = [
 ] as const satisfies readonly { key: ResultsFilter; label: string }[];
 type FilterKey = (typeof FILTERS)[number]["key"];
 
-/** The list shows at most this many emails, newest first. */
 const LIMIT = 300;
 
 export default async function ResultsPage({ searchParams }: { searchParams: SP }) {
@@ -44,16 +51,32 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   const filter = (FILTERS.find((f) => f.key === str("show"))?.key ?? "all") as FilterKey;
   const search = str("q").slice(0, 100);
 
-  // The list of people and the results load together. If an admin asks for someone who
-  // isn't a member of this organization, fall back to their own results.
-  // A person's own game (points, level) and the team's week load alongside, only on their own results.
   const ctx = ctxOf(me);
-  const [emails, followUps] = await Promise.all([service(EmailService), service(FollowUpService)]);
-  const loadOwn = () => Promise.all([getGameState(me.id, me.orgId), loadHomeWeek(me), followUps.due(ctx), followUps.onTime(ctx)]);
-  const [people, first, ownData] = await Promise.all([
+  const [emails, followUps, interactions, goals, leads] = await Promise.all([
+    service(EmailService),
+    service(FollowUpService),
+    service(InteractionService),
+    service(GoalService),
+    service(LeadService),
+  ]);
+  const loadOwn = () =>
+    Promise.all([
+      getGameState(me.id, me.orgId),
+      loadHomeWeek(me),
+      followUps.due(ctx),
+      followUps.onTime(ctx),
+      followUps.followThrough(ctx).catch((err) => {
+        console.error("[home] could not load follow-through", err);
+        return null;
+      }),
+    ]);
+  const [people, first, ownData, touchpoints, weeklyGoal, pipeline] = await Promise.all([
     emails.teammates(ctx),
     emails.results(ctx, requested || me.id, filter, search, LIMIT),
     requested ? Promise.resolve(null) : loadOwn(),
+    interactions.dueReminders(ctx).catch(() => []),
+    goals.progress(ctx).catch(() => null),
+    leads.pipeline(ctx).catch(() => null),
   ]);
   const known = Boolean(requested && first && people.some((p) => p.id === requested));
   const viewing = known ? requested : me.id;
@@ -143,6 +166,19 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
                 </Link>
               </div>
               <WeekChart rows={own[1].rows} meId={me.id} />
+            </section>
+          )}
+
+          {own && (
+            <section className="a-section" aria-labelledby="progress-title" data-tour="home-progress">
+              <h2 id="progress-title" className="a-title a-title-lg">
+                Your progress
+              </h2>
+              <PaceCard times={own[0].times} olderSends={own[0].facts.sent > own[0].times.length} />
+              {own[4] && <FollowThroughCard data={own[4]} />}
+              {weeklyGoal && <WeeklyGoalCard data={weeklyGoal} />}
+              {pipeline && <PipelineCard data={pipeline} />}
+              <TouchpointReminders items={touchpoints} />
             </section>
           )}
 

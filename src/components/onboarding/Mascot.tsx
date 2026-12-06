@@ -1,4 +1,3 @@
-/** Our own little friend: the app's envelope with a small face. Original flat art, no outlines of anyone else's character. */
 export function Mascot({ size = 72, className = "" }: { size?: number; className?: string }) {
   return (
     <svg className={`ob-mascot ${className}`} width={size} height={size} viewBox="0 0 72 72" aria-hidden="true" focusable="false">
@@ -16,7 +15,6 @@ export function Mascot({ size = 72, className = "" }: { size?: number; className
   );
 }
 
-/** The friend, talking. The speech bubble holds the question and is the screen's heading. */
 export function Speaker({ children, headingRef, id }: { children: React.ReactNode; headingRef?: React.Ref<HTMLHeadingElement>; id?: string }) {
   return (
     <div className="ob-speaker">

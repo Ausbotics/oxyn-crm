@@ -12,26 +12,21 @@ type Props = {
   email: string;
   isMe: boolean;
   joined: boolean;
-  /** Tells the row the new name and email right away, before the server has answered. */
   onSaving: (values: Shown) => void;
 };
 
-/** "Edit" on a person's line: change their name or the email they sign in with. */
 export function EditMember(props: Props) {
-  // null means closed. Otherwise it holds what the dialog should show (and any error from a save that failed).
   const [dialog, setDialog] = useState<EditMemberState | null>(null);
 
   async function save(form: FormData) {
     const name = String(form.get("name") ?? "").trim().slice(0, 80);
     const email = String(form.get("email") ?? "").trim().toLowerCase();
     const values = { name, email };
-    // Only show the change early when it looks right. Otherwise the server's own message comes back first.
     const looksRight = name !== "" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     if (looksRight) props.onSaving(values);
     setDialog(null);
     try {
       const result = await updateMember(props.id, {}, form);
-      // A problem: bring the dialog back with what was typed and the message, so nothing is lost.
       if (result.error) setDialog({ error: result.error, field: result.field, values: result.values ?? values });
     } catch {
       setDialog({ error: "Couldn't save just now. Please try again.", values });
@@ -43,8 +38,6 @@ export function EditMember(props: Props) {
       <button type="button" className="btn btn-sm btn-quiet act-edit" data-tour="team-edit" data-tip="Change name or email" aria-label={`Edit ${props.name}`} onClick={() => setDialog({})}>
         Edit
       </button>
-      {/* Mounted only while open, so every opening starts clean. Placed on the page itself,
-          not inside the row, so the row's button styles don't reach the form. */}
       {dialog &&
         createPortal(<EditDialog {...props} shown={dialog} onClose={() => setDialog(null)} onSave={save} />, document.body)}
     </>

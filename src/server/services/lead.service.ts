@@ -2,24 +2,27 @@ import "server-only";
 import type { Repositories } from "@/server/repositories";
 import type { LeadChoices, LeadCounts } from "@/server/repositories/contracts/lead";
 import type { MemberRecord } from "@/server/repositories/contracts/core";
-import { LEADS_PAGE_SIZE, MAX_IMPORT_ROWS, type LeadFilters, type LeadInput, type LeadRecord, type LeadRow } from "@/lib/leads";
-import type { Ctx } from "./base";
+import { LEAD_NOTICE, LEADS_PAGE_SIZE, MAX_IMPORT_ROWS, type LeadFilters, type LeadInput, type LeadRecord, type LeadRow, type LeadStage } from "@/lib/leads";
+import { readCloseOn, readDealValue, type Pipeline } from "@/lib/deals";
+import { startOfMonthIn } from "@/lib/org-time";
+import { isManager, type Ctx } from "./base";
 import { NotificationService } from "./notification.service";
+import { PlanLimitError, PlanService } from "@/server/plans/plan.service";
 
-/** Thrown when someone tries a lead action they are not allowed to do. `message` is plain words for the screen. */
 export class LeadDenied extends Error {
-  constructor(message = "Only an organization owner or admin can do that.") {
+  constructor(message: string = LEAD_NOTICE.notAllowed) {
     super(message);
     this.name = "LeadDenied";
   }
 }
 
 const MAX_EXPORT_ROWS = 50_000;
+const MAX_NOTE_LINE = 1_000;
+const MAX_NOTES_TOTAL = 2_000;
 const CHOICE_LIMIT = 200;
 const HELD_SHOWN = 10;
 const FORMER = "A former teammate";
 
-/** Monday 00:00 (UTC) of this week. */
 function weekStart(now = new Date()): Date {
   const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
@@ -32,24 +35,17 @@ export type LeadsPageData = {
   counts: LeadCounts;
   myHeld: LeadRecord[];
   choices: LeadChoices;
-  /** Active people of this organization, for the "Teammate" and "Added by" filters. */
   people: { id: string; name: string }[];
   isAdmin: boolean;
 };
 
-/**
- * The shared lead list of one organization. Anyone in the organization can see, add, edit and import leads;
- * owners and admins can also unlock, delete, delete in bulk and download the list.
- * Every call works only inside `ctx.orgId`.
- */
 export class LeadService {
   constructor(private readonly repos: Repositories) {}
 
   isAdmin(ctx: Ctx): boolean {
-    return ctx.orgRole === "owner" || ctx.orgRole === "admin";
+    return isManager(ctx);
   }
 
-  /** Checks against the stored membership too, so a role changed a moment ago counts. */
   private async requireAdmin(ctx: Ctx): Promise<void> {
     if (!this.isAdmin(ctx)) throw new LeadDenied();
     const m = await this.repos.members.find(ctx.orgId, ctx.userId);
@@ -61,7 +57,6 @@ export class LeadService {
     return (id: string | null) => (id ? (id === me ? "You" : (byId.get(id) ?? FORMER)) : null);
   }
 
-  /** Everything the Leads page shows, in one call. */
   async page(ctx: Ctx, filters: LeadFilters): Promise<LeadsPageData> {
     const r = this.repos.leads;
     const [items, matching, counts, myHeld, choices, people] = await Promise.all([
@@ -85,22 +80,18 @@ export class LeadService {
     };
   }
 
-  /** Anyone in the organization can add a lead. The same address can't be in this organization's list twice. */
+  /** Throws PlanLimitError when the Free plan's lead list is full. */
   async add(ctx: Ctx, input: LeadInput): Promise<"saved" | "taken"> {
+    const plans = new PlanService(this.repos);
+    if ((await plans.leadRoom(ctx.orgId)) === 0) throw new PlanLimitError(PlanService.leadLimitMessage((await plans.of(ctx.orgId)).leadLimit ?? 0));
     const res = await this.repos.leads.create(ctx.orgId, ctx.userId, input);
     return res.result;
   }
 
-  /** Anyone can edit the details. The email itself only changes while the lead is open. */
   async update(ctx: Ctx, leadId: string, input: LeadInput) {
     return this.repos.leads.update(ctx.orgId, leadId, input);
   }
 
-  /**
-   * Anyone in the organization can lock an open lead for themselves, without logging an email. It is held
-   * the same way an email hold is (and frees on the same timer, or when someone unlocks it). False when it
-   * is already held, contacted or missing.
-   */
   async lock(ctx: Ctx, leadId: string): Promise<boolean> {
     const ok = await this.repos.leads.hold(ctx.orgId, leadId, ctx.userId);
     if (ok) {
@@ -109,10 +100,57 @@ export class LeadService {
     return ok;
   }
 
-  /** Adds the rows from a CSV file. Addresses already in this organization's list are skipped. */
+  async setStage(ctx: Ctx, leadId: string, stage: LeadStage | null): Promise<"saved" | "missing" | "denied" | "not_contacted"> {
+    const lead = await this.repos.leads.find(ctx.orgId, leadId);
+    if (!lead) return "missing";
+    if (lead.heldBy !== ctx.userId && !isManager(ctx)) return "denied";
+    if (lead.state !== "contacted" && !lead.stage) return "not_contacted";
+    if (lead.stage === stage) return "saved";
+    if (!(await this.repos.leads.setStage(ctx.orgId, leadId, stage, { userId: ctx.userId }))) return "missing";
+    await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "lead.stage", targetType: "lead", targetId: leadId, meta: { from: lead.stage, to: stage } });
+    return "saved";
+  }
+
+  /** Throws PlanLimitError when the plan doesn't include deals. */
+  async setDeal(ctx: Ctx, leadId: string, input: { value?: unknown; closeOn?: unknown }): Promise<"saved" | "missing" | "denied" | "not_contacted" | "bad_value" | "bad_date"> {
+    await new PlanService(this.repos).require(ctx.orgId, "deals");
+    const value = readDealValue(input.value);
+    if (value === undefined) return "bad_value";
+    const closeOn = readCloseOn(input.closeOn);
+    if (closeOn === undefined) return "bad_date";
+    const saved = await this.repos.leads.setDeal(ctx.orgId, leadId, { value, closeOn }, isManager(ctx) ? {} : { heldBy: ctx.userId });
+    if (!saved) {
+      const lead = await this.repos.leads.find(ctx.orgId, leadId);
+      if (!lead) return "missing";
+      if (lead.heldBy !== ctx.userId && !isManager(ctx)) return "denied";
+      if (lead.state !== "contacted") return "not_contacted";
+      return "missing";
+    }
+    await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "lead.deal", targetType: "lead", targetId: leadId, meta: { value, closeOn } });
+    return "saved";
+  }
+
+  /** Throws PlanLimitError when the plan doesn't include deals. */
+  async pipeline(ctx: Pick<Ctx, "orgId">, now: Date = new Date(), timeZone?: string): Promise<Pipeline> {
+    await new PlanService(this.repos).require(ctx.orgId, "deals");
+    const tz = timeZone ?? (await this.repos.organizations.findById(ctx.orgId))?.timezone ?? "UTC";
+    return this.repos.leads.pipeline(ctx.orgId, new Date(startOfMonthIn(now.getTime(), tz)));
+  }
+
+  async addNote(ctx: Ctx, leadId: string, text: string, now: Date = new Date()): Promise<"saved" | "missing" | "empty" | "too_long"> {
+    const clean = text.replace(/\s+/g, " ").trim();
+    if (!clean) return "empty";
+    if (clean.length > MAX_NOTE_LINE) return "too_long";
+    const lead = await this.repos.leads.find(ctx.orgId, leadId);
+    if (!lead) return "missing";
+    const line = `${now.toISOString().slice(0, 10)} · ${ctx.userName}: ${clean}`;
+    if ((lead.notes?.length ?? 0) + line.length + 1 > MAX_NOTES_TOTAL) return "too_long";
+    return (await this.repos.leads.appendNote(ctx.orgId, leadId, line)) ? "saved" : "missing";
+  }
+
   async importRows(ctx: Ctx, inputs: LeadInput[], info: { fileName: string; skipped: number }): Promise<{ added: number; duplicates: number }> {
-    // The action already limits the file; this keeps any other caller inside the same limit.
     if (inputs.length > MAX_IMPORT_ROWS) throw new Error("Too many leads in one import.");
+    await new PlanService(this.repos).require(ctx.orgId, "leadCsv");
     const added = await this.repos.leads.insertMany(ctx.orgId, ctx.userId, inputs);
     const duplicates = inputs.length - added;
     await this.repos.audit.record({
@@ -125,7 +163,6 @@ export class LeadService {
     return { added, duplicates };
   }
 
-  /** Owner or admin, and only while the lead is open (nobody is emailing it, nobody has contacted it). */
   async remove(ctx: Ctx, leadId: string): Promise<boolean> {
     await this.requireAdmin(ctx);
     const gone = await this.repos.leads.deleteOpen(ctx.orgId, leadId);
@@ -135,7 +172,6 @@ export class LeadService {
     return Boolean(gone);
   }
 
-  /** Owner or admin: deletes every lead matching the filters (all of them when there are none). Logged emails stay. */
   async removeMatching(ctx: Ctx, filters: LeadFilters): Promise<number> {
     await this.requireAdmin(ctx);
     const n = await this.repos.leads.deleteMatching(ctx.orgId, filters, ctx.userId);
@@ -144,10 +180,6 @@ export class LeadService {
     return n;
   }
 
-  /**
-   * Owner or admin: makes a held or contacted lead open again. The old email stays in its owner's results.
-   * The person who held it gets a notice (unless they unlocked it themselves).
-   */
   async unlock(ctx: Ctx, leadId: string): Promise<boolean> {
     await this.requireAdmin(ctx);
     const before = await this.repos.leads.unlock(ctx.orgId, leadId);
@@ -178,9 +210,9 @@ export class LeadService {
     return true;
   }
 
-  /** Owner or admin: the matching leads as rows for a spreadsheet file (this organization only). */
   async exportRows(ctx: Ctx, filters: LeadFilters): Promise<{ lead: LeadRecord; heldByName: string | null }[]> {
     await this.requireAdmin(ctx);
+    await new PlanService(this.repos).require(ctx.orgId, "leadCsv");
     const [rows, people] = await Promise.all([this.repos.leads.exportRows(ctx.orgId, filters, ctx.userId, MAX_EXPORT_ROWS), this.repos.members.list(ctx.orgId)]);
     const byId = new Map(people.map((p) => [p.userId, p.name]));
     return rows.map((lead) => ({ lead, heldByName: lead.heldBy ? (byId.get(lead.heldBy) ?? FORMER) : null }));

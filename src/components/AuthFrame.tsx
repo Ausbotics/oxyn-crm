@@ -2,10 +2,6 @@ import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
 import { Mascot } from "@/components/onboarding/Mascot";
 
-/**
- * The signed-out screens (sign in, sign up, invite, pages that can't be found):
- * the app's name, an optional line saying what it is, then one card.
- */
 export function AuthFrame({
   children,
   about = false,
@@ -15,7 +11,6 @@ export function AuthFrame({
   children: React.ReactNode;
   about?: boolean;
   foot?: React.ReactNode;
-  /** A little more room (the sign-up form). */
   wide?: boolean;
 }) {
   return (
@@ -35,10 +30,6 @@ export function AuthFrame({
   );
 }
 
-/**
- * The heading of a signed-out card, with one plain line under it.
- * `mascot` puts our little envelope friend on top; `mood` makes it look worried (for "this link doesn't work").
- */
 export function AuthHead({
   title,
   children,

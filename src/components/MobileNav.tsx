@@ -9,11 +9,6 @@ import { TrackButton } from "./TrackEmail";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), summary, input, [tabindex]:not([tabindex="-1"])';
 
-/**
- * The phone top bar (menu button, name, Log, your initials) and the logic for the slide-in menu.
- * The menu itself is the same left panel the desktop uses; below 960px the stylesheet turns it into a drawer.
- * `children` is your user menu, drawn on the server.
- */
 export function MobileNav({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -25,10 +20,8 @@ export function MobileNav({ children }: { children: ReactNode }) {
   const close = useCallback(() => setOpen(false), []);
   const drawer = () => document.getElementById("mobile-menu");
 
-  // A new page closes the menu.
   useEffect(() => setOpen(false), [path]);
 
-  // The bar's bottom edge shows only once the page has scrolled.
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 4);
     on();
@@ -36,7 +29,6 @@ export function MobileNav({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("scroll", on);
   }, []);
 
-  // Tell the stylesheet, lock the page, manage focus.
   useEffect(() => {
     const shell = document.querySelector<HTMLElement>(".shell");
     const el = drawer();
@@ -63,7 +55,6 @@ export function MobileNav({ children }: { children: ReactNode }) {
 
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        // A pop-up inside the menu (your level) closes first.
         if (el.querySelector("details[open]")) return;
         setOpen(false);
       } else if (e.key === "Tab") {
@@ -81,11 +72,11 @@ export function MobileNav({ children }: { children: ReactNode }) {
     };
     const wide = window.matchMedia("(min-width: 961px)");
     const widen = () => wide.matches && setOpen(false);
-    document.addEventListener("keydown", key);
+    document.addEventListener("keydown", key, true);
     el.addEventListener("click", click);
     wide.addEventListener("change", widen);
     return () => {
-      document.removeEventListener("keydown", key);
+      document.removeEventListener("keydown", key, true);
       el.removeEventListener("click", click);
       wide.removeEventListener("change", widen);
       document.body.style.overflow = prev.o;
@@ -93,7 +84,6 @@ export function MobileNav({ children }: { children: ReactNode }) {
     };
   }, [open]);
 
-  // Swipe left on the menu: it follows the finger, then closes past 30% or on a quick flick.
   useEffect(() => {
     const el = drawer();
     if (!el || !open) return;
@@ -133,7 +123,6 @@ export function MobileNav({ children }: { children: ReactNode }) {
       reset();
       if (shut) setOpen(false);
     };
-    // A drag that ends over a link should not also follow the link.
     const swallow = (e: Event) => { if (dx < -8) { e.preventDefault(); e.stopPropagation(); dx = 0; } };
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);

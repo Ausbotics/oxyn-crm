@@ -1,9 +1,8 @@
 import Link from "next/link";
 import type { LeadRecord } from "@/lib/leads";
 import { Check } from "./LeadIcons";
-import { hue, leftMs, span } from "./lead-format";
+import { holdLeft, hue } from "./lead-format";
 
-/** The leads this person is writing to right now, with how long each hold has left. */
 export function LeadQuests({ held }: { held: LeadRecord[] }) {
   if (held.length === 0) return null;
   return (
@@ -34,10 +33,10 @@ export function LeadQuests({ held }: { held: LeadRecord[] }) {
                 Sent
               </li>
             </ol>
-            <span className="a-cap lq-left">{span(leftMs(h.heldAt))} left</span>
+            <span className="a-cap lq-left">{holdLeft(h.heldAt)}</span>
           </div>
           {h.emailId && (
-            <Link href={`/emails/${h.emailId}`} className="a-btn a-c-orange">
+            <Link href={`/emails/${h.emailId}`} className="a-btn">
               Finish draft
             </Link>
           )}

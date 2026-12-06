@@ -8,7 +8,6 @@ import { ChoiceGroup } from "./Choices";
 import { dayOptions, goalOptions, remindOptions } from "./Onboarding";
 import type { Settings } from "./options";
 
-/** "Follow-ups & goals" in Settings: the same choices as setup, saved with one button. */
 export function SettingsForm({ initial, showName = true }: { initial: Settings; showName?: boolean }) {
   const [state, action] = useActionState<SettingsState, FormData>(saveSettings, {});
   const [remind, setRemind] = useState(initial.followUpAuto ? "yes" : "no");
@@ -17,14 +16,18 @@ export function SettingsForm({ initial, showName = true }: { initial: Settings; 
 
   return (
     <form action={action} className="card-pad form st-form">
-      {state.error && <Notice kind="error">{state.error}</Notice>}
+      {state.error && (
+        <div id="st-error">
+          <Notice kind="error">{state.error}</Notice>
+        </div>
+      )}
       {state.saved && !state.error && <Notice kind="ok">Saved. Your settings are updated.</Notice>}
 
       {showName && (
       <div className="field">
         <label htmlFor="st-name">Your name</label>
-        <input id="st-name" name="name" className="input" defaultValue={initial.name} required maxLength={60} autoComplete="name" aria-invalid={state.field === "name" || undefined} />
-        <span className="hint">This is how your team sees you on the leaderboard.</span>
+        <input id="st-name" name="name" className="input" defaultValue={initial.name} required maxLength={60} autoComplete="name" aria-invalid={state.field === "name" || undefined} aria-describedby={state.field === "name" && state.error ? "st-name-hint st-error" : "st-name-hint"} />
+        <span className="hint" id="st-name-hint">This is how your team sees you on the leaderboard.</span>
       </div>
       )}
 
@@ -34,7 +37,6 @@ export function SettingsForm({ initial, showName = true }: { initial: Settings; 
         {remind === "yes" && <input type="hidden" name="followUpAuto" value="on" />}
       </div>
 
-      {/* Kept in the form either way, so choosing "No" never loses the days you picked. */}
       <div className="st-group" hidden={remind !== "yes"}>
         <p className="st-label" id="st-days">After how many days?</p>
         <ChoiceGroup name="followUpDays" labelId="st-days" options={dayOptions} value={days} onChange={setDays} compact />

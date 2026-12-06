@@ -1,17 +1,22 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { sendSlackTest, sendSlackToday } from "@/app/slack-actions";
+import { sendSlackTest, sendSlackToday, sendWeeklySummary } from "@/app/slack-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { activityTone, describeActivity } from "@/components/team/activity";
 import { DeleteOrg } from "@/components/team/DeleteOrg";
 import { InviteForm } from "@/components/team/InviteForm";
 import { InviteList, type PendingInvite } from "@/components/team/InviteList";
 import { MemberRow } from "@/components/team/MemberRow";
+import { GoalsForm } from "@/components/team/GoalsForm";
+import { GoalService } from "@/server/services/goal.service";
 import { OrgSettings } from "@/components/team/OrgSettings";
 import { When } from "@/components/When";
-import { Empty, Notice, PageHead, Stat, Stats } from "@/components/ui";
+import { Empty, Notice, PageHead, Stat, Stats, UpgradeNote } from "@/components/ui";
+import { PlanService } from "@/server/plans/plan.service";
+import { planNeeded } from "@/server/plans/plans";
 import { TeamGuide } from "@/components/tour/PageGuides";
 import { requireAdmin } from "@/lib/auth";
+import { isSlackNotice } from "@/lib/slack";
 import { seenGuide } from "@/lib/tours/seen";
 import { baseUrl } from "@/lib/request";
 import { ctxOf, service } from "@/server/services/base";
@@ -59,7 +64,7 @@ export default async function TeamPage({ searchParams }: { searchParams: SP }) {
   const counts: Partial<Record<Tab, number>> = { members: members.length, invitations: invites.length };
 
   const guideSeen = await seenGuide(me.id, "team");
-  const slackNotice = v("slack") && v("msg") ? <Notice kind={v("slack") === "ok" ? "ok" : "error"}>{v("msg")}</Notice> : null;
+  const slackNotice = v("slack") && isSlackNotice(v("msg")) ? <Notice kind={v("slack") === "ok" ? "ok" : "error"}>{v("msg")}</Notice> : null;
 
   return (
     <>
@@ -159,7 +164,7 @@ function MembersTab({
         </ul>
         <p className="quiet-note">
           {members.length === 1 ? "It's just you so far. Invite someone and they'll get their own results. " : ""}
-          Owners can do everything. Admins manage the team too. Members see their own emails and the team board. Pausing someone stops them using this
+          Owners can do everything. Admins manage the team too. Members see their own emails and the leaderboard. Pausing someone stops them using this
           organization until you turn them back on. Their other organizations keep working.
         </p>
       </section>
@@ -173,21 +178,62 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
     (await service(SlackDeliveryService)).webhookFor(me.orgId),
   ]);
   const slackOn = Boolean(webhook);
+  const [goals, plan] = await Promise.all([(await service(GoalService)).settings(ctxOf(me)), (await service(PlanService)).of(me.orgId)]);
   return (
     <div className="org-area">
       <OrgSettings org={org} timeZones={timeZones()} />
+      {goals && (
+        <section className="card" aria-label="Weekly goals">
+          <div className="card-head">
+            <h2>Weekly goals</h2>
+          </div>
+          <div className="card-pad">
+            {plan.has("goals") ? (
+              <GoalsForm org={goals.org} people={goals.people} />
+            ) : (
+              <UpgradeNote manager>{planNeeded("goals")} Set a weekly target for emails, calls and meetings, for everyone or per person.</UpgradeNote>
+            )}
+          </div>
+        </section>
+      )}
+      <section className="card" aria-label="Downloads">
+        <div className="card-head">
+          <h2>Download your data</h2>
+        </div>
+        <div className="card-pad stack-sm">
+          <p className="small muted">Spreadsheet files (CSV) for backups, or before someone leaves. Each download is logged.</p>
+          {!plan.has("leadCsv") && <UpgradeNote manager>{planNeeded("leadCsv")} Activities and payments can be downloaded on any plan.</UpgradeNote>}
+          <div className="slack-actions">
+            {plan.has("leadCsv") && (
+              <a className="a-btn a-btn-ghost a-btn-sm" href="/api/export/leads" download>
+                Leads
+              </a>
+            )}
+            <a className="a-btn a-btn-ghost a-btn-sm" href="/api/export/activities" download>
+              Activities
+            </a>
+            <a className="a-btn a-btn-ghost a-btn-sm" href="/api/export/payments" download>
+              Payments
+            </a>
+          </div>
+        </div>
+      </section>
       <section className="card org-slack" aria-label="Slack reminders" data-tour="org-slack-card">
         <div className="card-head">
           <h2>Slack reminders</h2>
           <span className={`slack-status${slackOn ? " is-on" : ""}`}>{slackOn ? "Connected" : "Not set up yet"}</span>
         </div>
         <div className="card-pad stack-sm">
+          {plan.has("slackMorning") ? (
           <p className="small muted">
             {slackOn
-              ? "Every morning, one message in your team channel lists the follow-ups that are due. Send a test to check it reaches the right channel."
+              ? "Every morning, one message in your team channel lists the follow-ups that are due, and on Mondays owners and admins get last week's summary. Send a test to check it reaches the right channel."
               : "Paste your Slack link in the form above and save. Then send a test message to check it reaches your channel."}
           </p>
-          {slackOn && (
+          ) : (
+            <UpgradeNote manager>{planNeeded("slackMorning")} In-app reminders keep working on every plan.</UpgradeNote>
+          )}
+          {slackOn && plan.has("slackMorning") && (
             <div className="slack-actions" data-tour="org-slack-test">
               <form action={sendSlackTest}>
                 <SubmitButton className="a-btn a-btn-ghost a-btn-sm" pendingText="Sending…">
@@ -197,6 +243,11 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
               <form action={sendSlackToday}>
                 <SubmitButton className="a-btn a-btn-sm" pendingText="Sending…">
                   Send today&apos;s list now
+                </SubmitButton>
+              </form>
+              <form action={sendWeeklySummary}>
+                <SubmitButton className="a-btn a-btn-ghost a-btn-sm" pendingText="Sending…">
+                  Send last week&apos;s summary
                 </SubmitButton>
               </form>
             </div>

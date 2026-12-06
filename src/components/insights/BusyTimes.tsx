@@ -6,16 +6,10 @@ import { ChartCard, ChartEmpty, ChartFoot, HeatKey, Heatmap } from "@/components
 const DAY_PLURALS = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
 const two = (n: number) => String(n).padStart(2, "0");
 const hourName = (h: number) => `${two(h)}:00 to ${two((h + 1) % 24)}:00`;
-/** Below this many emails, naming a "busiest" time would be guesswork. */
 const ENOUGH = 5;
 
 type Busy = { slotDay: number; slotHour: number; day: number; hour: number };
 
-/**
- * When emails get sent: one square per weekday and hour, plus a line naming the busiest times in words.
- * `title` says whose sending it is ("When you send", "When Meera sends", "When the team sends").
- * Days and hours are the viewer's own, so all of it is worked out in the browser.
- */
 export function BusyTimes({ sent, title = "When you send" }: { sent: string[]; title?: string }) {
   const [busy, setBusy] = useState<Busy | null>(null);
 

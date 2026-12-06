@@ -1,0 +1,31 @@
+/* A dithered ring above the follow-up copy. Absolutely placed, so it never moves the layout. */
+.ld-follow-copy:has(> .ld-fu-ring) { position: relative; }
+
+.ld-fu-ring {
+  position: absolute; right: 0; bottom: calc(100% + 24px);
+  width: clamp(132px, 11.5vw, 172px); aspect-ratio: 1.25;
+  pointer-events: none; user-select: none;
+}
+.ld-fu-ring canvas {
+  position: absolute; left: 0; top: 0; display: block;
+  color: light-dark(rgb(78 70 200 / .46), rgb(150 140 245 / .5));
+  image-rendering: crisp-edges; image-rendering: pixelated;
+  opacity: 0; transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ld-fu-ring[data-ready] canvas { opacity: 1; }
+
+/* Stacked layout: sit beside the paragraph, in the room the 46ch line length leaves. */
+@media (max-width: 1080px) {
+  .ld-fu-ring { bottom: 0; width: clamp(104px, 12vw, 128px); }
+}
+@media (max-width: 880px) {
+  .ld-fu-ring { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-fu-ring canvas { transition: none; }
+}
+
+@media (prefers-contrast: more), (forced-colors: active), print {
+  .ld-fu-ring { display: none; }
+}

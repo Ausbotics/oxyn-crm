@@ -4,10 +4,8 @@ import { useEffect, useState, type ReactNode } from "react";
 
 export type SettingsTab = { id: string; label: string; node: ReactNode };
 
-/** Old links like /account#settings land on the follow-ups tab. */
 const ALIAS: Record<string, string> = { settings: "follow-ups" };
 
-/** The Settings sections as tabs. The sections are drawn on the server and only shown or hidden here. */
 export function SettingsTabs({ tabs }: { tabs: SettingsTab[] }) {
   const [active, setActive] = useState(tabs[0].id);
 

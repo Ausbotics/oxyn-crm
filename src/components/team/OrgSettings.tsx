@@ -6,7 +6,6 @@ import { SubmitButton } from "@/components/SubmitButton";
 
 type Org = { name: string; slug: string; timezone: string; slackWebhookUrl: string | null };
 
-/** The organization's name, web address, time zone and Slack link. */
 export function OrgSettings({ org, timeZones }: { org: Org; timeZones: string[] }) {
   const [state, action] = useActionState<OrgSettingsState, FormData>(saveOrganization, {});
   const [savedShown, setSavedShown] = useState(false);

@@ -9,11 +9,6 @@ const LOOK = {
   3: { fill: "var(--a-bronze)", light: "var(--a-bronze-light)", word: "3rd" },
 } as const;
 
-/**
- * Medal won (about 1.6 seconds): a medal on a ribbon swings in from above and settles like a pendulum, with the ribbon
- * following a beat behind the disc. One flat light sweep crosses it, then "2nd place this week" appears.
- * `place` is 1, 2 or 3. Change `play` to run it again; pass `onReplay` to make the medal a Play again button.
- */
 function MomentMedalInner({ place = 2, week = "this week", onDone, calm, onReplay }: { place?: 1 | 2 | 3; week?: string; onDone?: () => void; calm?: boolean; play?: number; onReplay?: () => void }) {
   useAfter(1700, onDone);
   const clip = useId();

@@ -1,5 +1,4 @@
-/* Guided tours (driver.js) in the app's own look: rounded, friendly, light and dark. */
-.driver-popover.ot-tour {
+.driver-popover.oxyn-tour {
   background: var(--card);
   color: var(--ink);
   border: 1px solid var(--rule-strong);
@@ -9,10 +8,10 @@
   max-width: 340px;
   font-family: inherit;
 }
-.driver-popover.ot-tour .driver-popover-title { font-size: 17px; font-weight: 700; line-height: 1.3; }
-.driver-popover.ot-tour .driver-popover-description { font-size: 14.5px; line-height: 1.55; color: var(--ink-2); margin-top: 6px; }
-.driver-popover.ot-tour .driver-popover-progress-text { font-size: 12.5px; color: var(--ink-2); }
-.driver-popover.ot-tour .driver-popover-footer button {
+.driver-popover.oxyn-tour .driver-popover-title { font-size: 17px; font-weight: 700; line-height: 1.3; }
+.driver-popover.oxyn-tour .driver-popover-description { font-size: 14.5px; line-height: 1.55; color: var(--ink-2); margin-top: 6px; }
+.driver-popover.oxyn-tour .driver-popover-progress-text { font-size: 12.5px; color: var(--ink-2); }
+.driver-popover.oxyn-tour .driver-popover-footer button {
   border-radius: 12px;
   font: inherit;
   font-weight: 700;
@@ -23,29 +22,27 @@
   background: var(--card);
   color: var(--ink);
 }
-.driver-popover.ot-tour .driver-popover-footer .driver-popover-next-btn {
+.driver-popover.oxyn-tour .driver-popover-footer .driver-popover-next-btn {
   background: var(--accent);
   border-color: var(--accent-deep);
   color: #fff;
   box-shadow: 0 3px 0 var(--accent-deep);
 }
-.driver-popover.ot-tour .driver-popover-close-btn { color: var(--ink-2); }
-.driver-popover.ot-tour .driver-popover-arrow { border-color: var(--card); }
-.driver-popover.ot-tour .driver-popover-arrow-side-left.driver-popover-arrow,
-.driver-popover.ot-tour .driver-popover-arrow-side-right.driver-popover-arrow,
-.driver-popover.ot-tour .driver-popover-arrow-side-top.driver-popover-arrow,
-.driver-popover.ot-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-color: transparent; }
-.driver-popover.ot-tour .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: var(--card); }
-.driver-popover.ot-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: var(--card); }
-.driver-popover.ot-tour .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: var(--card); }
-.driver-popover.ot-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--card); }
+.driver-popover.oxyn-tour .driver-popover-close-btn { color: var(--ink-2); }
+.driver-popover.oxyn-tour .driver-popover-arrow { border-color: var(--card); }
+.driver-popover.oxyn-tour .driver-popover-arrow-side-left.driver-popover-arrow,
+.driver-popover.oxyn-tour .driver-popover-arrow-side-right.driver-popover-arrow,
+.driver-popover.oxyn-tour .driver-popover-arrow-side-top.driver-popover-arrow,
+.driver-popover.oxyn-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-color: transparent; }
+.driver-popover.oxyn-tour .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: var(--card); }
+.driver-popover.oxyn-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: var(--card); }
+.driver-popover.oxyn-tour .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: var(--card); }
+.driver-popover.oxyn-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--card); }
 
-/* Menus and lists that open from inside a highlighted area must stay clickable during a tour. */
 .driver-active [role="menu"],
 .driver-active [role="listbox"],
 .driver-active [role="dialog"] { pointer-events: auto; }
 
-/* The Guide button: quiet, never a second blue button. */
 .guide-wrap { position: relative; display: inline-flex; }
 .guide-btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -67,7 +64,6 @@
 }
 .guide-menu button:hover, .guide-menu button:focus-visible { background: var(--hover); }
 .guide-menu-sep { height: 1px; margin: 4px 6px; background: var(--rule-strong); }
-/* The "⋯" form of the menu (a page's secondary actions, then its guides). */
 .guide-dots { padding: 0; width: 36px; height: 36px; justify-content: center; }
 .guide-menu-acts { display: flex; flex-direction: column; }
 .guide-menu-acts form { display: block; margin: 0; }
@@ -81,6 +77,5 @@
 .guide-menu button svg { vertical-align: -3px; margin-right: 8px; color: var(--ink-3); }
 .guide-menu button.guide-menu-sub { padding-left: 36px; font-size: 13.5px; color: var(--ink-2); }
 
-/* Where a page has no header bar of its own, the Guide button sits on its own quiet line at the top, on the right. */
 .guide-row { display: flex; justify-content: flex-end; }
 .guide-row:empty { display: none; }

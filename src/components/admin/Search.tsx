@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-/** A plain search box (a GET form, so the search is in the address and works without scripts). */
 export function SearchBox({ q, placeholder, label }: { q: string; placeholder: string; label: string }) {
   return (
     <form className="adm-search" role="search" aria-label={label}>

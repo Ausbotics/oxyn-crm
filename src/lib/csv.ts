@@ -1,9 +1,7 @@
 import type { LeadField } from "@/lib/leads";
 
-/** Reads CSV text (quotes, "" escapes, line breaks inside quotes, CRLF/LF, BOM; comma, semicolon or tab). */
 export function parseCsv(input: string): string[][] {
   const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
-  // Pick the separator from the first line, outside quotes.
   let delim = ",";
   {
     const counts: Record<string, number> = { ",": 0, ";": 0, "\t": 0 };
@@ -21,7 +19,7 @@ export function parseCsv(input: string): string[][] {
   let row: string[] = [];
   let field = "";
   let inQuotes = false;
-  let any = false; // something seen on this row
+  let any = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (inQuotes) {
@@ -56,7 +54,6 @@ export function parseCsv(input: string): string[][] {
     row.push(field);
     rows.push(row);
   }
-  // Rows that are only empty cells (e.g. ",,,") are blank lines from a spreadsheet.
   while (rows.length && rows[rows.length - 1].every((c) => c.trim() === "")) rows.pop();
   return rows;
 }
@@ -80,7 +77,6 @@ const ALIASES: Record<Exclude<HeaderKind, null>, string[]> = {
   notes: ["notes", "note", "comments", "comment", "description", "remarks"],
 };
 
-/** For each header cell, which lead detail it holds (null = not one we use). The first match for a detail wins. */
 export function mapHeaders(header: string[]): HeaderKind[] {
   const used = new Set<string>();
   return header.map((h) => {
@@ -95,11 +91,10 @@ export function mapHeaders(header: string[]): HeaderKind[] {
   });
 }
 
-/** Turns rows into a CSV file's text (with a BOM for Excel, CRLF lines, and a guard against spreadsheet formulas). */
 export function toCsv(rows: string[][]): string {
   const cell = (v: string) => {
     let s = v ?? "";
-    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    if (/^\s*[=+\-@]|^[\t\r\n]/.test(s)) s = `'${s}`;
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";

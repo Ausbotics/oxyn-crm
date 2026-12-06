@@ -1,36 +1,28 @@
 import type { ShareKind } from "@/domain/types";
 import { levelFor, points } from "@/lib/game";
-import type { Repositories } from "@/server/repositories";
 import type { EmailShareData, ReportData, ShareRecord, ShareTargetInfo } from "@/server/repositories/contracts/share";
-import type { Ctx } from "./base";
+import { isTeamAdmin, type Ctx, type RepoSlice } from "./base";
 
 export type PublicPage =
   | { kind: "email"; data: EmailShareData }
   | { kind: "leaderboard"; rows: { name: string; points: number; level: number; position: number; sent: number; leadEmails: number }[] }
   | { kind: "report"; data: ReportData; orgName: string; days: number };
 
-/** Everything the share service needs to know about one kind of shareable thing. */
 export type ShareKindRule = {
-  /** Where the thing lives in the app (for notices and "open it"). */
   href(targetId: string | null): string;
-  /** True when a share must point at one specific thing (an email, a lead). */
   needsTarget: boolean;
-  /** Whether this person may share it, given what the storage knows about it. */
   canShare(ctx: Ctx, target: ShareTargetInfo): boolean;
-  /** Shown when `canShare` says no. */
   deniedMessage: string;
-  /** Present only for kinds that can be a public link: what a visitor sees. */
-  loadPublic?(repos: Repositories, share: ShareRecord): Promise<PublicPage | null>;
+  loadPublic?(repos: RepoSlice<"shares" | "members" | "organizations">, share: ShareRecord): Promise<PublicPage | null>;
 };
 
 const anyone = () => true;
 
-/** Adding a kind of shareable thing means adding one entry here (and one in the repository's kind table). */
 export const SHARE_KIND_RULES: Record<ShareKind, ShareKindRule> = {
   email: {
     href: (id) => `/emails/${id}`,
     needsTarget: true,
-    canShare: (ctx, t) => t.ownerId === ctx.userId || ctx.role === "admin",
+    canShare: (ctx, t) => t.ownerId === ctx.userId || isTeamAdmin(ctx),
     deniedMessage: "Only the person who sent this email, or an admin, can share it.",
     async loadPublic(repos, share) {
       if (!share.targetId) return null;
@@ -60,9 +52,11 @@ export const SHARE_KIND_RULES: Record<ShareKind, ShareKindRule> = {
   report: {
     href: () => "/insights",
     needsTarget: false,
-    canShare: anyone,
-    deniedMessage: "",
+    canShare: (ctx) => isTeamAdmin(ctx),
+    deniedMessage: "Only an owner or admin can share the team report.",
     async loadPublic(repos, share) {
+      const maker = await repos.members.find(share.orgId, share.createdBy);
+      if (!maker || maker.role === "member") return null;
       const [data, org] = await Promise.all([repos.shares.reportData(share.orgId, 30), repos.organizations.findById(share.orgId)]);
       return { kind: "report", data, orgName: org?.name ?? "", days: 30 };
     },

@@ -1,11 +1,5 @@
-/**
- * Tiny WebAudio synth for subtle UI sounds. No React, safe to import from client code.
- * Everything is off until setSoundsEnabled(true) is called, and every call is wrapped so it never throws.
- */
-
 export type SoundName = "notify" | "success" | "levelup";
 
-/** Any sound is skipped if another played less than this many ms ago, so cues never stack into a jingle. */
 const THROTTLE_MS = 700;
 
 let enabled = false;
@@ -20,7 +14,6 @@ export function soundsEnabled(): boolean {
   return enabled;
 }
 
-/** One shared AudioContext, created on first use (only from playSound, which runs after a user gesture). */
 function audio(): AudioContext | null {
   if (ctx) return ctx;
   if (typeof window === "undefined") return null;
@@ -32,7 +25,6 @@ function audio(): AudioContext | null {
 
 type ToneOpts = {
   freq: number;
-  /** Frequency the tone sweeps to over its length (optional). */
   sweepTo?: number;
   start: number;
   dur: number;
@@ -41,7 +33,6 @@ type ToneOpts = {
   type?: OscillatorType;
 };
 
-/** One short tone with a quick attack and a linear fade to silence. Peak gain is capped by the caller. */
 function tone(c: AudioContext, o: ToneOpts) {
   const t0 = c.currentTime + o.start;
   const osc = c.createOscillator();
@@ -62,11 +53,8 @@ function tone(c: AudioContext, o: ToneOpts) {
 }
 
 const SEQUENCES: Record<SoundName, { freqs: number[]; gap: number; dur: number; peak: number }> = {
-  // Two soft notes for a new notification.
   notify: { freqs: [660, 880], gap: 0.13, dur: 0.28, peak: 0.035 },
-  // A small rising pair for a goal done or an email marked sent.
   success: { freqs: [587, 784], gap: 0.1, dur: 0.22, peak: 0.035 },
-  // A gentle three-note lift for a level-up or a prize.
   levelup: { freqs: [523, 659, 784], gap: 0.11, dur: 0.26, peak: 0.04 },
 };
 
@@ -75,7 +63,6 @@ function render(c: AudioContext, name: SoundName) {
   seq.freqs.forEach((f, i) => tone(c, { freq: f, start: i * seq.gap, dur: seq.dur, peak: seq.peak }));
 }
 
-/** Plays a short sound. No-op when sounds are off, when WebAudio is missing, or when another sound played under 700ms ago. */
 export function playSound(name: SoundName): void {
   if (!enabled) return;
   try {
@@ -88,6 +75,5 @@ export function playSound(name: SoundName): void {
     if (c.state === "suspended") void c.resume().catch(() => {});
     render(c, name);
   } catch {
-    /* sound is a nicety */
   }
 }

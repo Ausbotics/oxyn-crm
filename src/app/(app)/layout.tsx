@@ -17,25 +17,24 @@ import { OrgSwitcher } from "@/components/org/OrgSwitcher";
 import { ViewingAs } from "@/components/org/ViewingAs";
 import { SoundsProvider } from "@/components/sounds/SoundsProvider";
 import { THEME_COOKIE, themeFrom } from "@/lib/theme";
-import { getRepositories } from "@/server/repositories";
+import { service } from "@/server/services/base";
+import { UserSettingsService } from "@/server/services/user-settings.service";
 
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   if (!user.onboardedAt) redirect("/onboarding");
-  // The viewer's points and level: one small query, shared with the page through cache().
-  // The viewer's sound preference lives on the user row; getViewer does not carry it, so one lookup here.
   const [jar, game, live, memberships, prefsRow] = await Promise.all([
     cookies(),
     getGameState(user.id, user.orgId),
     getLiveState(user.id, user.orgId),
     membershipsOf(user.id),
-    getRepositories().then((r) => r.users.findById(user.id)),
+    service(UserSettingsService).then((s) => s.findUser(user.id)),
   ]);
   const soundsOn = prefsRow?.notifyPrefs.sounds === true;
   const theme = themeFrom(jar.get(THEME_COOKIE)?.value);
-  const closed = jar.get("ot_side")?.value === "closed";
+  const closed = jar.get("oxyn_side")?.value === "closed";
   return (
     <div className="shell" data-side={closed ? "closed" : "open"}>
       <MobileNav>

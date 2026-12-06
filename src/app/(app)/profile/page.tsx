@@ -13,10 +13,8 @@ import { leagueFor } from "@/lib/game";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
-/** Everything the viewer has won: their level and its prize, every level prize, and all the stamps. */
 export default async function ProfilePage() {
   const me = await requireUser();
-  // Your points in this organization: the same numbers the layout already read (shared through cache()).
   const game = await getGameState(me.id, me.orgId);
   const { total, level } = game;
   const guideSeen = await seenGuide(me.id, "profile");

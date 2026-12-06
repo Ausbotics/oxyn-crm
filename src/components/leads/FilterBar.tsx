@@ -5,13 +5,8 @@ import { useRef, useState } from "react";
 
 export type FilterChoice = { key: string; label: string; value: string; options: { value: string; label: string }[] };
 
-/**
- * The filters as a row of small pills over the list ("Company", "Company: Acme" once picked). Each pill is a
- * native drop-down laid over its words, so it works with the keyboard and on phones. Choosing one reloads the list.
- */
 export function FilterBar({ show, q, choices, clearHref }: { show: string; q: string; choices: FilterChoice[]; clearHref?: string }) {
   const form = useRef<HTMLFormElement>(null);
-  // What each pill says, updated at once on change (the page reload follows a moment later).
   const [picked, setPicked] = useState<Record<string, string>>(() => Object.fromEntries(choices.map((c) => [c.key, c.value])));
   const anySet = choices.some((c) => c.value);
   return (

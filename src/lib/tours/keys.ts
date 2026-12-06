@@ -1,8 +1,3 @@
-/**
- * Every page overview tour has a key. When someone finishes or closes it, the key is saved in
- * users.seen_guides so the overview does not start again. Only keys listed here are accepted.
- * Task guides (started from the Guide button) have no key and never auto-start.
- */
 export const GUIDE_KEYS = [
   "home",
   "email-detail",

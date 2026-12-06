@@ -3,11 +3,6 @@
 import { ShareMenu } from "./share/ShareMenu";
 import "./share.css";
 
-/**
- * The share card on one email's page. The links and the "share with a teammate" choice live in the
- * Share button's panel (ShareMenu), which looks up the current state itself.
- * `shareUrl` is the older per-email link, kept in the props so existing pages keep compiling.
- */
 export function ShareCard({ emailId, shareUrl }: { emailId: string; shareUrl?: string | null }) {
   return (
     <section className="card" aria-labelledby="share-heading" style={{ overflow: "visible" }} data-tour="email-share">

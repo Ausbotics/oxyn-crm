@@ -14,11 +14,6 @@ export type PersonCounts = {
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-/**
- * Admin only: one row per person, what they sent in the last 30 days.
- * The bar is as long as their emails sent (the busiest person fills it), with the part to leads darker.
- * The counts beside it are the numbers to read.
- */
 export function PeopleBreakdown({ people, meId }: { people: PersonCounts[]; meId: string }) {
   const rows = [...people].sort((a, b) => b.sent - a.sent || b.leadEmails - a.leadEmails || a.name.localeCompare(b.name));
   const max = Math.max(1, ...rows.map((r) => r.sent));

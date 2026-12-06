@@ -79,11 +79,6 @@ function RaceToast({ item, calm, onClose, onReplay }: ViewProps<"race">) {
   );
 }
 
-/**
- * Every celebration in one table. To add one: add its name to `Kind` and its data to `Item` (celebration-types.ts), add an
- * entry here, and push it from `useLiveCelebrations` when it happens. Priority: league, tier, medal, prize, goals, race, streak.
- * Only entries with an `overlay` take over the screen; the rest are small corner cards.
- */
 export const CELEBRATION_KINDS: CelebrationRegistry = {
   league: { priority: 0, label: (i) => `You reached ${leagueFor(i.level).leagueName} League`, overlay: LeagueOverlay },
   tier: { priority: 1, label: () => "Celebration", toast: TierToast },

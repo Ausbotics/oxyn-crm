@@ -1,12 +1,5 @@
 import type { ReactNode } from "react";
 
-/*
- * The small drawn pictures the app's frame uses: one for each page in the menu.
- * Flat, filled, two colours each (a colour and its darker edge), on a 26 x 26 grid.
- * The colours mean something: orange home, green leads, gold trophy, purple insights,
- * pink profile, teal team, grey account.
- */
-
 function Draw({ children }: { children: ReactNode }) {
   return (
     <svg viewBox="0 0 26 26" fill="none" focusable="false" aria-hidden="true">
@@ -15,7 +8,6 @@ function Draw({ children }: { children: ReactNode }) {
   );
 }
 
-/** Home: an orange house with a darker door. */
 export function ResultsIcon() {
   return (
     <Draw>
@@ -25,7 +17,6 @@ export function ResultsIcon() {
   );
 }
 
-/** Leads: a green envelope. */
 export function LeadsIcon() {
   return (
     <Draw>
@@ -35,7 +26,6 @@ export function LeadsIcon() {
   );
 }
 
-/** Insights: three purple bars. */
 export function InsightsIcon() {
   return (
     <Draw>
@@ -46,7 +36,6 @@ export function InsightsIcon() {
   );
 }
 
-/** Leaderboard: a gold trophy. */
 export function LeaderboardIcon() {
   return (
     <Draw>
@@ -57,7 +46,6 @@ export function LeaderboardIcon() {
   );
 }
 
-/** Profile: a pink head and shoulders. */
 export function ProfileIcon() {
   return (
     <Draw>
@@ -67,7 +55,6 @@ export function ProfileIcon() {
   );
 }
 
-/** Team: two teal people, one behind the other. */
 export function TeamIcon() {
   return (
     <Draw>
@@ -79,7 +66,6 @@ export function TeamIcon() {
   );
 }
 
-/** Account: a grey cog. */
 export function AccountIcon() {
   return (
     <Draw>
@@ -92,11 +78,9 @@ export function AccountIcon() {
   );
 }
 
-/** The "Log an email" mark (white line, sits on the blue button). Kept under its old name so nothing else changes. */
 export function PlaneIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" focusable="false" aria-hidden="true">
-      {/* An envelope with a small plus at its corner: add an email to your list. */}
       <path d="M14.5 6.5H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5" />
       <path d="m3.6 8 7.4 5.2L15 10.4" />
       <path d="M19 2.5v5M16.5 5h5" />

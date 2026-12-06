@@ -12,12 +12,6 @@ type Mode = "signup" | "signin" | "accept" | "setpassword";
 
 const offline = { status: 0 } as const;
 
-/**
- * Joining an organization from an invite link. Depending on who is looking:
- * a new person makes their account (with the invited email), someone with an account signs in,
- * someone already signed in with the right email just presses Join. Better Auth accepts the
- * invitation, then the app notes it and opens the organization.
- */
 export function InviteJoin({ invitationId, email, orgName, mode: startMode }: { invitationId: string; email: string; orgName: string; mode: Mode }) {
   const [mode, setMode] = useState<Mode>(startMode);
   const [busy, setBusy] = useState(false);
@@ -51,7 +45,6 @@ export function InviteJoin({ invitationId, email, orgName, mode: startMode }: { 
     if (mode === "signup") {
       const { error: err } = await authClient.signUp.email({ name, email, password }).catch(() => ({ error: offline }));
       if (err) {
-        // Already has an account after all: switch to signing in.
         if ((err as { code?: string }).code?.startsWith("USER_ALREADY")) {
           setMode("signin");
           return fail("You already have an account with this email. Sign in to join.");
@@ -59,7 +52,6 @@ export function InviteJoin({ invitationId, email, orgName, mode: startMode }: { 
         return fail(authErrorText(err));
       }
     } else if (mode === "setpassword") {
-      // First password for an account that never had one; then sign in with it like anyone else.
       const made = await choosePasswordForInvite(invitationId, password).catch(() => ({ error: "We couldn't reach OxynCRM. Check your internet connection and try again." }));
       if (made.error) return fail(made.error);
       const { error: err } = await authClient.signIn.email({ email, password }).catch(() => ({ error: offline }));

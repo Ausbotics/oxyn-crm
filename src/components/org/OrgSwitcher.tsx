@@ -9,24 +9,20 @@ type Membership = { orgId: string; name: string; slug: string; role: "owner" | "
 
 const ROLE: Record<Membership["role"], string> = { owner: "Owner", admin: "Admin", member: "Member" };
 
-/** The first letter of the organization's name on a small coloured tile. */
 function OrgTile({ name }: { name: string }) {
   const letter = name.trim()[0]?.toUpperCase() ?? "?";
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const hues = ["blue", "teal", "violet", "orange", "green", "magenta", "sky", "indigo"];
+  const hue = hues[h % hues.length];
+  const colours = { "--org": `var(--g-${hue})`, "--org-wash": `var(--g-${hue}-wash)`, "--org-ink": `var(--g-${hue}-ink)` } as React.CSSProperties;
   return (
-    <span className="org-tile" aria-hidden="true" style={{ "--org": `var(--g-${hues[h % hues.length]})` } as React.CSSProperties}>
+    <span className="org-tile" aria-hidden="true" style={colours}>
       {letter}
     </span>
   );
 }
 
-/**
- * The current organization's name at the top of the side bar, with a menu to switch to
- * another organization the person belongs to, or create a new one.
- * Folded side bar: just the tile; the menu opens beside it.
- */
 export function OrgSwitcher({ current, memberships }: { current: { id: string; name: string }; memberships: Membership[] }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const [switching, setSwitching] = useState<string | null>(null);
@@ -61,7 +57,6 @@ export function OrgSwitcher({ current, memberships }: { current: { id: string; n
       setProblem("Couldn't switch just now. Please try again.");
       return;
     }
-    // Home of the other organization, loaded fresh so nothing from this one stays on screen.
     window.location.assign("/");
   }
 
@@ -77,7 +72,7 @@ export function OrgSwitcher({ current, memberships }: { current: { id: string; n
           <path d="M8 10l4-4 4 4M8 14l4 4 4-4" />
         </svg>
       </summary>
-      <div className="org-pop" role="menu" aria-label="Your organizations">
+      <div className="org-pop" role="group" aria-label="Your organizations">
         <span className="org-pop-label">Your organizations</span>
         <ul className="org-list">
           {memberships.map((m) => {
@@ -88,8 +83,7 @@ export function OrgSwitcher({ current, memberships }: { current: { id: string; n
               <li key={m.orgId}>
                 <button
                   type="button"
-                  role="menuitemradio"
-                  aria-checked={isNow}
+                  aria-current={isNow ? "true" : undefined}
                   className="org-item"
                   disabled={isNow || blocked || Boolean(switching)}
                   data-blocked={blocked || undefined}
@@ -117,7 +111,7 @@ export function OrgSwitcher({ current, memberships }: { current: { id: string; n
           </p>
         )}
         <hr />
-        <Link href="/signup/organization" className="org-new" role="menuitem">
+        <Link href="/signup/organization" className="org-new">
           <span className="org-plus" aria-hidden="true">
             +
           </span>

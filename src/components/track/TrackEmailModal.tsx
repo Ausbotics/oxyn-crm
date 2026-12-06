@@ -5,7 +5,6 @@ import { FormModal } from "../FormModal";
 import { TrackEmailForm } from "./TrackEmailForm";
 import { useTrackEmail } from "./useTrackEmail";
 
-/** The form itself. It lives once in the app shell and opens from any TrackButton. */
 export function TrackEmailModal() {
   const t = useTrackEmail();
   const { followUp, lead, state, fresh, emailError } = t;

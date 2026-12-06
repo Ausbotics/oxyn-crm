@@ -1,7 +1,5 @@
-/* Share card on one email's page. Uses the colours and buttons from globals.css. */
 .share-card { padding: 16px var(--pad) 18px; display: flex; flex-direction: column; gap: 12px; }
 .share-text { color: var(--ink-2); font-size: var(--fs-small); max-width: 46ch; }
-/* "Link is on": a soft green pill. */
 .share-on { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 999px; font-size: var(--fs-small); font-weight: 500; line-height: 1.2; color: var(--g-green-ink); background: var(--g-green-wash); }
 .share-on::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--g-green); }
 .share-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -19,7 +17,6 @@
 .share-quiet .btn-quiet:first-child { margin-left: -10px; }
 .share-quiet .sbtn-stack { justify-items: start; }
 
-/* The Share button and its panel. */
 .shm { position: relative; display: inline-block; }
 .shm-panel {
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; width: min(380px, calc(100vw - 32px));
@@ -39,7 +36,6 @@
   .shm-panel { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; max-height: 80vh; overflow-y: auto; }
 }
 
-/* The Shared page. */
 .shared-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
 .shared-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .shared-item { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px var(--pad); border-top: 1px solid var(--rule); }
@@ -51,7 +47,6 @@
 .shared-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .shared-off { color: var(--ink-3); }
 
-/* Public pages for a shared leaderboard or report. */
 .pub-list { list-style: none; margin: 0; padding: 0; }
 .pub-row { display: flex; align-items: center; gap: 12px; padding: 12px var(--pad); border-top: 1px solid var(--rule); }
 .pub-row:first-child { border-top: 0; }

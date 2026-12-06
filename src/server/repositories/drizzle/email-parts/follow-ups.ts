@@ -9,8 +9,6 @@ import { ownedBy } from "./shared";
 export class DrizzleFollowUps implements FollowUpStore {
   constructor(private readonly db: Db) {}
 
-  /* ---------- Follow-up reminders ---------- */
-
   async setFollowUp(orgId: string, ownerId: string, emailId: string, rule: FollowUpRule, when: Date): Promise<boolean> {
     const rows = await this.db
       .update(emails)
@@ -38,15 +36,10 @@ export class DrizzleFollowUps implements FollowUpStore {
     return rows.length > 0;
   }
 
-  /** "Due": see listDue. */
-  /** The shared "follow-up is due" rule (one definition for emails and leads). */
   private dueWhere(now: Date): SQL {
     return followUpDue(now);
   }
 
-  /**
-   * Due: it has a date that has come, it isn't done and the email was sent (see shared/follow-up-due.ts).
-   */
   async listDue(orgId: string, ownerId: string, now: Date, limit: number): Promise<DueRecord[]> {
     const rows = await this.db
       .select({ id: emails.id, email: emails.recipientEmail, name: emails.recipientName, subject: emails.label, dueAt: emails.followUpAt, step: emails.step })
@@ -78,7 +71,6 @@ export class DrizzleFollowUps implements FollowUpStore {
     const rows = await this.db
       .select({ t: emails.createdAt })
       .from(emails)
-      // The email just before this one in the chain: the first email of the chain, or the one with the step before.
       .innerJoin(parent, and(eq(parent.orgId, orgId), or(eq(parent.id, emails.threadId), eq(parent.threadId, emails.threadId)), eq(parent.step, sql`${emails.step} - 1`)))
       .where(
         and(

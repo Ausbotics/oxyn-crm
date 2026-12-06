@@ -13,7 +13,6 @@ export type ChainStep = {
   sentAt: Date | null;
 };
 
-/** The emails of one chain as a numbered timeline: 1st, 2nd, 3rd, each with its status and when it was sent. */
 export function ChainTimeline({ steps, currentId }: { steps: ChainStep[]; currentId: string }) {
   return (
     <section className="card" aria-labelledby="chain-heading" data-tour="email-chain">

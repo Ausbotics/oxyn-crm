@@ -34,10 +34,12 @@ export function Showroom() {
 
       <div className="a-card a-card-pad cel-calm-card">
         <div>
-          <h2 className="a-title a-title-md">Calm mode</h2>
+          <h2 id="cel-calm-title" className="a-title a-title-md">
+            Calm mode
+          </h2>
           <p className="cel-desc">If your device is set to reduce motion, every celebration becomes a simple fade. Turn this on to preview that version.</p>
         </div>
-        <button type="button" role="switch" aria-checked={calm} className="cel-switch" onClick={() => setCalm((c) => !c)}>
+        <button type="button" role="switch" aria-checked={calm} aria-labelledby="cel-calm-title" className="cel-switch" onClick={() => setCalm((c) => !c)}>
           <span className="cel-switch-label">{calm ? "On" : "Off"}</span>
           <span className="cel-switch-track" aria-hidden="true">
             <span className="cel-switch-knob" />

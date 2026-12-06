@@ -2,7 +2,6 @@ import { LEVELS, leagueFor, POINTS_SENT } from "@/lib/game";
 
 const RULES = [{ label: "You log the email", pts: POINTS_SENT, c: "blue" }] as const;
 
-/** How points work, in plain words, from the real point values. */
 export function HowPoints({ level }: { level: number }) {
   return (
     <section className="a-card a-card-pad lb-how" aria-labelledby="how-title" data-tour="lb-how">

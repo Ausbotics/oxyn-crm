@@ -1,5 +1,3 @@
-/* Search bar (src/components/SearchBar.tsx): a field with a search icon and a list of matches under it. */
-
 .sbar { position: relative; }
 .sbar-box { position: relative; }
 .sbar-ic {
@@ -7,18 +5,19 @@
   color: var(--a-ink-3); pointer-events: none;
 }
 .sbar-input { padding-left: 38px; }
-.sbar-input[aria-expanded="true"] { border-color: var(--a-blue-line); }
+.sbar-input[aria-expanded="true"] { border-color: var(--a-sel-line); }
 
 .sbar-list {
   position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px);
   margin: 0; padding: 6px; list-style: none;
-  max-height: 260px; overflow-y: auto; overscroll-behavior: contain;
+  max-height: min(260px, var(--sbar-room, 260px)); overflow-y: auto; overscroll-behavior: contain;
   background: var(--a-card); border: 1px solid var(--a-line); border-radius: 14px;
   box-shadow: 0 10px 28px light-dark(rgba(24, 24, 22, .12), rgba(0, 0, 0, .45));
 }
+.sbar-list[data-up] { top: auto; bottom: calc(100% + 6px); }
 .sbar-opt {
   padding: 9px 10px; border-radius: 9px; cursor: pointer;
   font-size: 14px; font-weight: 500; color: var(--a-ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.sbar-opt.is-active { background: var(--a-blue-wash); color: var(--a-blue-ink); }
+.sbar-opt.is-active { background: var(--a-sel-wash); color: var(--a-sel-ink); }

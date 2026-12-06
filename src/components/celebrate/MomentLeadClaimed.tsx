@@ -2,11 +2,6 @@
 
 import { Announce, Avatar, Obj, Shadow, useAfter, withReplay } from "./parts";
 
-/**
- * Lead claimed (about 1.1 seconds): an orange "Held for you" stamp thumps onto a lead row and squashes a little,
- * a lock closes its shackle with a small overshoot, then "Yours for 2 days". `days` is how long the hold lasts.
- * Change `play` to run it again; pass `onReplay` to make the lead row a Play again button.
- */
 function MomentLeadClaimedInner({ days, lead = "Northwind Traders", contact = "Maria Lopez", onDone, calm, onReplay }: { days: number; lead?: string; contact?: string; onDone?: () => void; calm?: boolean; play?: number; onReplay?: () => void }) {
   useAfter(1200, onDone);
   const text = `Yours for ${days} ${days === 1 ? "day" : "days"}`;

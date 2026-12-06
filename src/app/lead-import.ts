@@ -7,10 +7,10 @@ import { isEmail } from "@/lib/format";
 import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, type ImportState, type LeadInput } from "@/lib/leads";
 import { ctxOf, service } from "@/server/services/base";
 import { LeadService } from "@/server/services/lead.service";
+import { PlanLimitError } from "@/server/plans/plan.service";
 
 const FIELDS = ["name", "company", "title", "phone", "website", "city", "country", "industry", "source", "tags", "notes"] as const;
 
-/** Anyone in the organization can import. Leads go into the current organization's list only; addresses already in it are skipped. */
 export async function importLeads(_prev: ImportState, form: FormData): Promise<ImportState> {
   const user = await requireUser();
   const file = form.get("file");
@@ -50,7 +50,7 @@ export async function importLeads(_prev: ImportState, form: FormData): Promise<I
       skipped.push(i);
       continue;
     }
-    if (seen.has(email)) continue; // the same address twice in the file: the first one wins
+    if (seen.has(email)) continue;
     seen.add(email);
     const item = { email } as LeadInput;
     for (const f of FIELDS) {
@@ -71,7 +71,8 @@ export async function importLeads(_prev: ImportState, form: FormData): Promise<I
     revalidatePath("/leads");
     return { added, duplicates, skipped, done: Date.now() };
   } catch (err) {
-    console.error("[openrate] lead import failed", err);
+    if (err instanceof PlanLimitError) return { error: err.message };
+    console.error("[oxyn] lead import failed", err);
     return { error: "Couldn't save just now. Nothing was added, so please try again." };
   }
 }

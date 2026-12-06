@@ -12,11 +12,6 @@ function Spark() {
   );
 }
 
-/**
- * The level bar on Home. When your points are higher than this browser last saw, the bar grows from the old
- * value with a springy overshoot, a spark pops at its tip and the number counts up. Plays every time points went up
- * since the last view. (Crossing into a new level is celebrated by the live layer, not here.)
- */
 export function HeroBar({ meId, total, from, to, pct, goal }: { meId: string; total: number; from: number; to: number; pct: number; goal: string }) {
   const [shown, setShown] = useState(pct);
   const [instant, setInstant] = useState(false);
@@ -34,7 +29,6 @@ export function HeroBar({ meId, total, from, to, pct, goal }: { meId: string; to
     setInstant(true);
     setShown(old);
     setAnim({ from: last, n: Date.now() });
-    // No clean-up on purpose: these finish the move even if React runs this effect twice in development.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         setInstant(false);

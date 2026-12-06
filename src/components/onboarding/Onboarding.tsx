@@ -16,14 +16,13 @@ function applyTheme(next: Theme) {
   if (next === "system") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", next);
   try {
-    if (!hasConsentClient("preferences")) return; // not allowed to remember: it still changes for now
+    if (!hasConsentClient("preferences")) return;
     const secure = window.location.protocol === "https:" ? "; secure" : "";
     document.cookie =
       next === "system"
         ? `${THEME_COOKIE}=; path=/; max-age=0; samesite=lax${secure}`
         : `${THEME_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax${secure}`;
   } catch {
-    /* the page still switches; it just won't be remembered */
   }
 }
 
@@ -38,6 +37,7 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
   const [look, setLook] = useState<Theme>(startTheme);
   const [fromSummary, setFromSummary] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   const [problem, setProblem] = useState("");
   const [, startTransition] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -57,8 +57,8 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
   const pct = Math.max(4, Math.round((idx / (steps.length - 1)) * 100));
 
   const ready = current.ready ? current.ready(ctx) : true;
+  const busy = celebrating || skipping;
 
-  // Each new step: put the cursor on its heading so keyboard and screen-reader users start at the top.
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     heading.current?.focus({ preventScroll: true });
@@ -75,7 +75,7 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
   };
 
   const next = () => {
-    if (!ready || celebrating) return;
+    if (!ready || busy) return;
     if (step === "summary") return start();
     if (fromSummary) {
       if (step === "remind" && remind === "yes") return go("when", "fwd");
@@ -86,7 +86,7 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
     go(steps[i + 1], "fwd");
   };
   const back = () => {
-    if (idx <= 0 || celebrating) return;
+    if (idx <= 0 || busy) return;
     if (fromSummary) { setFromSummary(false); return go("summary", "back"); }
     go(steps[idx - 1], "back");
   };
@@ -96,7 +96,6 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
     setProblem("");
     setCelebrating(true);
     const fd = new FormData(formRef.current ?? undefined);
-    // Let the little celebration play, then save and head Home.
     window.setTimeout(() => {
       startTransition(async () => {
         try {
@@ -107,6 +106,31 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
         }
       });
     }, 1700);
+  };
+
+  const later = () => {
+    if (busy) return;
+    const who = name.trim() || initial.name.trim();
+    if (!who) {
+      if (step !== "name") go("name", "back");
+      return;
+    }
+    setProblem("");
+    setSkipping(true);
+    const fd = new FormData();
+    fd.set("name", who);
+    if (remind === null ? initial.followUpAuto : remind === "yes") fd.set("followUpAuto", "on");
+    fd.set("followUpDays", days);
+    fd.set("dailyGoal", goal ?? String(initial.dailyGoal));
+    fd.set("theme", look);
+    startTransition(async () => {
+      try {
+        await completeOnboarding(fd);
+      } catch {
+        setSkipping(false);
+        setProblem("We couldn't save just now. Please try again.");
+      }
+    });
   };
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -122,7 +146,7 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
   return (
     <div className="ob" onKeyDown={onKey}>
       <header className="ob-top">
-        <button type="button" className="ob-back" onClick={back} disabled={idx <= 0} aria-label="Go back">
+        <button type="button" className="ob-back" onClick={back} disabled={idx <= 0 || busy} aria-label="Go back">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
         <div className="ob-progress" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
@@ -143,7 +167,10 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
       </form>
 
       <footer className="ob-foot">
-        <button type="button" className="a-btn a-btn-lg a-btn-block ob-go" disabled={!ready || celebrating} onClick={next}>{cta}</button>
+        {!ready && current.need && <p className="ob-need" id="ob-need">{current.need}</p>}
+        {problem && step !== "summary" && <p className="ob-problem" role="alert">{problem}</p>}
+        <button type="button" className="a-btn a-btn-lg a-btn-block ob-go" disabled={!ready || busy} aria-describedby={!ready && current.need ? "ob-need" : undefined} onClick={next}>{skipping ? "Saving…" : cta}</button>
+        {step !== "summary" && <button type="button" className="ob-skip" onClick={later} disabled={busy}>Do this later</button>}
       </footer>
 
       {celebrating && (

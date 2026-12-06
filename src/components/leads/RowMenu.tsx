@@ -1,39 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useDismiss } from "@/lib/client/useDismiss";
 
-/**
- * A lead's "⋯" menu: the quieter actions (lock, share, edit, see email, unlock, delete) so only one
- * button stays out on the row. The items stay mounted while it is closed (just hidden), so a pop-up an
- * item opened (Edit's dialog) keeps working. A click on an item closes the menu, except inside an
- * element marked `data-keep-open` (Share's panel, a two-click confirm).
- */
 export function RowMenu({ label, children, tour }: { label: string; children: ReactNode; tour?: string }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const panel = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: PointerEvent) => {
-      const t = e.target as Element;
-      if (!root.current?.contains(t) && !t.closest?.("dialog")) setOpen(false);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      root.current?.querySelector<HTMLButtonElement>(".rm-btn")?.focus();
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
+  useDismiss(open, {
+    inside: (t) => Boolean(root.current?.contains(t) || t.closest?.("dialog")),
+    onDismiss: () => setOpen(false),
+    onEscape: () => root.current?.querySelector<HTMLButtonElement>(".rm-btn")?.focus(),
+  });
 
   const closeUnlessKept = (e: MouseEvent) => {
     const t = e.target as Element;
-    if (t.closest("dialog")) return; // clicks inside a dialog an item opened
+    if (t.closest("dialog")) return;
     if (!t.closest("[data-keep-open]") && t.closest("button, a")) setOpen(false);
   };
 
@@ -42,8 +25,8 @@ export function RowMenu({ label, children, tour }: { label: string; children: Re
       <button
         type="button"
         className="rm-btn"
-        aria-haspopup="menu"
         aria-expanded={open}
+        aria-controls={panel}
         aria-label={`More for ${label}`}
         data-tip="More"
         data-tour={tour}
@@ -55,7 +38,7 @@ export function RowMenu({ label, children, tour }: { label: string; children: Re
           <circle cx="18.5" cy="12" r="1.7" />
         </svg>
       </button>
-      <div className="rm-pop" role="menu" aria-label={`Actions for ${label}`} onClick={closeUnlessKept}>
+      <div className="rm-pop" id={panel} role="group" aria-label={`Actions for ${label}`} onClick={closeUnlessKept}>
         {children}
       </div>
     </div>

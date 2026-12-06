@@ -2,10 +2,6 @@ import { format } from "date-fns";
 
 type Day = { key: string; date: Date; sent: boolean };
 
-/**
- * One day's square, drawn as a rect so the dashed outline of a missed day has even dashes.
- * `s` is the side in pixels; the rect is inset by half its stroke so the outline stays crisp.
- */
 function Square({ s, sent }: { s: number; sent: boolean }) {
   return (
     <svg width={s} height={s} viewBox={`0 0 ${s} ${s}`} aria-hidden="true" focusable="false">
@@ -14,11 +10,6 @@ function Square({ s, sent }: { s: number; sent: boolean }) {
   );
 }
 
-/**
- * The last ten working days, oldest first, as two groups of five (the earlier five, then the latest five).
- * A day with an email sent is a solid orange square (the warmth of a streak); a day without one is a grey dashed outline ("not yet").
- * The last square, the latest working day, wears a thin ring. With `labels`, a weekday initial sits under each square.
- */
 export function StreakDots({ days, labels = false }: { days: Day[]; labels?: boolean }) {
   const s = labels ? 18 : 11;
   const split = Math.max(0, days.length - 5);

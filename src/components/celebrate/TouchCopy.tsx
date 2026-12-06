@@ -5,12 +5,6 @@ import { Announce } from "./parts";
 
 const SHOW_MS = 1700;
 
-/**
- * Copy a link (about 0.6 seconds): the clipboard flips into a check that gives a small pop and a small
- * "Copied" pill slides out, then fades after 1.5 seconds. Every press plays it again, even while the pill is showing.
- * `onCopy` runs on each press. `calm` removes all movement.
- * Change `play` to press it for the person (the app can do this each time something is copied).
- */
 export function TouchCopy({ calm, onCopy, play }: { calm?: boolean; onCopy?: () => void; play?: number }) {
   const [copied, setCopied] = useState(0);
   const [on, setOn] = useState(false);

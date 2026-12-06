@@ -1,10 +1,5 @@
 "use server";
 
-/**
- * Invitations and team members. Rules live in the service (src/server/services/team.service.ts).
- * Signing out is in session-actions.ts; organizations are in organization-actions.ts.
- */
-
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import type { OrgRole } from "@/domain/types";
@@ -19,8 +14,6 @@ const asRole = (v: string): OrgRole | null => (v === "owner" || v === "admin" ||
 async function inviteLink(id: string) {
   return `${baseUrl(await headers())}/invite/${id}`;
 }
-
-/* ---------- Invitations ---------- */
 
 export type InviteState = { error?: string; link?: string; email?: string; at?: number };
 
@@ -59,14 +52,11 @@ export async function cancelInvite(invitationId: string): Promise<{ error?: stri
   return {};
 }
 
-/** Called by the invite page right after Better Auth accepted the invitation. */
 export async function inviteAccepted(invitationId: string): Promise<{ next: string }> {
   const viewer = await requireViewer();
-  await (await service(TeamService)).joined(viewer, invitationId).catch((err) => console.error("[openrate] after joining", err));
+  await (await service(TeamService)).joined(viewer, invitationId).catch((err) => console.error("[oxyn] after joining", err));
   return { next: viewer.onboardedAt ? "/" : "/onboarding" };
 }
-
-/* ---------- Team ---------- */
 
 export async function changeRole(userId: string, role: string): Promise<{ error?: string }> {
   const user = await requireUser();
@@ -94,7 +84,6 @@ export async function setActive(userId: string, active: boolean): Promise<{ erro
 
 export type ResetLinkResult = { error?: string; url?: string; expiresAt?: string };
 
-/** An owner or admin makes a password reset link for someone in their organization (nothing is emailed). */
 export async function makeResetLink(userId: string): Promise<ResetLinkResult> {
   const user = await requireUser();
   try {
@@ -120,12 +109,10 @@ export async function removeMember(userId: string): Promise<{ error?: string }> 
 export type EditMemberState = {
   error?: string;
   field?: "name" | "email";
-  /** What was typed, so it is still there after a problem. */
   values?: { name: string; email: string };
   saved?: number;
 };
 
-/** An admin changes someone's name or the email they sign in with. */
 export async function updateMember(userId: string, _prev: EditMemberState, form: FormData): Promise<EditMemberState> {
   const user = await requireUser();
   const values = { name: text(form, "name").slice(0, 80), email: text(form, "email").toLowerCase() };

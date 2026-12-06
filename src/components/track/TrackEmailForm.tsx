@@ -12,7 +12,6 @@ const EXAMPLE = `Q4 offer for Priya
 - Sent her the new pricing
 - Follow up on Friday if no reply`;
 
-/** The fields inside the pop-up: kind of email, address, notes, and the side summary. */
 export function TrackEmailForm({ t }: { t: TrackEmailApi }) {
   const { lead, followUp, recipient, notes, state, fresh, shownEmailError } = t;
   return (
@@ -72,6 +71,29 @@ export function TrackEmailForm({ t }: { t: TrackEmailApi }) {
               )}
             </div>
           </FormSection>
+
+          {t.templates.length > 0 && (
+            <FormSection title="Start from a template" description="Fills in their name, company and city, and replaces what is in the notes below.">
+              <div className="tpl-pick">
+                <select
+                  className="input"
+                  aria-label="Template"
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value) t.applyTemplate(e.target.value);
+                  }}
+                >
+                  <option value="">Pick a template…</option>
+                  {t.templates.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </select>
+                {t.tplMissing.length > 0 && <p className="form-read faint">Fill in the [brackets] yourself: we don&apos;t have their {t.tplMissing.join(", ").replace(/_/g, " ")}.</p>}
+              </div>
+            </FormSection>
+          )}
 
           <div data-tour="track-notes">
           <FormSection title="Notes" description="Optional. Their name, what the email is about, anything you want to remember.">

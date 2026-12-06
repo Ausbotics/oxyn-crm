@@ -1,19 +1,13 @@
 import type { TourStep } from "@/components/tour/types";
 import { closeDialogs, openTrackEmail } from "./helpers";
 
-/** What the viewer is allowed to use on Home (the same values the page works out). */
 export type HomeFlags = {
-  /** Looking at their own results (not a teammate's). */
   self: boolean;
-  /** Team admin or owner. */
   admin: boolean;
-  /** The "Showing" picker is on screen (admin with teammates). */
   picker: boolean;
-  /** There is at least one logged email. */
   hasEmails: boolean;
 };
 
-/** The pop-up form steps, shared by the Log guides. */
 const trackForm = (): TourStep[] => [
   {
     anchor: "track-kind",
@@ -129,7 +123,6 @@ export function homeOverview(f: HomeFlags): TourStep[] {
   ];
 }
 
-/** Task: log the first email. */
 export function logFirstEmailGuide(f: HomeFlags): TourStep[] {
   return [
     ...(f.self
@@ -158,7 +151,6 @@ export function logFirstEmailGuide(f: HomeFlags): TourStep[] {
   ];
 }
 
-/** Task: write again to someone. */
 export function followUpGuide(f: HomeFlags): TourStep[] {
   return [
     ...(f.self
@@ -197,7 +189,6 @@ export function followUpGuide(f: HomeFlags): TourStep[] {
   ];
 }
 
-/** Task: find a particular email. */
 export function findEmailGuide(): TourStep[] {
   return [
     {
@@ -222,7 +213,6 @@ export function findEmailGuide(): TourStep[] {
   ];
 }
 
-/** Task (admins): see a teammate's emails. */
 export function teammateGuide(): TourStep[] {
   return [
     {

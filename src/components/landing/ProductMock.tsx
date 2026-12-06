@@ -10,15 +10,8 @@ import { Avatar, StatusTag, type Hue, type Status } from "./MockParts";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-/*
- * The scripted loop (about 9 seconds), in steps. Each number is when that step starts, in ms.
- * 0 start · 1 a new email to a lead is logged · 2 it is marked sent: +1 point and the streak reaches 7 days ·
- * 3 the lead becomes contacted (pulse) and a notice slides in · 4 +2 points for a lead · 5 you pass Sam in the league ·
- * 6 the notice leaves · 7 hold, then start again.
- */
 const AT = [0, 700, 1400, 3000, 3700, 4500, 7300, 9200];
 const LAST = AT.length - 1;
-/** The step shown when motion is reduced: everything has happened, nothing moves. */
 const STILL = 5;
 
 type Row = { id: string; name: string; hue: Hue; subject: string; status: Status; when: string };
@@ -40,7 +33,6 @@ function league(step: number): Person[] {
     { id: "you", name: "You", hue: "blue", points: you, me: true },
     { id: "leo", name: "Leo Park", hue: "red", points: 27 },
   ];
-  // You only change places at step 5, after the +2 has landed, so the move is its own moment.
   if (step >= 5) [people[1], people[2]] = [people[2], people[1]];
   return people;
 }
@@ -49,12 +41,6 @@ function Place({ n }: { n: number }) {
   return <span className={`ld-place ld-place-${n}`}>{n}</span>;
 }
 
-/**
- * The animated picture of the app in the hero: an email to a lead is logged and marked sent, points pop,
- * the lead is contacted, the streak flame grows, you move up the weekly league and a notice slides in. It is only shown when the
- * recorded video is missing or will not load. It loops while it
- * is on screen and not paused; with reduced motion it shows the finished picture and does not move.
- */
 export function ProductMock({ paused = false }: { paused?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.3 });
@@ -68,7 +54,6 @@ export function ProductMock({ paused = false }: { paused?: boolean }) {
     const wait = step === LAST ? 400 : AT[step + 1] - AT[step];
     const id = window.setTimeout(() => {
       if (step === LAST) {
-        // Start again: the picture fades out, then comes back fresh at the start.
         setCycle((c) => c + 1);
         setStep(0);
       } else setStep(step + 1);
@@ -76,7 +61,6 @@ export function ProductMock({ paused = false }: { paused?: boolean }) {
     return () => window.clearTimeout(id);
   }, [running, step]);
 
-  // Reduced motion: show the end state instead of the start. The last step only fades the picture out.
   const s = reduce ? STILL : step;
   const d = s === LAST ? LAST - 1 : s;
   const rows: Row[] =
@@ -98,7 +82,6 @@ export function ProductMock({ paused = false }: { paused?: boolean }) {
   const people = league(d);
   const toast = d >= 3 && d < 6;
   const pop = d === 2 ? "+1" : d === 4 ? "+2" : null;
-  // The numbers strip, like the top of the home page: 11 sent and 4 to leads before the new email.
   const sent = d >= 2 ? 12 : 11;
   const toLeads = d >= 3 ? 5 : 4;
   const t = reduce ? { duration: 0 } : undefined;

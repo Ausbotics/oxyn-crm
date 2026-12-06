@@ -1,0 +1,37 @@
+/* A small kit of lit primitives resting on the first rule of the Kit list.
+   Zero-height in flow, so it never moves the heading or the list. */
+.ld-kitparts {
+  position: relative; height: 0;
+  pointer-events: none; user-select: none;
+}
+
+.ld-kitparts-art {
+  --kit-w: clamp(300px, 36vw, 500px);
+  position: absolute; right: 0; bottom: calc(-1 * var(--s-7, 48px));
+  width: var(--kit-w); height: calc(var(--kit-w) * 0.37);
+}
+
+.ld-kitparts-art canvas {
+  position: absolute; left: 0; bottom: 0; display: block;
+  color: light-dark(rgb(78 70 200 / .46), rgb(150 140 245 / .5));
+  image-rendering: crisp-edges; image-rendering: pixelated;
+  opacity: 0; transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ld-kitparts-art[data-ready] canvas { opacity: 1; }
+
+@media (max-width: 1180px) {
+  .ld-kitparts-art { --kit-w: clamp(280px, 32vw, 340px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-kitparts-art canvas { transition: none; }
+}
+
+/* Narrower than this, the heading runs into the space the kit would use. */
+@media (max-width: 999px) {
+  .ld-kitparts { display: none; }
+}
+
+@media (prefers-contrast: more), (forced-colors: active), print {
+  .ld-kitparts { display: none; }
+}

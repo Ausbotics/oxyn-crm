@@ -1,6 +1,5 @@
 import type { CSSProperties } from "react";
 
-/** A muted shimmering block. Size with w/h (number = px, or any CSS length). Server component, no JS. */
 export function Skeleton({ w, h, r, circle, className }: { w?: number | string; h?: number | string; r?: number | string; circle?: boolean; className?: string }) {
   const px = (v: number | string) => (typeof v === "number" ? `${v}px` : v);
   const style = {
@@ -11,7 +10,6 @@ export function Skeleton({ w, h, r, circle, className }: { w?: number | string; 
   return <span className={`sk${circle ? " sk-circle" : ""}${className ? ` ${className}` : ""}`} style={style} aria-hidden="true" />;
 }
 
-/** Wraps a page's skeleton so screen readers hear one "loading" instead of nothing. */
 export function SkeletonPage({ label = "Loading", children }: { label?: string; children: React.ReactNode }) {
   return (
     <div className="sk-page" role="status" aria-busy="true" aria-live="polite">
@@ -21,7 +19,6 @@ export function SkeletonPage({ label = "Loading", children }: { label?: string; 
   );
 }
 
-/** Title and subtitle, like PageHead. */
 export function SkeletonHead({ sub = true, wide = 220 }: { sub?: boolean; wide?: number }) {
   return (
     <div className="sk-head">
@@ -45,7 +42,6 @@ export function SkeletonStats({ cols = 4 }: { cols?: number }) {
   );
 }
 
-/** List rows: an optional round avatar, two lines of text, and a trailing chip. */
 export function SkeletonRows({ rows = 5, avatar = false, trailing = true }: { rows?: number; avatar?: boolean; trailing?: boolean }) {
   return (
     <>
@@ -63,7 +59,6 @@ export function SkeletonRows({ rows = 5, avatar = false, trailing = true }: { ro
   );
 }
 
-/** A card with an optional heading bar. Children go below it. */
 export function SkeletonCard({ title = true, children }: { title?: boolean; children?: React.ReactNode }) {
   return (
     <div className="sk-card">

@@ -1,22 +1,11 @@
 import { hasConsentClient } from "@/lib/client/consent";
 
-/*
- * What this browser last saw, so celebrations play once per event.
- * Two keys: the old game one (level, stamps, points) and a small live one (race place, medal week, goals and streak day).
- *
- * Two layers: an in-memory map that is always written (so a moment never replays within this page session, even when
- * storage is blocked or consent is not given), and localStorage, which is only written with "preferences" consent.
- * Reads prefer the in-memory entry, else storage.
- */
-
 export type GameSeen = { level: number; stamps: string[]; points: number };
 export type LiveSeen = { place: number | null; medalWeek: string | null; goalsDay: string | null; streakDay: string | null };
 
-// `id` is "person:organization" (older browsers kept just the person).
-const gameKey = (id: string) => `ot_game_seen:${id}`;
-const liveKey = (id: string) => `ot_live_seen:${id}`;
+const gameKey = (id: string) => `oxyn_game_seen:${id}`;
+const liveKey = (id: string) => `oxyn_live_seen:${id}`;
 
-// Page-session memory. Always written, regardless of consent or storage failures.
 const memGame = new Map<string, GameSeen>();
 const memLive = new Map<string, LiveSeen>();
 
@@ -30,10 +19,9 @@ function read(key: string): unknown {
 }
 function write(key: string, value: unknown) {
   try {
-    if (!hasConsentClient("preferences")) return; // not allowed to remember what was seen
+    if (!hasConsentClient("preferences")) return;
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Storage blocked or full: the app works the same, it just can't tell what is new across visits.
   }
 }
 

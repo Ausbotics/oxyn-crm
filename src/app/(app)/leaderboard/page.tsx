@@ -51,7 +51,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
           ) : (
             <>
               <div data-tour="lb-ranking">
-                <Ranking rows={rows} meId={me.id} showMoves={period.days !== null} anyPoints={v.anyPoints} periodLabel={period.label} alone={people.length <= 1} />
+                <Ranking rows={rows} meId={me.id} showMoves={period.days !== null} anyPoints={v.anyPoints} periodLabel={period.label} raceLabel={period.race} alone={people.length <= 1} />
               </div>
 
               <section className="a-card lb-leaders-card" aria-labelledby="leaders-title" data-tour="lb-leaders">

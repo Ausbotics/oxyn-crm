@@ -1,14 +1,11 @@
 import type { TourStep } from "@/components/tour/types";
 
-/** Opens a settings tab by its name, the same way pressing the tab does. */
 const tab = (id: string) => () => {
   window.location.hash = id;
 };
 
 export type SettingsFlags = {
-  /** The viewer is an owner of this organization. */
   owner: boolean;
-  /** The only owner: cannot leave. */
   onlyOwner: boolean;
 };
 
@@ -23,7 +20,6 @@ export function settingsOverview(f: SettingsFlags): TourStep[] {
   ];
 }
 
-/** Task: turn notifications on or off. */
 export function turnNotificationsGuide(): TourStep[] {
   return [
     { anchor: "settings-tabs", title: "Open Notifications", description: "Press the <b>Notifications</b> tab.", side: "bottom", prepare: tab("notifications") },
@@ -31,7 +27,6 @@ export function turnNotificationsGuide(): TourStep[] {
   ];
 }
 
-/** Task: set up follow-up reminders and a daily goal. */
 export function followUpSettingsGuide(): TourStep[] {
   return [
     { anchor: "settings-follow-ups", title: "Follow-ups and goals", description: "<b>Remind me to follow up?</b> decides whether new emails get a reminder. If yes, choose after how many days. <b>Emails to send each day</b> is your daily goal on the home page.", side: "top", prepare: tab("follow-ups") },
@@ -39,14 +34,12 @@ export function followUpSettingsGuide(): TourStep[] {
   ];
 }
 
-/** Task: show the page tours again. */
 export function replayGuidesGuide(): TourStep[] {
   return [
     { anchor: "settings-help", title: "Show page guides again", description: "Press the button. Each page's short tour then starts again the next time you open that page. You can also open any tour yourself from the <b>Guide</b> button at the top of a page.", side: "top", prepare: tab("help") },
   ];
 }
 
-/** Task: change the look. */
 export function appearanceGuide(): TourStep[] {
   return [
     { anchor: "settings-appearance", title: "Light or dark", description: "Choose the one that is easier on your eyes. It changes straight away and is remembered on this device.", side: "top", prepare: tab("appearance") },

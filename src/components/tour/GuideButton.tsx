@@ -3,12 +3,6 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import type { TaskGuide } from "./types";
 
-/**
- * The "Guide" control in a page header. With only the overview it is one quiet button;
- * with task guides it opens a small menu ("Page overview" + each task).
- * With `actions` it becomes the page's "⋯" menu: the page's secondary actions first, then the guides.
- * A click on an action closes the menu, except inside an element marked `data-keep-open` (a two-click confirm).
- */
 export function GuideButton({
   tour,
   guides = [],

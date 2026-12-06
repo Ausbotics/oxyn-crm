@@ -18,11 +18,6 @@ function Check() {
   );
 }
 
-/**
- * Daily goals complete (about 1.8 seconds): three goal bars fill one after another and tick, then a chest
- * bounces, its lid hops open and wobbles once, and a few coins and stars hop out and settle. Then "All of today's goals done".
- * Change `play` to run it again; pass `onReplay` to make the chest a Play again button.
- */
 function MomentGoalsInner({ onDone, calm, onReplay }: { onDone?: () => void; calm?: boolean; play?: number; onReplay?: () => void }) {
   useAfter(1900, onDone);
   return (

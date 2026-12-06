@@ -1,4 +1,4 @@
-import { HUES, hueFor, type Hue } from "@/lib/board";
+import { hueFor, type Hue } from "@/lib/board";
 import { POINTS_MAX, levelFor, movement, points, pointsForEmail, rank } from "@/lib/game";
 import type { Board, BoardPerson, GameFacts } from "./game.service";
 
@@ -11,7 +11,6 @@ export type LeaderboardRow = {
   position: number;
   points: number;
   sent: number;
-  /** Sent emails in the period that were for a lead from the lead list (leads contacted). */
   leadEmails: number;
   level: number;
   move: ReturnType<typeof movement>;
@@ -20,41 +19,29 @@ export type LeaderboardRow = {
 export type LeaderboardView = {
   people: BoardPerson[];
   rows: LeaderboardRow[];
-  /** The "to pass" card. */
   pass: { title: string; text: string };
-  /** My level (from all-time points), for the side cards. */
   myLevel: number;
-  /**
-   * Everyone tied at the top of each list is named, for the period shown. Null when nobody has any.
-   * (The streak leader is worked out in the browser, from `times`.)
-   */
   leaders: {
-    /** Most emails sent. */
     sent: { who: BoardPerson[]; sent: number } | null;
-    /** Most leads contacted: sent emails that were for a lead from the lead list. */
     leads: { who: BoardPerson[]; leadEmails: number } | null;
   };
-  /** The facts behind the streaks, and send times for the streaks and the race (for the browser). */
   facts: Record<string, GameFacts>;
   times: Record<string, string[]>;
   race: { o: string; at: string; p: number }[];
   racePeople: { id: string; name: string; color: string }[];
   anyPoints: boolean;
-  /** A brand-new organization: nobody has ever logged a sent email here. */
   fresh: boolean;
 };
 
 const first = (name: string) => name.split(" ")[0];
 const person = (b: BoardPerson): BoardPerson => ({ id: b.id, name: b.name, admin: b.admin });
 
-/** Everyone tied for the best value. */
 function leadersOf<T>(list: T[], value: (t: T) => number, low = false): T[] {
   if (!list.length) return [];
   const best = low ? Math.min(...list.map(value)) : Math.max(...list.map(value));
   return list.filter((t) => value(t) === best);
 }
 
-/** The gap to the person just above, worked out from the real point values. */
 function passCard(meId: string, ranked: { id: string; name: string; points: number }[]) {
   const mine = ranked.find((r) => r.id === meId);
   const perLeadEmail = POINTS_MAX;
@@ -73,7 +60,6 @@ function passCard(meId: string, ranked: { id: string; name: string; points: numb
   return { title, text };
 }
 
-/** Turns the raw board numbers into everything the leaderboard page shows. */
 export function buildLeaderboardView(meId: string, board: Board, now: number): LeaderboardView {
   const { people, totals, recent } = board;
   const byOwner = new Map(totals.map((t) => [t.owner, t]));
@@ -142,7 +128,7 @@ export function buildLeaderboardView(meId: string, board: Board, now: number): L
     facts,
     times,
     race,
-    racePeople: people.map((p, i) => ({ id: p.id, name: p.name, color: `var(--a-${HUES[i % HUES.length]})` })),
+    racePeople: people.map((p, i) => ({ id: p.id, name: p.name, color: `var(--series-${(i % 8) + 1})` })),
     anyPoints: ranked.some((r) => r.points > 0),
     fresh: base.every((b) => b.allSent === 0),
   };

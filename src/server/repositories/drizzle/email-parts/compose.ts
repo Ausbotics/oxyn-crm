@@ -9,18 +9,10 @@ import { ownedBy } from "./shared";
 export class DrizzleEmailCompose implements EmailComposer {
   constructor(private readonly db: Db) {}
 
-  /**
-   * ONE statement (the web database has no multi-step transactions):
-   *  claimed    - the lead (same organization), now held by this person, only if nobody else holds or contacted it
-   *  saved      - the email: from the claimed lead's address and name, or (only when the address is not in
-   *               this organization's lead list at all) from the typed address
-   * The notes are stored exactly as written (links in them are left alone).
-   */
   async create(orgId: string, n: NewEmailInput): Promise<boolean> {
     const db = this.db;
     const cutoff = new Date(Date.now() - LEAD_HOLD_MS);
     const now = new Date();
-    // lower(email) has no Drizzle operator, so these are small sql fragments.
     const sameAddress = and(eq(leads.orgId, orgId), sql`lower(${leads.email}) = ${n.recipient}`)!;
     const thisLead = n.leadId ? and(eq(leads.orgId, orgId), eq(leads.id, n.leadId))! : sameAddress;
 
@@ -38,7 +30,6 @@ export class DrizzleEmailCompose implements EmailComposer {
         .returning({ email: leads.email, name: leads.name }),
     );
 
-    // A full row for the emails table: an insert-from-select lists every column in the schema's order.
     const row = (recipientEmail: SQL<string>, recipientName: SQL<string | null>) => ({
       id: sql<string>`${n.id}::text`.as("id"),
       orgId: sql<string>`${orgId}::text`.as("orgId"),
@@ -50,11 +41,6 @@ export class DrizzleEmailCompose implements EmailComposer {
       status: sql<"draft">`'draft'::text`.as("status"),
       createdAt: sql<Date>`${now}::timestamptz`.as("createdAt"),
       sentAt: sql<Date | null>`NULL::timestamptz`.as("sentAt"),
-      firstOpenAt: sql<Date | null>`NULL::timestamptz`.as("firstOpenAt"),
-      lastOpenAt: sql<Date | null>`NULL::timestamptz`.as("lastOpenAt"),
-      openCount: sql<number>`0`.as("openCount"),
-      maybeCount: sql<number>`0`.as("maybeCount"),
-      clickCount: sql<number>`0`.as("clickCount"),
       shareToken: sql<string | null>`NULL::text`.as("shareToken"),
       notes: sql<string | null>`${n.notes}::text`.as("notes"),
       threadId: sql<string | null>`NULL::text`.as("threadId"),
@@ -97,11 +83,6 @@ export class DrizzleEmailCompose implements EmailComposer {
     return lead ?? null;
   }
 
-  /**
-   * ONE statement:
-   *  saved  - the new email, copied from the parent (same organization, same person, step + 1, same chain)
-   *  done   - the parent's reminder (if it has one) is marked done, only if the new email was saved
-   */
   async createFollowUp(orgId: string, n: NewFollowUpInput): Promise<boolean> {
     const db = this.db;
     const now = new Date();
@@ -125,11 +106,6 @@ export class DrizzleEmailCompose implements EmailComposer {
               status: sql<"draft">`'draft'::text`.as("status"),
               createdAt: sql<Date>`${now}::timestamptz`.as("createdAt"),
               sentAt: sql<Date | null>`NULL::timestamptz`.as("sentAt"),
-              firstOpenAt: sql<Date | null>`NULL::timestamptz`.as("firstOpenAt"),
-              lastOpenAt: sql<Date | null>`NULL::timestamptz`.as("lastOpenAt"),
-              openCount: sql<number>`0`.as("openCount"),
-              maybeCount: sql<number>`0`.as("maybeCount"),
-              clickCount: sql<number>`0`.as("clickCount"),
               shareToken: sql<string | null>`NULL::text`.as("shareToken"),
               notes: text(n.notes, "notes"),
               threadId: sql<string>`${chainOf}`.as("threadId"),
@@ -146,7 +122,6 @@ export class DrizzleEmailCompose implements EmailComposer {
                 eq(p.ownerId, n.ownerId),
                 isNotNull(p.sentAt),
                 sql`lower(${p.recipientEmail}) = ${n.recipient}`,
-                // No second follow-up for the same step.
                 notExists(
                   db
                     .select({ one: sql`1` })

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { AuthFrame, AuthHead } from "@/components/AuthFrame";
 import { getViewer } from "@/lib/auth";
+import { safeNext } from "@/lib/safe-next";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sign in · OxynCRM" };
@@ -10,7 +11,7 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function LoginPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const next = typeof sp.next === "string" && sp.next.startsWith("/") && !sp.next.startsWith("//") ? sp.next : undefined;
+  const next = safeNext(sp.next);
   if (await getViewer()) redirect(next ?? "/");
 
   return (

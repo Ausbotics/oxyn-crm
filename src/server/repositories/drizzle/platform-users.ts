@@ -4,7 +4,6 @@ import { authSessions, members, users, type PlatformRole } from "@/db/schema";
 import type { PlatformUserRepository } from "../contracts/core";
 import { userCols } from "./users";
 
-/** Platform console storage for people: listing everyone, banning, roles, deleting. */
 export class DrizzlePlatformUserRepository implements PlatformUserRepository {
   constructor(private readonly db: Db) {}
 
@@ -26,7 +25,6 @@ export class DrizzlePlatformUserRepository implements PlatformUserRepository {
   }
 
   async deleteForever(id: string): Promise<void> {
-    // Their emails go first (any old link, click and open records go with each email), then the person. One statement.
     await this.db.execute(sql`WITH gone AS (DELETE FROM emails WHERE owner_id = ${id}) DELETE FROM users WHERE id = ${id}`);
   }
 

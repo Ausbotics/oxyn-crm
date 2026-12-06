@@ -9,7 +9,6 @@ import { dayOptions, goalOptions, lookOptions, remindOptions } from "./option-li
 
 export type StepId = "welcome" | "name" | "remind" | "when" | "goal" | "look" | "summary";
 
-/** Everything a step can read or change. The wizard owns the answers; a step only draws them. */
 export type StepContext = {
   firstName: string;
   orgName?: string;
@@ -25,22 +24,17 @@ export type StepContext = {
   look: Theme;
   pickLook: (v: Theme) => void;
   problem: string;
-  /** Jump back to one step from the summary. */
   change: (to: StepId) => void;
-  /** The summary lines, in order, filled in by the steps that have one. */
   recaps: { id: StepId; title: string; text: string }[];
 };
 
 export type StepDef = {
   id: StepId;
-  /** The short name used for this answer on the summary ("Your name", "Reminders"...). */
   title: string;
   Step: (c: StepContext) => ReactNode;
-  /** True when the Continue button should work. Steps without it are always ready. */
   ready?: (c: StepContext) => boolean;
-  /** Shows the answer on the summary. Steps without it are not listed there. */
+  need?: string;
   recap?: (c: StepContext) => string;
-  /** True when the step is left out. */
   skip?: (c: StepContext) => boolean;
 };
 
@@ -122,15 +116,15 @@ function SummaryStep({ heading, recaps, change, problem }: StepContext) {
   );
 }
 
-/** The questions, in order. To add one: write its component and add a line here. */
 export const STEPS: StepDef[] = [
   { id: "welcome", title: "Welcome", Step: Welcome },
-  { id: "name", title: "Your name", Step: NameStep, ready: (c) => c.name.trim().length > 0, recap: (c) => c.name.trim() },
+  { id: "name", title: "Your name", Step: NameStep, ready: (c) => c.name.trim().length > 0, need: "Type your name to continue.", recap: (c) => c.name.trim() },
   {
     id: "remind",
     title: "Reminders",
     Step: RemindStep,
     ready: (c) => c.remind !== null,
+    need: "Pick one to continue.",
     recap: (c) => (c.remind === "yes" ? `After ${c.days} days` : "No reminders"),
   },
   { id: "when", title: "When", Step: WhenStep, skip: (c) => c.remind === "no" },
@@ -139,6 +133,7 @@ export const STEPS: StepDef[] = [
     title: "Daily goal",
     Step: GoalStep,
     ready: (c) => c.goal !== null,
+    need: "Pick one to continue.",
     recap: (c) => {
       const g = GOAL_CHOICES.find((x) => String(x.n) === c.goal);
       return g ? `${g.label}, ${g.n} emails a day` : "";

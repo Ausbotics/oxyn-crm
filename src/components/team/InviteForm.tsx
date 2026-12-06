@@ -5,13 +5,11 @@ import { inviteMember, type InviteState } from "@/app/team-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { InviteNotice } from "./InviteNotice";
 
-/** Invite by email and role. The answer is a link to copy and send. */
 export function InviteForm({ canInviteOwner }: { canInviteOwner: boolean }) {
   const [state, action] = useActionState<InviteState, FormData>(inviteMember, {});
   const [hidden, setHidden] = useState<number | undefined>(undefined);
   const [formKey, setFormKey] = useState(0);
 
-  // A new link: clear the form for the next person.
   useEffect(() => {
     if (state.link) setFormKey((k) => k + 1);
   }, [state.link, state.at]);
@@ -46,7 +44,7 @@ export function InviteForm({ canInviteOwner }: { canInviteOwner: boolean }) {
           <div className="field" data-tour="invite-role">
             <label htmlFor="invite-role">They join as</label>
             <select id="invite-role" name="role" className="input" defaultValue="member">
-              <option value="member">Member: sees their own emails and the team board</option>
+              <option value="member">Member: sees their own emails and the leaderboard</option>
               <option value="admin">Admin: can also manage the team</option>
               {canInviteOwner && <option value="owner">Owner: can do everything</option>}
             </select>

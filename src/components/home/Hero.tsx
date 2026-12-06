@@ -4,7 +4,6 @@ import { POINTS_RULE, leagueFor, type Level } from "@/lib/game";
 import { HeroBar } from "@/components/touch/HeroBar";
 import { TreasureChest } from "./icons";
 
-/** The blue block at the top of Home: your level, how far to the next one, and the Log an email button. */
 export function Hero({ total, level, meId }: { total: number; level: Level; meId: string }) {
   const league = leagueFor(level.level);
   const goal = league.nextName ?? "the next milestone";

@@ -12,11 +12,6 @@ function Flame() {
   );
 }
 
-/**
- * Streak kept (about 1.1 seconds): today's circle fills orange with a small bounce, the flame wiggles once and
- * flickers once more softly, and "7-day streak" appears. `days` is the new streak length (the last 7 days are shown).
- * Change `play` to run it again; pass `onReplay` to make today's flame a Play again button.
- */
 function StreakKeptInner({ days, onDone, calm, onReplay }: { days: number; onDone?: () => void; calm?: boolean; play?: number; onReplay?: () => void }) {
   useAfter(1300, onDone);
   const today = Math.max(0, Math.min(6, days - 1));

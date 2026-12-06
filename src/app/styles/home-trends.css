@@ -1,0 +1,57 @@
+:root {
+  --h-pace-rest: color-mix(in oklab, var(--g-blue) 30%, var(--g-blue-wash));
+  --h-gd-some: color-mix(in oklab, var(--g-blue) 35%, var(--g-blue-wash));
+  --h-ft-1: color-mix(in oklab, var(--g-blue) 78%, var(--g-blue-wash));
+  --h-ft-2: color-mix(in oklab, var(--g-blue) 60%, var(--g-blue-wash));
+  --h-ft-3: color-mix(in oklab, var(--g-blue) 44%, var(--g-blue-wash));
+  --h-ft-upcoming: color-mix(in oklab, var(--g-blue) 35%, var(--g-blue-wash));
+}
+
+.h-trend-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.h-trend-sub { margin: 0; font-size: 13.5px; color: var(--a-ink-3); line-height: 1.45; }
+.h-trend-empty { margin: 0; padding: 20px 0 8px; text-align: center; font-size: 14px; color: var(--a-ink-3); text-wrap: balance; }
+.h-delta { display: inline-flex; padding: 3px 9px; border-radius: 8px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.h-delta[data-tone="up"] { background: var(--g-blue-wash); color: var(--a-ink); }
+.h-delta[data-tone="down"], .h-delta[data-tone="same"] { background: var(--a-grey); color: var(--a-ink-2); }
+
+.h-pace-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.h-pace-num { font-size: 30px; line-height: 1; color: var(--a-ink); }
+.h-pace-label { font-size: 14px; color: var(--a-ink-3); }
+.h-pace { position: relative; }
+.h-pace-cols { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; align-items: end; height: 132px; border-bottom: 1px solid var(--a-line); }
+.h-pace-col { height: 100%; display: flex; align-items: flex-end; justify-content: center; min-width: 0; }
+.h-pace-col:hover { background: var(--a-sunken); border-radius: 6px 6px 0 0; }
+.h-pace-col::after { transition: none; }
+.h-pace-bar { display: flex; flex-direction: column; justify-content: flex-end; width: 100%; max-width: 30px; min-height: 3px; border-radius: 6px 6px 0 0; overflow: hidden; background: var(--h-pace-rest); }
+.h-pace-now { display: block; width: 100%; flex-shrink: 0; background: var(--g-blue); box-shadow: 0 -2px 0 var(--a-card); }
+.h-pace-now.all { box-shadow: none; }
+.h-pace-usual { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed var(--a-ink-3); pointer-events: none; z-index: 1; }
+.h-pace-axis { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; margin-top: 6px; font-size: 12.5px; color: var(--a-ink-3); }
+.h-pace-axis span { text-align: center; white-space: nowrap; overflow: visible; }
+.h-pace-axis .is-current { display: flex; justify-content: flex-end; text-align: right; color: var(--a-ink-2); font-weight: 600; }
+.legend i.h-legend-dash { width: 14px; height: 0; border-radius: 0; background: none; border-top: 2px dashed var(--a-ink-3); }
+
+.h-ft-lead { margin: 0; font-size: 14.5px; color: var(--a-ink-2); }
+.h-ft-lead b { color: var(--a-ink); font-weight: 600; }
+.h-ft-waiting { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--a-line-soft); padding-top: 14px; }
+.h-ft-foot { margin: 0; font-size: 13.5px; color: var(--a-ink-3); }
+.h-ft-foot b { color: var(--a-ink); }
+
+.h-gd-lead { margin: 0; font-size: 14px; color: var(--a-ink-2); }
+.h-gd-lead b { color: var(--a-ink); font-weight: 600; }
+.h-gd { display: grid; grid-template-columns: repeat(5, minmax(0, 34px)); gap: 6px; justify-content: start; }
+.h-gd-day { text-align: center; font-size: 12px; font-weight: 500; color: var(--a-ink-3); }
+.h-gd-cell { display: block; aspect-ratio: 1; width: 100%; border-radius: 8px; background: var(--a-track); }
+.h-gd-cell[data-state="met"] { background: var(--g-blue); }
+.h-gd-cell[data-state="some"] { background: var(--h-gd-some); }
+.h-gd-cell[data-state="before"], .h-gd-cell[data-state="future"] { background: transparent; box-shadow: inset 0 0 0 1px var(--a-line); }
+.h-gd-cell[data-today] { outline: 2px solid var(--a-ink-2); outline-offset: 2px; }
+.h-gd-cell::after { transition: none; white-space: normal; width: max-content; max-width: 176px; }
+
+@media (max-width: 480px) {
+  .h-pace-cols, .h-pace-axis { gap: 4px; }
+  .h-pace-cols { height: 112px; }
+  .h-pace-axis .h-pace-minor { visibility: hidden; }
+  .h-pace-num { font-size: 26px; }
+  .h-pace-col::after { white-space: normal; width: max-content; max-width: 200px; }
+}

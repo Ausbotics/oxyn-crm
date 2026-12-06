@@ -12,14 +12,8 @@ export type RaceItem = { o: string; at: string; p: number };
 
 type Line = { id: string; name: string; color: string; totals: number[] };
 
-/**
- * The race: one line per person, the running total of points they have earned over the last 30 days.
- * Each person keeps the colour the page gave them. The viewer's own line is a little thicker and sits on top.
- * Days are the viewer's own days, so it is worked out in the browser.
- */
 export function RaceChart({ people, items, meId }: { people: RacePerson[]; items: RaceItem[]; meId: string }) {
   const [data, setData] = useState<{ labels: string[]; lines: Line[] } | null>(null);
-  // The day being pointed at (0 = 30 days ago, 29 = today), or nothing.
   const [day, setDay] = useState<number | null>(null);
 
   useEffect(() => {
@@ -32,7 +26,6 @@ export function RaceChart({ people, items, meId }: { people: RacePerson[]; items
       const row = perDay.get(it.o);
       if (i !== undefined && row) row[i] += it.p;
     }
-    // Same order as the people given, so the legend never jumps around.
     const lines = people
       .map((p) => {
         let run = 0;
@@ -47,7 +40,6 @@ export function RaceChart({ people, items, meId }: { people: RacePerson[]; items
   const x = (i: number) => (i / (DAYS - 1)) * W;
   const y = (v: number) => H - 4 - (v / max) * (H - 16);
   const label = (l: { id: string; name: string }) => (l.id === meId ? `${l.name} (you)` : l.name);
-  // Everyone else first, the viewer last so their line is on top.
   const drawn = [...lines.filter((l) => l.id !== meId), ...lines.filter((l) => l.id === meId)];
 
   const point = (e: PointerEvent<HTMLDivElement>) => {
@@ -60,7 +52,6 @@ export function RaceChart({ people, items, meId }: { people: RacePerson[]; items
     e.preventDefault();
     setDay((d) => Math.min(DAYS - 1, Math.max(0, (d ?? DAYS - 1) + (e.key === "ArrowLeft" ? -1 : 1))));
   };
-  // Who had any points by that day, most first.
   const atDay = day === null ? [] : lines.filter((l) => l.totals[day] > 0).sort((a, b) => b.totals[day] - a.totals[day]);
 
   const tipLeft = day === null ? 0 : (day / (DAYS - 1)) * 100;
@@ -77,10 +68,15 @@ export function RaceChart({ people, items, meId }: { people: RacePerson[]; items
         <p className="lb-note">Nobody has earned points in the last 30 days yet.</p>
       ) : (
         <>
+          <span id="race-hint" className="sr-only">
+            Points earned by each person, day by day. Use the left and right arrow keys to move between days.
+          </span>
           <div
             className="lb-lines"
             tabIndex={0}
-            aria-label="Points earned by each person, day by day. Use the left and right arrow keys to move between days."
+            role="group"
+            aria-labelledby="race-title"
+            aria-describedby="race-hint"
             onPointerMove={point}
             onPointerDown={point}
             onPointerLeave={() => setDay(null)}

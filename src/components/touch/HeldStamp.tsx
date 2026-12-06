@@ -5,7 +5,6 @@ import { commit, readOnce } from "./store";
 
 const key = (u: string) => `touch:held:${u}`;
 
-/** On the Leads page: a lead that became "held by you" since this browser last looked gets an orange stamp that thumps down. */
 export function HeldMark({ userId, id }: { userId: string; id: string }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -23,7 +22,6 @@ export function HeldMark({ userId, id }: { userId: string; id: string }) {
   );
 }
 
-/** Goes after the list: remembers which leads you hold, once every row has checked. */
 export function HeldSeen({ userId, ids }: { userId: string; ids: string[] }) {
   const sig = ids.join("|");
   useEffect(() => {

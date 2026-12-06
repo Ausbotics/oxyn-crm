@@ -12,11 +12,6 @@ const SHOWN = 5;
 
 type Out = "done" | "snooze";
 
-/**
- * "Follow-ups due": what needs doing today or is overdue. Done pops a small check and the row folds away
- * (its height collapses with a spring); Snooze slides the row out to the right. The save starts at once, so the
- * button feels instant, and if saving fails the row comes back.
- */
 export function FollowUpsDue({ items }: { items: DueItem[] }) {
   const [leaving, setLeaving] = useState<Record<string, Out>>({});
   const [gone, setGone] = useState<Set<string>>(new Set());
@@ -24,14 +19,12 @@ export function FollowUpsDue({ items }: { items: DueItem[] }) {
   const [, start] = useTransition();
   const now = useNow();
   const calm = useRef(false);
-  // The pending "fold away" timers, so a failed save can cancel its timer and bring the row back for good.
   const timers = useRef(new Map<string, number>());
   useEffect(() => {
     calm.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const pending = timers.current;
     return () => pending.forEach((t) => window.clearTimeout(t));
   }, []);
-  // Once the page has caught up, forget the ones that are really gone.
   useEffect(() => {
     setGone((g) => {
       const ids = new Set(items.map((i) => i.id));
@@ -64,7 +57,6 @@ export function FollowUpsDue({ items }: { items: DueItem[] }) {
         await run();
       } catch (err) {
         if (isRedirectError(err)) throw err;
-        // Cancel the fold-away timer so the row is not hidden after the failure.
         window.clearTimeout(timers.current.get(id));
         timers.current.delete(id);
         setGone((g) => {

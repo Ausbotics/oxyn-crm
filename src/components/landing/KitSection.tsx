@@ -1,10 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
+import { DitherKit } from "./DitherKit";
 import { ExampleNote } from "./MockParts";
 
-/*
- * A corner of the Insights page's "Emails sent each day" chart: one bar for each working day.
- * Made-up numbers; Tuesday is the busiest.
- */
 const SENT = [
   { day: "Mon", n: 6 },
   { day: "Tue", n: 9 },
@@ -51,7 +48,7 @@ function Notice() {
     <span className="ld-notice" aria-hidden="true">
       <span className="ld-notice-dot" />
       <span>
-        <b>2 follow-ups are due today</b>
+        <b>2 follow-ups are due</b>
         <span>Hana Tanaka and Jonas Vargas · 9:00</span>
       </span>
     </span>
@@ -91,7 +88,6 @@ const KIT: { name: string; body: string; piece: ReactNode }[] = [
   },
 ];
 
-/** Everything else, as a plain list: the name, one or two sentences, and a small piece of the real thing. */
 export function KitSection() {
   return (
     <section id="kit" className="ld-section ld-kit" aria-labelledby="kit-title">
@@ -99,6 +95,7 @@ export function KitSection() {
         <h2 id="kit-title" className="ld-h2">
           Smaller things, done properly.
         </h2>
+        <DitherKit />
         <dl className="ld-kit-list">
           {KIT.map((k) => (
             <div key={k.name} className="ld-kit-row">

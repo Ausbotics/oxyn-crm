@@ -7,7 +7,6 @@ export function StatusTag({ status }: { status: EmailStatus }) {
   return <span className={`tag ${STATUS_TAG[status]}`}>{STATUS_LABEL[status]}</span>;
 }
 
-/** Everyone keeps the same bright colour wherever their initials appear, picked from their name. */
 const AVATAR_HUES = ["coral", "orange", "sun", "lime", "green", "teal", "sky", "blue", "indigo", "violet", "magenta", "rose"] as const;
 function avatarHue(name: string) {
   let h = 0;
@@ -38,10 +37,6 @@ export function Notice({ kind, children }: { kind: "ok" | "error" | "info"; chil
   );
 }
 
-/**
- * The top of every page: an optional way back, the title (with an optional tag beside it),
- * one line under it, and the page's main button(s) on the right (pass them as children).
- */
 export function PageHead({
   title,
   sub,
@@ -74,7 +69,6 @@ export function PageHead({
   );
 }
 
-/** The top line of a card: its title, and a quiet note or a control on the right. */
 export function CardHead({ title, aside, children }: { title: string; aside?: ReactNode; children?: ReactNode }) {
   return (
     <div className="card-head">
@@ -85,7 +79,6 @@ export function CardHead({ title, aside, children }: { title: string; aside?: Re
   );
 }
 
-/** A row of headline numbers in one card. Put <Stat> inside. */
 export function Stats({ children, label = "Summary", cols, tour }: { children: ReactNode; label?: string; cols?: number; tour?: string }) {
   return (
     <section className="stats" aria-label={label} data-tour={tour} style={cols ? ({ "--cols": cols } as CSSProperties) : undefined}>
@@ -94,7 +87,6 @@ export function Stats({ children, label = "Summary", cols, tour }: { children: R
   );
 }
 
-/** One headline number: what it is, the number, and one quiet line under it. */
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="stat">
@@ -105,7 +97,6 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
   );
 }
 
-/** Admins choose whose numbers they are looking at. `hrefFor` gives the link for a person. */
 export function PeoplePicker({
   people,
   meId,
@@ -118,12 +109,11 @@ export function PeoplePicker({
   meId: string;
   viewing: string;
   hrefFor: (id: string) => string;
-  /** Adds an "Everyone" choice in front: the whole team added together. */
   everyone?: { href: string; current: boolean };
   label: string;
 }) {
   return (
-    <div className="people" aria-label={label}>
+    <div className="people" role="group" aria-label={label}>
       <span className="lbl">Showing</span>
       {everyone && (
         <Link className="person-chip person-chip-all" href={everyone.href} aria-current={everyone.current ? "true" : undefined}>
@@ -140,13 +130,32 @@ export function PeoplePicker({
   );
 }
 
-/** What a list shows when it has nothing in it: a short title, one line, and one thing to do. */
 export function Empty({ title, children, action, small = false }: { title?: string; children?: ReactNode; action?: ReactNode; small?: boolean }) {
   return (
     <div className={`empty${small ? " empty-sm" : ""}`}>
       {title && <h2>{title}</h2>}
       {children && <p>{children}</p>}
       {action}
+    </div>
+  );
+}
+
+/** A locked feature: what it needs, and for owners and admins a way to the Billing page. */
+export function UpgradeNote({ children, manager }: { children: ReactNode; manager: boolean }) {
+  return (
+    <div className="upgrade-note">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+        <rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+      <p>{children}</p>
+      {manager ? (
+        <Link href="/billing#plans" className="a-btn a-btn-sm a-btn-ghost">
+          See plans
+        </Link>
+      ) : (
+        <span className="upgrade-note-who">Ask an owner or admin</span>
+      )}
     </div>
   );
 }

@@ -4,12 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { POINTS_SENT } from "@/lib/game";
 import { Announce, restartAnimations } from "./parts";
 
-/**
- * Mark as sent (about 0.9 seconds): the button squashes, its words turn into a check mark that draws itself,
- * it turns green, and a small "+1" floats off it. Every press plays it, also while it is already done
- * (it starts over cleanly). A quiet Reset puts the button back. `calm` removes all movement.
- * Change `play` to press it for the person (the app can do this each time an email is marked as sent).
- */
 export function TouchSent({ calm, onSent, play }: { calm?: boolean; onSent?: () => void; play?: number }) {
   const [done, setDone] = useState(false);
   const [n, setN] = useState(0);

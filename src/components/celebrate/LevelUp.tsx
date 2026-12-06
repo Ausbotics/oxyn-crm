@@ -4,15 +4,6 @@ import { leagueFor } from "@/lib/game";
 import { LevelMark } from "./LevelMark";
 import { Announce, Obj, Rays, Shadow, useCount, withReplay } from "./parts";
 
-/**
- * Moving up (about 1.6 seconds). Give it the new `level`; it works out the league from it.
- * - A new league (Bronze to Silver) is the full moment: the badge drops in with rays and sparkles, the name ticks
- *   from the old step to the new one, the bar fills and starts over, then "You reached Silver League" and the button.
- * - A step inside the same league (Silver III to Silver II) is lighter: the badge pops and the bar overflows, with
- *   no rays. Pass `full` to force either one.
- * `progress` is how far into the new step you are (0 to 1). `onDone` runs when the person presses Keep going.
- * Change `play` to run it again; pass `onReplay` to make the badge a Play again button.
- */
 function LevelUpInner({ level, progress = 0.1, full, onDone, calm, onReplay }: { level: number; progress?: number; full?: boolean; onDone?: () => void; calm?: boolean; play?: number; onReplay?: () => void }) {
   const now = leagueFor(level);
   const before = leagueFor(Math.max(1, level - 1));

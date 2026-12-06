@@ -4,7 +4,6 @@ import { useActionState, useState } from "react";
 import { deleteOrganization, type OrgFormState } from "@/app/organization-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 
-/** The danger zone: the owner deletes the organization after typing its name. */
 export function DeleteOrg({ name }: { name: string }) {
   const [state, action] = useActionState<OrgFormState, FormData>(deleteOrganization, {});
   const [typed, setTyped] = useState("");

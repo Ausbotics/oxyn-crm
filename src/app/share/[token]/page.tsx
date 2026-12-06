@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { BrandMark } from "@/components/BrandMark";
 import { CardHead, Empty, PageHead, Stat, Stats, StatusTag } from "@/components/ui";
@@ -9,13 +10,20 @@ import { iso } from "@/lib/format";
 import { service } from "@/server/services/base";
 import { ShareService, type PublicPage } from "@/server/services/share.service";
 
-// Anyone with the link can see this page, so keep it out of search engines and
-// don't send the link address to other sites that the page might link to.
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
+
+const ROBOT_AGENT = /bot|crawl|spider|preview|slurp|facebookexternalhit|whatsapp|slack|discord|telegram|linkedin|safelinks|proofpoint|mimecast|barracuda|headless|curl|wget|python-requests|go-http-client|node-fetch|axios/i;
+
+async function looksAutomated(): Promise<boolean> {
+  const h = await headers();
+  const purpose = `${h.get("purpose") ?? ""} ${h.get("sec-purpose") ?? ""} ${h.get("x-purpose") ?? ""}`;
+  const agent = h.get("user-agent") ?? "";
+  return !agent || ROBOT_AGENT.test(agent) || /prefetch|preview/i.test(purpose) || h.has("next-router-prefetch");
+}
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const hourName = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? "am" : "pm"}`;
@@ -36,9 +44,8 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
   const { token } = await params;
   if (!/^[0-9A-Za-z]{32}$/.test(token)) notFound();
 
-  // A signed-in sharer looking at their own link is not counted as a view.
   const viewer = await getUser().catch(() => undefined);
-  const page = await (await service(ShareService)).openPublic(token, viewer?.id);
+  const page = await (await service(ShareService)).openPublic(token, viewer?.id, { countView: !(await looksAutomated()) });
   if (!page) notFound();
   if (page.kind === "leaderboard") return <LeaderboardView page={page} />;
   if (page.kind === "report") return <ReportView page={page} />;

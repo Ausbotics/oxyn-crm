@@ -12,7 +12,6 @@ export type MyGame = {
   next: NextStamp[];
 };
 
-/** Works out a person's streak and stamps in the browser (days are the viewer's own days). Null until it has run. */
 export function workOut(facts: ServerFacts, times: string[], today = new Date()): MyGame {
   const days = sendDays(times);
   const all: StampFacts = { ...facts, bestStreak90: bestStreak(days, 90, today) };
@@ -27,7 +26,6 @@ export function workOut(facts: ServerFacts, times: string[], today = new Date())
 
 export function useMyGame(facts: ServerFacts, times: string[]): MyGame | null {
   const [game, setGame] = useState<MyGame | null>(null);
-  // Compared by value: the server sends new arrays on every refresh.
   const key = JSON.stringify([facts, times]);
   useEffect(() => {
     setGame(workOut(facts, times));

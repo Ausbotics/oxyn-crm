@@ -6,37 +6,50 @@ import { FormModal } from "@/components/FormModal";
 import { PendingLabel } from "@/components/SubmitButton";
 import { viewAs } from "./viewAs";
 
-/** One organization's buttons in the platform console: pause, open as its owner, delete. */
+const FAILED = "Something went wrong just now. Please try again.";
+
 export function OrgActions({ id, name, suspended }: { id: string; name: string; suspended: boolean }) {
   const [busy, setBusy] = useState<"" | "suspend" | "open">("");
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [typed, setTyped] = useState("");
+  const ready = typed.trim() === name;
   const [, startTransition] = useTransition();
 
   const toggle = () => {
     setError("");
     setBusy("suspend");
     startTransition(async () => {
-      const r = await suspendOrganization(id, !suspended);
-      setBusy("");
-      if (r.error) setError(r.error);
+      try {
+        const r = await suspendOrganization(id, !suspended);
+        if (r.error) setError(r.error);
+      } catch {
+        setError(FAILED);
+      } finally {
+        setBusy("");
+      }
     });
   };
 
   const open = async () => {
     setError("");
     setBusy("open");
-    const r = await prepareOpenAsOwner(id);
-    if (r.error || !r.userId) {
+    try {
+      const r = await prepareOpenAsOwner(id);
+      if (r.error || !r.userId) {
+        setBusy("");
+        setError(r.error ?? "Couldn't open it just now.");
+        return;
+      }
+      const problem = await viewAs(r.userId, id);
+      if (problem) {
+        setBusy("");
+        setError(problem);
+      }
+    } catch {
       setBusy("");
-      setError(r.error ?? "Couldn't open it just now.");
-      return;
-    }
-    const problem = await viewAs(r.userId, id);
-    if (problem) {
-      setBusy("");
-      setError(problem);
+      setError(FAILED);
     }
   };
 
@@ -59,7 +72,7 @@ export function OrgActions({ id, name, suspended }: { id: string; name: string; 
           Open as owner
         </PendingLabel>
       </button>
-      <button type="button" className="btn btn-sm btn-quiet btn-danger" data-tip="Removes the organization for good. Asks you to confirm" onClick={() => { setDeleteError(""); setDeleting(true); }}>
+      <button type="button" className="btn btn-sm btn-quiet btn-danger" data-tip="Removes the organization for good. Asks you to confirm" onClick={() => { setDeleteError(""); setTyped(""); setDeleting(true); }}>
         Delete
       </button>
       {error && (
@@ -74,12 +87,20 @@ export function OrgActions({ id, name, suspended }: { id: string; name: string; 
           title={`Delete ${name}?`}
           description="Every email and lead in it is deleted, and its people lose access. Their accounts stay. This can't be undone."
           submitLabel="Delete for good"
+          submitDisabled={!ready}
           pendingText="Deleting…"
           error={deleteError}
+          onSubmit={(e) => {
+            if (!ready) e.preventDefault();
+          }}
           action={async (form) => {
-            const r = await deleteOrganizationForever(id, String(form.get("confirm") ?? ""));
-            if (r.error) setDeleteError(r.error);
-            else setDeleting(false);
+            try {
+              const r = await deleteOrganizationForever(id, String(form.get("confirm") ?? ""));
+              if (r.error) setDeleteError(r.error);
+              else setDeleting(false);
+            } catch {
+              setDeleteError(FAILED);
+            }
           }}
         >
           <div className="form">
@@ -87,7 +108,7 @@ export function OrgActions({ id, name, suspended }: { id: string; name: string; 
               <label htmlFor={`del-${id}`}>
                 Type <b>{name}</b> to confirm
               </label>
-              <input id={`del-${id}`} name="confirm" className="input" autoComplete="off" required />
+              <input id={`del-${id}`} name="confirm" className="input" autoComplete="off" required value={typed} onChange={(e) => setTyped(e.target.value)} />
             </div>
           </div>
         </FormModal>

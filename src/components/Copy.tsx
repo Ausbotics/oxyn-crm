@@ -3,11 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Announce } from "@/components/celebrate/parts";
 
-/**
- * Every press plays the feedback again: the clipboard flips to a check at once (before the browser has finished
- * copying), a "Copied" pill slides out and fades, and pressing again while it shows gives the check a small pop.
- * If the copy fails, the check is taken back and the button says so.
- */
 function useCopied(onDone?: () => void) {
   const [s, setS] = useState({ on: false, failed: false, n: 0, pop: 0 });
   const timer = useRef<number | undefined>(undefined);
@@ -30,7 +25,6 @@ function useCopied(onDone?: () => void) {
 
 type CopyState = { on: boolean; failed: boolean; n: number; pop: number };
 
-/** The clipboard that flips to a check, with the "Copied" pill and the spoken confirmation. */
 function CopyFace({ s, label, failedLabel, up, said }: { s: CopyState; label: string; failedLabel?: string; up?: boolean; said: string }) {
   return (
     <>

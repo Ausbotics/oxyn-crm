@@ -5,15 +5,8 @@ import { pct, type Slice } from "./colors";
 
 const R = 50;
 const C = 2 * Math.PI * R;
-const GAP = 1.6; // about 2px of card colour between slices
+const GAP = 1.6;
 
-/**
- * A donut: parts of a whole. The list beside it carries the names and numbers, so nothing
- * depends on colour alone. Pointing at a slice (or a line of the list) shows that part in the middle.
- *
- * `centerValue` / `centerLabel` are what the middle says when nothing is pointed at,
- * for example "25" / "sent".
- */
 export function Donut({
   slices,
   centerValue,
@@ -26,9 +19,7 @@ export function Donut({
   centerValue: string;
   centerLabel: string;
   size?: number;
-  /** Read out by screen readers, for example "What happened to 48 emails". */
   label: string;
-  /** False leaves out the share of the whole beside each count (counts only). */
   percents?: boolean;
 }) {
   const [on, setOn] = useState<string | null>(null);

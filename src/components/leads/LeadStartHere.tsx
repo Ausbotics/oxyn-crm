@@ -9,7 +9,6 @@ const STEPS = [
   { n: 3, c: "a-c-green", title: "Send it from your Gmail", text: "Once you log it as sent, the lead shows as contacted and you get your points." },
 ];
 
-/** A brand-new organization's list: what leads are, and the two ways to add them. */
 export function LeadStartHere({ suggestions }: { suggestions: LeadSuggestions }) {
   return (
     <section className="a-card lq-start" aria-labelledby="lq-start-title" data-tour="leads-start">
@@ -41,7 +40,7 @@ export function LeadStartHere({ suggestions }: { suggestions: LeadSuggestions })
         ))}
       </ol>
       <div className="lq-empty-acts">
-        <AddLead className="a-btn a-c-green" suggestions={suggestions} label="Add a lead" />
+        <AddLead className="a-btn" suggestions={suggestions} label="Add a lead" />
         <ImportLeads className="a-btn-ghost" label="Import a CSV" />
       </div>
       <p className="lq-start-note">

@@ -7,8 +7,8 @@ export default function NotFound() {
       <AuthHead title={"We couldn't find that page"}>
         It may have been deleted, or it belongs to someone else on the team.
       </AuthHead>
-      <Link href="/" className="btn">
-        Back to results
+      <Link href="/" className="btn btn-primary btn-lg auth-wide-btn">
+        Back to home
       </Link>
     </AuthFrame>
   );

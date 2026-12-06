@@ -13,10 +13,8 @@ import type { LiveState } from "./data";
 import { fillBar } from "./PointsChip";
 import { readGameSeen, readLiveSeen, writeGameSeen, writeLiveSeen } from "./seen";
 
-/** Only these take over the screen, and only one at a time. The rest are small corner cards, at most two together. */
 const isOverlay = (i: Item) => !!CELEBRATION_KINDS[i.kind].overlay;
 const rank = (i: Item) => CELEBRATION_KINDS[i.kind].priority;
-/** Who goes first when several are waiting: lower priority first, then the one that came first. */
 const best = (items: Item[]) => items.reduce<Item | null>((a, b) => (!a || rank(b) < rank(a) || (rank(b) === rank(a) && b.id < a.id) ? b : a), null);
 
 const GAP_MS = 300;
@@ -33,23 +31,6 @@ export type LiveCelebrationsProps = {
   live: LiveState;
 };
 
-/**
- * Plays the real celebrations, every time the moment happens. Mounted once in the app layout, so it stays alive
- * while people move between pages. Every time the layout re-renders with new numbers (after a server action or a
- * refresh) it compares them with the previous render and with what this browser last saw:
- * - league up: a centred card (a new tier inside the same league is a corner card)
- * - a new prize (stamp): a centred card; several wait their turn, 300ms apart
- * - points up: a floating "+N" near the level line, and the level bar fills (and overflows on a new tier).
- *   Once today's goals are done, these stay quiet for the rest of the day (the points still count).
- * - first email sent today: the streak card
- * - your 7-day place improved: the moved-up card
- * - last week's top 3: the medal, once per week
- * - all of today's goals done: the goals card, once per day (un-doing and re-doing them does not replay it)
- * Sounds are kept to the big moments: levelup for a league, tier or prize, and success for the goals card.
- * "Already seen" is kept in memory for the page session (always) and in localStorage (only with preferences consent),
- * so a moment never replays just because the layout re-rendered.
- * The first visit only remembers, so nobody gets a flood of old events.
- */
 export function useLiveCelebrations({ userId, total, level, facts, times, live }: LiveCelebrationsProps) {
   const [queue, setQueue] = useState<Item[]>([]);
   const [overlay, setOverlay] = useState<Item | null>(null);
@@ -64,56 +45,44 @@ export function useLiveCelebrations({ userId, total, level, facts, times, live }
 
   useEffect(() => setCalm(wantsCalm()), []);
 
-  // ---- Detect what is new whenever the numbers change (compared by value, not by identity). ----
   const key = JSON.stringify([userId, total, level.level, level.progress, facts, times, live]);
   useEffect(() => {
     const add: NewItem[] = [];
     const today = dayKey(new Date());
-    // Each organization has its own points and race, so what was seen is remembered per person per organization,
-    // and switching organization never plays "+N" or a level-up for the other organization's numbers.
     const seenId = live.orgId ? `${userId}:${live.orgId}` : userId;
     const before = prev.current?.seenId === seenId ? prev.current : null;
     const gameSeen = readGameSeen(seenId);
     const liveSeen = readLiveSeen(seenId);
     const game = workOut(facts, times);
     const sentToday = sendDays(times).has(today);
-    // The two always-on goals. Once they are done today, the per-action "+N" and bar animation go quiet for the rest of the day.
     const goals = todaysGoals({ sentTimes: times, leadTimes: live.leadTimes }).slice(0, 2);
     const goalsDoneToday = goals.length === 2 && goals.every((g) => g.done) && liveSeen.goalsDay === today;
 
-    // Level: a new league gets the full moment, a new tier inside the league the lighter one.
     if (gameSeen && level.level > gameSeen.level) {
       add.push({ kind: leagueFor(level.level).leagueIndex > leagueFor(gameSeen.level).leagueIndex ? "league" : "tier", level: level.level });
     }
-    // Prizes (stamps) this browser has not seen yet.
     const stampsNow = game.earned.map((s) => s.id);
     if (gameSeen) for (const s of game.earned) if (!gameSeen.stamps.includes(s.id)) add.push({ kind: "prize", stamp: s });
 
-    // Points that arrive while the page is open. After today's goals are done they stay quiet (the points still count).
     if (before && total > before.total && !goalsDoneToday) {
       setChip((c) => ({ n: (c?.n ?? 0) + 1, by: total - before.total }));
       fillBar(before.progress, level.progress, level.level > before.level);
     }
-    // The first send of the day while the page is open.
     if (before && !before.sentToday && sentToday && game.streak > 0 && liveSeen.streakDay !== today) {
       add.push({ kind: "streak", days: game.streak });
       liveSeen.streakDay = today;
     }
-    // Your 7-day place got better since this browser last saw it.
     if (live.position !== null && liveSeen.place !== null && live.position < liveSeen.place) add.push({ kind: "race", from: liveSeen.place, to: live.position });
     liveSeen.place = live.position;
-    // Last week's medal, once per week.
     if (liveSeen.medalWeek !== live.weekKey) {
       if (live.lastWeekPlace) add.push({ kind: "medal", place: live.lastWeekPlace });
       liveSeen.medalWeek = live.weekKey;
     }
-    // All of today's goals (the two always-on ones), once per day: un-doing and re-doing them does not play it again.
     if (goals.length === 2 && goals.every((g) => g.done) && liveSeen.goalsDay !== today) {
       add.push({ kind: "goals" });
       liveSeen.goalsDay = today;
     }
 
-    // Preview only (never in production), on /graphics: ?try=league,prize,points,... shows those celebrations.
     if (process.env.NODE_ENV !== "production" && !tried.current && window.location.pathname === "/graphics") {
       tried.current = true;
       const wanted = (new URLSearchParams(window.location.search).get("try") ?? "").split(",").map((s) => s.trim());
@@ -143,14 +112,12 @@ export function useLiveCelebrations({ userId, total, level, facts, times, live }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  // ---- Hand out the waiting ones: one centred card at a time (held while a form is open), at most two corner cards. ----
   useEffect(() => {
     if (!queue.length) return;
     const waitingOverlay = queue.filter(isOverlay);
     if (!overlay && waitingOverlay.length) {
       const wait = closedAt.current ? Math.max(0, GAP_MS - (Date.now() - closedAt.current)) : FIRST_MS;
       const t = window.setTimeout(() => {
-        // Never take over while someone is typing in a form window: look again shortly.
         if (document.querySelector("dialog[open]")) {
           setTick((n) => n + 1);
           return;

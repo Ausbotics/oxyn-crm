@@ -4,14 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { saveConsent } from "@/lib/client/consent";
 
-/**
- * A small card in the bottom corner, shown until the visitor makes a choice. It never blocks the page.
- * `decided` comes from the server (the cookie), so the first paint already matches.
- */
 export function ConsentBanner({ decided: startDecided }: { decided: boolean }) {
   const [decided, setDecided] = useState(startDecided);
   const [choosing, setChoosing] = useState(false);
-  const [prefs, setPrefs] = useState(true);
+  const [prefs, setPrefs] = useState(false);
   const [analytics, setAnalytics] = useState(false);
 
   if (decided) return null;
@@ -25,7 +21,7 @@ export function ConsentBanner({ decided: startDecided }: { decided: boolean }) {
     <section className="consent" role="region" aria-label="Cookie choices" data-consent-banner>
       <h2 className="consent-title">Your cookie choices</h2>
       <p className="consent-text">
-        We only need one cookie to keep you signed in. With your OK we also remember small things like light or dark and whether the menu is folded.{" "}
+        We only need one cookie to keep you signed in. With your permission, we also remember small things like light or dark and whether the menu is folded.{" "}
         <Link href="/cookies">What is stored</Link>
       </p>
 
@@ -49,7 +45,7 @@ export function ConsentBanner({ decided: startDecided }: { decided: boolean }) {
             <input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} />
             <span>
               <strong>Visit counts</strong>
-              <small>Nothing counts visits today. This is only for if we ever add it.</small>
+              <small>We don't count visits today. If we ever do, it will only happen if you tick this.</small>
             </span>
           </label>
         </div>
@@ -67,7 +63,7 @@ export function ConsentBanner({ decided: startDecided }: { decided: boolean }) {
           </>
         ) : (
           <>
-            <button type="button" className="btn btn-primary" onClick={() => choose(true, true)}>
+            <button type="button" className="btn" onClick={() => choose(true, true)}>
               Accept all
             </button>
             <button type="button" className="btn" onClick={() => choose(false, false)}>

@@ -7,7 +7,6 @@ import { TouchProgress } from "./TouchProgress";
 import { TouchSent } from "./TouchSent";
 import { TouchStreakRisk } from "./TouchStreakRisk";
 
-/** Small touches: tiny feedback moments in everyday use. Each stage has a real button to press, and it plays on every press. */
 export function MoreSmall({ calm }: { calm: boolean }) {
   return (
     <>

@@ -10,14 +10,8 @@ const H = 190;
 
 type Line = { id: string; name: string; color: string; totals: number[] };
 
-/**
- * One line per person: the running total of emails they sent over the last 30 days.
- * A person keeps the same colour whoever else is on the chart.
- * Days are the viewer's own days, so it is worked out in the browser.
- */
 export function TeamLines({ people, sent }: { people: { id: string; name: string }[]; sent: { owner: string; at: string }[] }) {
   const [data, setData] = useState<{ labels: string[]; lines: Line[] } | null>(null);
-  // The day being pointed at (0 = 30 days ago, 29 = today), or nothing.
   const [day, setDay] = useState<number | null>(null);
 
   useEffect(() => {
@@ -55,7 +49,6 @@ export function TeamLines({ people, sent }: { people: { id: string; name: string
     e.preventDefault();
     setDay((d) => Math.min(DAYS - 1, Math.max(0, (d ?? DAYS - 1) + (e.key === "ArrowLeft" ? -1 : 1))));
   };
-  // Who had sent anything by that day, most first.
   const atDay = day === null ? [] : lines.filter((l) => l.totals[day] > 0).sort((a, b) => b.totals[day] - a.totals[day]);
 
   return (
@@ -67,6 +60,7 @@ export function TeamLines({ people, sent }: { people: { id: string; name: string
           <div
             className="lines"
             tabIndex={0}
+            role="group"
             aria-label="Emails sent by each person, day by day. Use the left and right arrow keys to move between days."
             onPointerMove={point}
             onPointerDown={point}
@@ -103,7 +97,7 @@ export function TeamLines({ people, sent }: { people: { id: string; name: string
                       {atDay.map((l) => (
                         <div key={l.id} style={{ display: "contents" }}>
                           <i style={{ "--c": l.color } as CSSProperties} />
-                          <dt>{l.name}</dt>
+                          <dt title={l.name}>{l.name}</dt>
                           <dd>{l.totals[day]}</dd>
                         </div>
                       ))}

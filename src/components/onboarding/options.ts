@@ -1,5 +1,3 @@
-// The choices shown in onboarding and in Settings. These mirror the lists in src/lib/user-settings.ts
-// (copied here so the screens never pull server code into the browser).
 export const DAY_CHOICES = [2, 3, 5, 7] as const;
 export const GOAL_CHOICES = [
   { n: 2, label: "Easy" },

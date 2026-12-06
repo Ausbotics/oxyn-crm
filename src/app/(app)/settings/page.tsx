@@ -4,6 +4,7 @@ import { SettingsForm } from "@/components/onboarding/SettingsForm";
 import { AppearanceSection } from "@/components/settings/AppearanceSection";
 import { GuidesSection, LeaveOrg } from "@/components/settings/GuidesAndDanger";
 import { NotifyPrefsForm } from "@/components/settings/NotifyPrefsForm";
+import { PersonalSlackForm } from "@/components/settings/PersonalSlackForm";
 import { ProfileSection } from "@/components/settings/ProfileSection";
 import { SettingsTabs } from "@/components/settings/SettingsTabs";
 import { PageHead } from "@/components/ui";
@@ -11,15 +12,22 @@ import { SettingsGuide } from "@/components/tour/PageGuides";
 import { requireUser } from "@/lib/auth";
 import { THEME_COOKIE, themeFrom } from "@/lib/theme";
 import { getSettings } from "@/lib/user-settings";
-import { getRepositories } from "@/server/repositories";
+import { service } from "@/server/services/base";
+import { PersonalSlackService } from "@/server/services/personal-slack.service";
+import { TeamService } from "@/server/services/team.service";
+import { UserSettingsService } from "@/server/services/user-settings.service";
 
 export default async function SettingsPage() {
   const me = await requireUser();
-  const repos = await getRepositories();
-  const [settings, user, jar, owners] = await Promise.all([getSettings(me.id), repos.users.findById(me.id), cookies(), repos.members.countOwners(me.orgId)]);
+  const [settings, user, jar, owners] = await Promise.all([
+    getSettings(me.id),
+    service(UserSettingsService).then((s) => s.findUser(me.id)),
+    cookies(),
+    service(TeamService).then((s) => s.countOwners(me.orgId)),
+  ]);
+  const slackSet = await service(PersonalSlackService).then((s) => s.isSet({ orgId: me.orgId, userId: me.id }));
   const p = user?.notifyPrefs ?? {};
   const guideSeen = Boolean(user?.seenGuides?.includes("settings"));
-  // Everything is on unless the person turned it off. Sounds start off.
   const prefs = { followUps: p.followUps !== false, leads: p.leads !== false, team: p.team !== false, shares: p.shares !== false, sounds: p.sounds === true };
 
   return (
@@ -41,6 +49,7 @@ export default async function SettingsPage() {
               </section>
             ),
           },
+          { id: "slack", label: "Slack", node: <PersonalSlackForm orgName={me.orgName} set={slackSet} /> },
           { id: "appearance", label: "Appearance", node: <AppearanceSection theme={themeFrom(jar.get(THEME_COOKIE)?.value)} /> },
           { id: "help", label: "Help & guides", node: <GuidesSection /> },
           {

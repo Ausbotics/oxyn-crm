@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/app/styles/onboarding.css"
+        ],
+        "createdAt": "2026-12-02T17:24:38.389Z",
+        "reason": "Claude: L44/L50 are the mascot speech-bubble tail (rotated square, two border edges), not a side-tab card accent"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/app/styles/celebrate-small.css"
+        ],
+        "createdAt": "2026-12-02T17:24:38.412Z",
+        "reason": "Claude: L70 is a progress-bar fill with an inset bottom edge, not a side-tab card accent"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/app/globals.css"
+        ],
+        "createdAt": "2026-12-02T17:29:42.042Z",
+        "reason": "Claude: L241 is the .md blockquote left rule (2px neutral grey), a standard quotation marker, not a side-tab card accent"
+      }
+    ]
+  }
+}
