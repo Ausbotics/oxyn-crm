@@ -1,4 +1,4 @@
 {
   "regions": ["sin1"],
-  "crons": [{ "path": "/api/cron/follow-ups", "schedule": "0 * * * *" }]
+  "crons": [{ "path": "/api/cron/follow-ups", "schedule": "0 9 * * *" }]
 }
