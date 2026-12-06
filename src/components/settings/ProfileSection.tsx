@@ -9,7 +9,6 @@ import { authClient } from "@/lib/client/auth-client";
 
 export function ProfileSection({ name, email }: { name: string; email: string }) {
   const [state, action] = useActionState<ProfileState, FormData>(saveProfile, {});
-  // The password box only shows up once the email box holds a different address.
   const [typed, setTyped] = useState(email);
   const changingEmail = typed.trim().toLowerCase() !== email.toLowerCase();
   return (

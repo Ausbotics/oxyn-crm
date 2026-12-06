@@ -2,13 +2,9 @@ import type { TourStep } from "@/components/tour/types";
 import { closeShare, openShare } from "./helpers";
 
 export type InsightsFlags = {
-  /** Owner or admin looking at a team with more than one person (the "Showing" picker is on screen). */
   team: boolean;
-  /** Looking at the whole team added together. */
   everyone: boolean;
-  /** No emails sent in the last 30 days. */
   empty: boolean;
-  /** Owner or admin: the Share button is on screen (members can't share the team report). */
   share: boolean;
 };
 
@@ -31,7 +27,6 @@ export function insightsOverview(f: InsightsFlags): TourStep[] {
   ];
 }
 
-/** Task: read the numbers. */
 export function readInsightsGuide(f: InsightsFlags): TourStep[] {
   return [
     { anchor: "insights-stats", title: "Emails sent", description: "Every email marked as sent in the last 30 days. <b>To leads</b> are the ones written to someone from the shared lead list. <b>Follow-ups</b> are second, third or later emails to the same person.", side: "bottom" },
@@ -40,7 +35,6 @@ export function readInsightsGuide(f: InsightsFlags): TourStep[] {
   ];
 }
 
-/** Task (admins): look at a teammate or everyone. */
 export function teamInsightsGuide(): TourStep[] {
   return [
     { anchor: "insights-people", title: "Choose whose insights", description: "Press a name to see only that person's numbers. Press <b>Everyone</b> to add the whole team together.", side: "bottom" },
@@ -48,7 +42,6 @@ export function teamInsightsGuide(): TourStep[] {
   ];
 }
 
-/** Task: share this report. */
 export function shareReportGuide(): TourStep[] {
   return [
     { anchor: "insights-share", title: "Open the share panel", description: "Press <b>Share this report</b>. Nothing is shared until you choose.", side: "bottom", prepare: () => closeShare("insights-share") },

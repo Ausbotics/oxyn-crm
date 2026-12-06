@@ -8,7 +8,6 @@ export type LeadSuggestions = { companies?: string[]; industries?: string[]; cou
 
 const EMPTY: LeadValues = { email: "", name: "", company: "", title: "", phone: "", website: "", city: "", country: "", industry: "", source: "", tags: "", notes: "" };
 
-/** What's typed in the form. It lives with the pop-up so the preview and the save buttons can see it. */
 export function useLeadValues(initial: Partial<Record<LeadField, string | null>> = {}) {
   const [values, setValues] = useState<LeadValues>(() => {
     const v = { ...EMPTY };

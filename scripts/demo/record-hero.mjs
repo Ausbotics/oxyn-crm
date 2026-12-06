@@ -1,6 +1,3 @@
-// Records the landing page's hero video: a calm walkthrough of the app, signed in as the demo owner.
-// Run the seed first (scripts/demo/seed-demo.mjs). Needs the app on BASE (default http://localhost:3118).
-// Output: scripts/demo/out/raw.webm and out/timing.json (convert with ffmpeg afterwards).
 import { chromium } from "playwright";
 import pg from "pg";
 import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -14,7 +11,7 @@ const W = 1600, H = 1000;
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
-const db = new pg.Client({ connectionString: "postgres://ashish@localhost:5432/openrate_dev?sslmode=disable" });
+const db = new pg.Client({ connectionString: "postgres://ashish@localhost:5432/oxyn_dev?sslmode=disable" });
 await db.connect();
 const star = (await db.query("select e.id from emails e join organizations o on o.id=e.org_id where o.slug='northwind-demo' and e.recipient_name='Elena Hartmann'")).rows[0].id;
 await db.end();
@@ -22,7 +19,6 @@ await db.end();
 const browser = await chromium.launch();
 const base = { viewport: { width: W, height: H }, deviceScaleFactor: 1, colorScheme: "light", timezoneId: "Asia/Kolkata", locale: "en-GB" };
 
-// Warm-up (not recorded): sign in, compile every page, dismiss the one-time pop-up, keep the state.
 {
   const ctx = await browser.newContext(base);
   const r = await ctx.request.post(BASE + "/api/auth/sign-in/email", { headers: { origin: BASE }, data: { email: "maya@northwind.example", password: "northwind-demo-2026" } });
@@ -43,8 +39,6 @@ const base = { viewport: { width: W, height: H }, deviceScaleFactor: 1, colorSch
 
 const ctx = await browser.newContext({ ...base, storageState: STATE, recordVideo: { dir: OUT, size: { width: W, height: H } } });
 await ctx.addInitScript(() => {
-  // A Mac-style pointer drawn in SVG: the black arrow, and the white pointing hand over anything clickable.
-  // Each image's top-left corner is placed at the mouse, offset so the tip (arrow) or fingertip (hand) is the point.
   const svg = (body, w, h) => `url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${body}</svg>`)}")`;
   const ARROW = svg(
     `<path d='M2 1.6 L2 21.2 L6.9 16.6 L10.2 24.2 L13.6 22.7 L10.4 15.3 L17.2 15.3 Z' fill='#111' stroke='#fff' stroke-width='1.5' stroke-linejoin='round'/>`,
@@ -89,7 +83,7 @@ await ctx.addInitScript(() => {
 });
 const page = await ctx.newPage();
 const t0 = Date.now();
-const K = Number(process.env.PACE || 0.6); // shortens every pause and glide so the clip fits in about 30 seconds
+const K = Number(process.env.PACE || 0.6);
 
 let mx = 800, my = 520;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -123,17 +117,15 @@ async function scroll(dy, ms = 1100) {
 }
 const pause = (ms) => page.waitForTimeout(ms * K);
 
-// ---- Scene 1: home -------------------------------------------------------
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await page.waitForSelector(".side-track");
 const startAt = (Date.now() - t0) / 1000;
 await pause(1300);
-await glide(560, 250, 1100);        // the level card
+await glide(560, 250, 1100);
 await pause(700);
-await glide(520, 500, 900);         // streak
+await glide(520, 500, 900);
 await pause(1000);
 
-// ---- Scene 2: log an email ------------------------------------------------
 await click(page.locator(".side-track"), 1000);
 await page.waitForSelector("#track-recipient");
 await pause(500);
@@ -146,7 +138,6 @@ await pause(1400);
 await click(page.getByRole("button", { name: "Cancel" }), 800);
 await pause(600);
 
-// ---- Scene 3: an email's detail ------------------------------------------
 await scroll(1000, 1200);
 await pause(500);
 const row = page.locator(`a[href="/emails/${star}"]`).first();
@@ -158,7 +149,6 @@ await pause(1700);
 await scroll(520, 1100);
 await pause(1700);
 
-// ---- Scene 4: leads -------------------------------------------------------
 await click(page.getByRole("link", { name: "Leads", exact: true }).first(), 1000);
 await page.waitForURL("**/leads");
 await pause(1200);
@@ -168,23 +158,20 @@ const held = page.getByText(/has this/).first();
 await moveTo(held, 1000);
 await pause(1700);
 
-// ---- Scene 5: leaderboard -------------------------------------------------
 await click(page.getByRole("link", { name: "Leaderboard", exact: true }).first(), 1100);
 await page.waitForURL("**/leaderboard");
 await pause(1300);
 await glide(540, 395, 900);
 await pause(1100);
-await glide(1260, 560, 1000);       // the league ladder
+await glide(1260, 560, 1000);
 await pause(1100);
 
-// ---- Scene 6: insights ----------------------------------------------------
 await click(page.getByRole("link", { name: "Insights", exact: true }).first(), 1000);
 await page.waitForURL("**/insights");
 await pause(1000);
 await scroll(700, 1300);
 await pause(1700);
 
-// ---- Scene 7: notices, then home ------------------------------------------
 await click(page.locator(".nt-bell"), 1100);
 await pause(2000);
 await page.keyboard.press("Escape");

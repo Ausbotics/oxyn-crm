@@ -7,7 +7,6 @@ import { MAX_TEMPLATE_BODY, MAX_TEMPLATE_NAME, MAX_TEMPLATE_SUBJECT, MERGE_FIELD
 
 type Initial = { name: string; subject: string; body: string };
 
-/** One template's form: a name, a subject, the text, and buttons that drop merge fields (like the person's first name) into the text. */
 export function TemplateEditor({ id = "", initial, onDone }: { id?: string; initial?: Initial; onDone?: () => void }) {
   const [state, action] = useActionState(
     async (prev: TemplateFormState, form: FormData) => {

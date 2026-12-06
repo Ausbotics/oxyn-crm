@@ -12,7 +12,6 @@ function ErrorLine({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
-/** One text box with an optional list of earlier answers to pick from. */
 export function LeadText({
   idPrefix,
   name,

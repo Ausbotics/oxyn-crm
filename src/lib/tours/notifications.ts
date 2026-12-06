@@ -14,14 +14,12 @@ export function notificationsOverview(f: NotificationsFlags): TourStep[] {
   ];
 }
 
-/** Task: turn notifications on or off (the switches live in Settings). */
 export function notificationSwitchesGuide(): TourStep[] {
   return [
     { title: "Choose what you hear about", description: "The switches are in <b>Settings</b>, under <b>Notifications</b>. Open Settings from your name at the bottom of the menu, then follow this guide there. You can start it again from the Guide button on Settings." },
   ];
 }
 
-/** Task: clear what you have read. */
 export function catchUpGuide(): TourStep[] {
   return [
     { anchor: "notes-filters", title: "Show only what is new", description: "Press <b>Unread</b>.", side: "bottom", prepare: closeDialogs },

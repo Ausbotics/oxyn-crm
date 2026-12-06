@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-/** A short-lived strip: it shows for `ttl` ms, then folds away smoothly (height collapse) and removes itself. */
 export function Strip({ ttl, children, className = "" }: { ttl: number; children: ReactNode; className?: string }) {
   const [out, setOut] = useState(false);
   const [gone, setGone] = useState(false);

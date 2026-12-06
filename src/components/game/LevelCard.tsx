@@ -3,14 +3,8 @@ import { LevelPath } from "./LevelPath";
 import { LevelPrize, hueStyle, prizeFor } from "./LevelPrize";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
-/** One email to a lead from the lead list is worth this many points: 1 for sending it and 2 more for the lead. */
 const PER_LEAD_EMAIL = POINTS_MAX;
 
-/**
- * "Your level" for the leaderboard: the prize you hold as a headline ("Level 4 · Compass", on a wash of its colour),
- * the path of levels around it, and one plain line on what it takes to reach the next.
- * `name` is only read out for screen readers, so the card says whose it is.
- */
 export function LevelCard({ level, total, name }: { level: Level; total?: number; name?: string }) {
   const have = total ?? level.to - level.toGo;
   const emails = Math.max(1, Math.ceil(level.toGo / PER_LEAD_EMAIL));

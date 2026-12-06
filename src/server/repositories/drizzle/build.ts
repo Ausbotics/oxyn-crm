@@ -1,7 +1,13 @@
 import "server-only";
 import { getDb } from "@/db";
 import type { Repositories } from "../types";
-import { DrizzleAuditRepository, DrizzleInvitationRepository, DrizzleMemberRepository, DrizzleOrganizationRepository, DrizzleUserRepository } from "./core";
+import {
+  DrizzleAuditRepository,
+  DrizzleInvitationRepository,
+  DrizzleMemberRepository,
+  DrizzleOrganizationRepository,
+  DrizzleUserRepository,
+} from "./core";
 import { DrizzleRateLimitRepository, DrizzleResetLinkRepository } from "./auth";
 import { DrizzlePlatformUserRepository } from "./platform-users";
 import { DrizzleCampaignRepository } from "./campaign";
@@ -17,7 +23,6 @@ import { DrizzlePaymentStore } from "./payments";
 import { DrizzleStatsRepository } from "./stats";
 import { DrizzleTemplateRepository } from "./template";
 
-/** Every repository, implemented on Postgres through Drizzle, sharing one database connection. */
 export async function buildDrizzleRepositories(): Promise<Repositories> {
   const db = await getDb();
   return {

@@ -1,9 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/**
- * End-to-end tests. They do NOT start the app: start it yourself first (see tests/e2e/README.md).
- * One worker and a fixed file order, because every test shares the same local database.
- */
 export default defineConfig({
   testDir: "./tests/e2e",
   testMatch: /.*\.spec\.ts/,

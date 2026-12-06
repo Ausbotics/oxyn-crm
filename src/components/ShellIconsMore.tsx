@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 
-/* More menu pictures, in the same flat two-colour style as ShellIcons.tsx (26 x 26 grid). */
-
 function Draw({ children }: { children: ReactNode }) {
   return (
     <svg viewBox="0 0 26 26" fill="none" focusable="false" aria-hidden="true">
@@ -10,7 +8,6 @@ function Draw({ children }: { children: ReactNode }) {
   );
 }
 
-/** Shared: a sky-blue paper with a darker arrow going out. */
 export function ShareIcon() {
   return (
     <Draw>
@@ -20,7 +17,6 @@ export function ShareIcon() {
   );
 }
 
-/** Settings: a grey cog with a darker centre. */
 export function SettingsIcon() {
   return (
     <Draw>
@@ -33,7 +29,6 @@ export function SettingsIcon() {
   );
 }
 
-/** Platform: a deep-blue globe with a darker band. */
 export function PlatformIcon() {
   return (
     <Draw>

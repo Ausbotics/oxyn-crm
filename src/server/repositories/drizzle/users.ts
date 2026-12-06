@@ -56,7 +56,7 @@ export class DrizzleUserRepository implements UserRepository {
       .from(users)
       .where(eq(users.id, id))
       .limit(1);
-    return row ?? { followUpAuto: true, followUpDays: 3, followUpIf: "not_opened", dailyGoal: 3 };
+    return row ?? { followUpAuto: true, followUpDays: 3, followUpIf: "always", dailyGoal: 3 };
   }
 
   async updateSettings(id: string, patch: Partial<UserSettings>): Promise<void> {

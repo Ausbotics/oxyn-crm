@@ -6,7 +6,6 @@ import { CLEAR_FILTERS } from "./LeadFilterPanel";
 import { LeadRowItem } from "./LeadRowItem";
 import { leadsHref, nf } from "./lead-format";
 
-/** "Nothing matches": the filters left no leads. */
 export function LeadNoMatch({ f }: { f: LeadFilters }) {
   return (
     <div className="a-card lq-empty">
@@ -21,7 +20,6 @@ export function LeadNoMatch({ f }: { f: LeadFilters }) {
   );
 }
 
-/** The page of leads as a list with column headings, and the count and pager in its footer. */
 export function LeadTable({
   rows,
   myHeld,
@@ -68,7 +66,6 @@ export function LeadTable({
   );
 }
 
-/** Under the rows, inside the card: "Showing 1–100 of N" with Previous / Show more. */
 function ListFoot({ f, from, to, matching, total, narrowed }: { f: LeadFilters; from: number; to: number; matching: number; total: number; narrowed: boolean }) {
   return (
     <>

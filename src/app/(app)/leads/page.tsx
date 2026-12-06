@@ -1,6 +1,7 @@
 import "@/app/styles/leads.css";
 import { AddLead } from "@/components/leads/AddLead";
 import { LeadAdminTools } from "@/components/leads/LeadAdminTools";
+import { PlanService } from "@/server/plans/plan.service";
 import { LeadFilterPanel, activeFilters } from "@/components/leads/LeadFilterPanel";
 import { LeadHero } from "@/components/leads/LeadHero";
 import { LeadQuests } from "@/components/leads/LeadQuests";
@@ -32,7 +33,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: SP }) 
   const me = await requireUser();
   const sp = await searchParams;
   const f = readLeadFilters(sp);
-  const { rows, matching, counts, myHeld, choices, people, isAdmin } = await (await service(LeadService)).page(ctxOf(me), f);
+  const [{ rows, matching, counts, myHeld, choices, people, isAdmin }, csv] = await Promise.all([(await service(LeadService)).page(ctxOf(me), f), (await service(PlanService)).has(me.orgId, "leadCsv")]);
 
   const total = counts.open + counts.held + counts.contacted;
   const chips = activeFilters(f, people, me.id);
@@ -41,14 +42,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: SP }) 
   const guideSeen = await seenGuide(me.id, "leads");
   const listQuery = leadFiltersQuery({ ...f, page: 1 });
   const filters = <LeadFilterPanel f={f} choices={choices} people={people} meId={me.id} />;
-  const adminTools = isAdmin && !fresh ? <LeadAdminTools narrowed={narrowed} matching={matching} total={total} listQuery={listQuery} /> : null;
+  const adminTools = isAdmin && !fresh ? <LeadAdminTools narrowed={narrowed} matching={matching} total={total} listQuery={listQuery} csv={csv} /> : null;
 
   return (
     <LeadToolsProvider suggestions={choices}>
       <div className="a-page lq">
         <div className="a-col-main">
-          {/* How a quest pays on the left; on the right one button out in the open (Add lead), with
-              Import, export, delete and the guides in "⋯". */}
           <div className="lq-head">
             <LeadPayNote />
             <div className="lq-head-acts" data-tour="leads-tools">
@@ -72,9 +71,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: SP }) 
 
               <section className="a-section lq-section" aria-label="Leads">
                 <h2 className="sr-only">{TAB_TITLE[f.tab] ?? "Leads"}</h2>
-                {/* The totals, once, right over the tabs and filters. */}
                 <LeadStats counts={counts} />
-                {/* Which leads on the left, search on the right; the filter pills under them. */}
                 <div className="lq-toolbar">
                   <ChipTabs
                     className="lq-tabs"

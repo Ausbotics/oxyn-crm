@@ -4,19 +4,12 @@ import { useMemo, type CSSProperties } from "react";
 import { formatCount, formatDelta, weeklyPace, type Pace } from "@/lib/home-trends";
 import { useNow } from "./useNow";
 
-/** Axis labels that are hidden on narrow screens so they don't run into each other. */
 const MINOR = new Set([1, 3, 5, 6]);
 
-/**
- * "This week vs. your usual": emails sent in each of the last 8 weeks, and how this week so far
- * compares with the same point of your usual week. Weeks and "now" are the viewer's own, so it
- * waits for the browser clock (a skeleton until then) and never reads the time while rendering.
- */
 export function PaceCard({ times, olderSends }: { times: string[]; olderSends: boolean }) {
   const now = useNow();
   const pace = useMemo(() => (now ? weeklyPace(times, now, { olderSends }) : null), [times, now, olderSends]);
 
-  // The pill in the head: how this week so far compares with your usual by this point.
   let pill: { text: string; tone: "up" | "down" | "same" } | null = null;
   if (pace && pace.any && pace.usual !== null && pace.delta !== null) {
     const d = formatDelta(pace.delta);

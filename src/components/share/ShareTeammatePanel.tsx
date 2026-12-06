@@ -5,12 +5,10 @@ import { shareWithTeammate } from "@/app/share-actions";
 import type { ShareState } from "@/server/services/share.service";
 import type { ShareOps } from "./share-ops";
 
-/** The "Share with a teammate" part. */
 export function ShareTeammatePanel({ ops, state }: { ops: ShareOps; state: ShareState }) {
   const { kind, targetId, busy, setBusy, setError } = ops;
   const [mate, setMate] = useState("");
   const [message, setMessage] = useState("");
-  // The "Sent" line is the sent-with-you confirmation. It shows at once, and goes away if the server says no.
   const [sentLine, setSentLine] = useState<string | null>(null);
   const [shownSent, showSent] = useOptimistic<string | null, string | null>(sentLine, (_before, next) => next);
   const [, start] = useTransition();
@@ -29,7 +27,6 @@ export function ShareTeammatePanel({ ops, state }: { ops: ShareOps; state: Share
       try {
         const r = await shareWithTeammate(kind, targetId, sendTo, sendMessage);
         if (!r.ok) {
-          // Put the choice back so they can try again.
           setError(r.message);
           setMate(sendTo);
           setMessage(sendMessage);
@@ -37,7 +34,6 @@ export function ShareTeammatePanel({ ops, state }: { ops: ShareOps; state: Share
           setSentLine(`Sent. ${r.name.split(" ")[0]} will see it under Shared with me.`);
         }
       } catch {
-        // The request itself failed (offline, server error): same, put the choice back.
         setError("Couldn't send that just now. Please try again.");
         setMate(sendTo);
         setMessage(sendMessage);

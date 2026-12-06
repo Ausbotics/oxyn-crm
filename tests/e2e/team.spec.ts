@@ -1,7 +1,6 @@
 import { test, expect, type Browser } from "@playwright/test";
 import { PASSWORD, RUN, BASE, emailOf, finishOnboardingInBrowser, dismissGuides, newOwner, openAs, sql, apiSignIn, signInPage, type Person } from "./helpers";
 
-// These steps build on each other (invite, join, promote, reset, pause), so they run in order.
 test.describe.serial("team: invites, roles, pausing and password reset", () => {
   let owner: Person;
   let ownerPage: import("@playwright/test").Page;
@@ -41,7 +40,6 @@ test.describe.serial("team: invites, roles, pausing and password reset", () => {
     [{ id: mateId }] = await sql<{ id: string }>("select id from users where email = $1", [mateEmail]);
     await dismissGuides(mateId);
 
-    // A member cannot open the Team page.
     await page.goto("/team");
     await page.waitForLoadState("networkidle");
     expect(new URL(page.url()).pathname).not.toBe("/team");
@@ -55,7 +53,6 @@ test.describe.serial("team: invites, roles, pausing and password reset", () => {
     await expect.poll(async () => (await sql<{ role: string }>("select role from members where user_id = $1 and organization_id = $2", [mateId, owner.orgId]))[0]?.role).toBe("admin");
     await ownerPage.reload();
     await expect(ownerPage.locator(".member", { hasText: mateEmail }).locator("select.role-select")).toHaveValue("admin");
-    // put them back to a plain member for the next steps
     await ownerPage.locator(".member", { hasText: mateEmail }).locator("select.role-select").selectOption("member");
     await expect.poll(async () => (await sql<{ role: string }>("select role from members where user_id = $1 and organization_id = $2", [mateId, owner.orgId]))[0]?.role).toBe("member");
   });
@@ -98,7 +95,6 @@ test.describe.serial("team: invites, roles, pausing and password reset", () => {
     await page.waitForURL(/\/signup\/organization/);
     await expect(page.getByText("You've been paused in")).toBeVisible();
 
-    // The member makes a second organization of their own: that one works as normal.
     const res = await mateApi.post("/api/auth/organization/create", { data: { name: `Mate Co ${RUN}`, slug: `mate-co-${RUN}`.toLowerCase() } });
     expect(res.ok()).toBeTruthy();
     const fresh = await openAs(browser, { ...mate, api: await apiSignIn(mateEmail, matePassword) });

@@ -3,17 +3,14 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 const MAX_SHOWN = 8;
-const GAP = 6; // space between the input and the list, as in search.css
+const GAP = 6;
 
 type Props = {
-  /** Input id (the label points at it). */
   id: string;
-  /** The form field name, so the value submits with the form. */
   name?: string;
   label: string;
   value: string;
   onChange: (next: string) => void;
-  /** Known values to search through, e.g. the companies already in the lead list. */
   suggestions?: string[];
   placeholder?: string;
   hint?: string;
@@ -22,18 +19,12 @@ type Props = {
   autoComplete?: string;
 };
 
-/**
- * A search field: as you type it lists the matching known values under the input. Works with the
- * keyboard (arrow keys, Enter, Escape) and with the mouse. The typed text is always kept, so a new
- * value that is not in the list can still be entered.
- */
 export function SearchBar({ id, name, label, value, onChange, suggestions = [], placeholder, hint, disabled, maxLength = 300, autoComplete = "off" }: Props) {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
-  // Where the list goes: under the input, or above it when there is no room below. `room` caps its height.
   const [place, setPlace] = useState<{ up: boolean; room: number } | null>(null);
 
   const matches = useMemo(() => {
@@ -45,8 +36,6 @@ export function SearchBar({ id, name, label, value, onChange, suggestions = [], 
   const showing = open && !disabled && matches.length > 0;
   const hintId = hint ? `${id}-hint` : undefined;
 
-  // The list sits inside the form's scrolling area, so near the bottom of it the list would be cut off.
-  // Measure the room above and below the input (inside that area, or the window) and use the bigger side.
   useLayoutEffect(() => {
     const input = box.current;
     const ul = list.current;
@@ -60,7 +49,7 @@ export function SearchBar({ id, name, label, value, onChange, suggestions = [], 
       const a = area?.getBoundingClientRect();
       const below = Math.min(a?.bottom ?? Infinity, window.innerHeight) - r.bottom - GAP;
       const above = r.top - Math.max(a?.top ?? 0, 0) - GAP;
-      const need = ul.scrollHeight + 2; // the list's full height, its border included
+      const need = ul.scrollHeight + 2;
       const up = need > below && above > below;
       const room = Math.max(96, Math.floor(up ? above : below));
       setPlace((p) => (p && p.up === up && p.room === room ? p : { up, room }));
@@ -89,7 +78,7 @@ export function SearchBar({ id, name, label, value, onChange, suggestions = [], 
       e.preventDefault();
       setActive((i) => (i <= 0 ? matches.length - 1 : i - 1));
     } else if (e.key === "Enter" && active >= 0) {
-      e.preventDefault(); // pick the highlighted match instead of submitting the form
+      e.preventDefault();
       pick(matches[active]);
     } else if (e.key === "Escape") {
       setOpen(false);
@@ -150,7 +139,6 @@ export function SearchBar({ id, name, label, value, onChange, suggestions = [], 
                 role="option"
                 aria-selected={i === active}
                 className={`sbar-opt${i === active ? " is-active" : ""}`}
-                // mousedown (not click) so the input keeps focus and the blur doesn't close the list first
                 onMouseDown={(e) => {
                   e.preventDefault();
                   pick(m);

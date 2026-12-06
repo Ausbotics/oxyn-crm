@@ -8,7 +8,6 @@ test("the cookie banner shows on a first visit, and 'Only necessary' hides it an
   await expect(banner).toBeVisible();
   await expect(banner.getByRole("button", { name: "Accept all" })).toBeVisible();
   await expect(banner.getByRole("button", { name: "Choose" })).toBeVisible();
-  // It does not block the page: the sign-in link still works.
   await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
 
   await banner.getByRole("button", { name: "Only necessary" }).click();
@@ -31,7 +30,7 @@ test("'Choose' opens the toggles, and the banner works with the keyboard", async
   await page.keyboard.press("Enter");
   await expect(banner.getByRole("checkbox", { name: /Needed/ })).toBeDisabled();
   await banner.getByRole("checkbox", { name: /Remembered settings/ }).focus();
-  await page.keyboard.press("Space"); // starts on; this turns it off
+  await page.keyboard.press("Space");
   await banner.getByRole("button", { name: "Save my choice" }).focus();
   await page.keyboard.press("Enter");
   await expect(banner).toHaveCount(0);
@@ -46,7 +45,7 @@ test("the cookies page loads signed out, lists what is stored, and the choice ca
   await page.goto("/cookies");
   await expect(page).toHaveURL(/\/cookies$/);
   await expect(page.getByRole("heading", { name: "Cookies", level: 1 })).toBeVisible();
-  for (const name of ["openrate.session_token", "oxyn_consent", "ot_theme", "ot_side"]) {
+  for (const name of ["oxyn.session_token", "oxyn_consent", "oxyn_theme", "oxyn_side"]) {
     await expect(page.locator(".legal-table").getByText(name, { exact: true })).toBeVisible();
   }
 
@@ -60,7 +59,6 @@ test("the cookies page loads signed out, lists what is stored, and the choice ca
   saved = (await ctx.cookies()).find((c) => c.name === "oxyn_consent");
   expect(JSON.parse(decodeURIComponent(saved!.value))).toMatchObject({ p: 1, a: 1 });
 
-  // Reloading shows the saved choice in the toggles.
   await page.reload();
   await expect(page.locator("[data-consent-controls]").getByRole("checkbox", { name: /Remembered settings/ })).toBeChecked();
   await expect(page.locator("[data-consent-banner]")).toHaveCount(0);
@@ -69,11 +67,11 @@ test("the cookies page loads signed out, lists what is stored, and the choice ca
 
 test("declining remembered settings clears the theme cookie and the footer links to /cookies", async ({ browser }) => {
   const ctx = await browser.newContext();
-  await ctx.addCookies([{ name: "ot_theme", value: "dark", url: "http://localhost:3128" }]);
+  await ctx.addCookies([{ name: "oxyn_theme", value: "dark", url: "http://localhost:3128" }]);
   const page = await ctx.newPage();
   await page.goto("/welcome");
   await page.locator("[data-consent-banner]").getByRole("button", { name: "Only necessary" }).click();
-  expect((await ctx.cookies()).find((c) => c.name === "ot_theme")).toBeUndefined();
+  expect((await ctx.cookies()).find((c) => c.name === "oxyn_theme")).toBeUndefined();
   await expect(page.locator("footer").getByRole("link", { name: "Cookies" })).toHaveAttribute("href", "/cookies");
   await ctx.close();
 });

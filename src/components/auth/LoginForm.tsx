@@ -8,11 +8,9 @@ import { safeNext } from "@/lib/safe-next";
 import { authErrorText } from "./errors";
 import { PasswordField } from "./PasswordField";
 
-/** Email + password, signed in through Better Auth, then on to the app (or where they were going). */
 export function LoginForm({ next, email: startEmail = "" }: { next?: string; email?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  // Which boxes to mark as wrong. A dropped connection or a rate limit says nothing about what was typed.
   const [wrong, setWrong] = useState<"" | "both" | "email">("");
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -32,7 +30,6 @@ export function LoginForm({ next, email: startEmail = "" }: { next?: string; ema
       setWrong(code === "INVALID_EMAIL_OR_PASSWORD" ? "both" : code === "INVALID_EMAIL" ? "email" : "");
       return;
     }
-    // A full page load, so every part of the app sees the new sign-in.
     window.location.assign(safeNext(next, "/"));
   }
 

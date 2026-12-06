@@ -2,16 +2,13 @@
 
 import { useState } from "react";
 
-/**
- * A password box with a "Show" / "Hide" switch inside it. The button's name flips with its state ("Show password" /
- * "Hide password", matching the word on screen), so it carries no aria-pressed: that would announce the state twice.
- */
 export function PasswordField({
   id,
   name = "password",
   label,
   autoComplete,
   hint,
+  error,
   invalid,
   autoFocus,
   minLength = 8,
@@ -21,11 +18,16 @@ export function PasswordField({
   label: string;
   autoComplete: "current-password" | "new-password";
   hint?: string;
+  /** Shown under the field and read out with it. */
+  error?: string;
   invalid?: boolean;
   autoFocus?: boolean;
   minLength?: number;
 }) {
   const [shown, setShown] = useState(false);
+  // An error replaces the hint: it says the same thing, more urgently.
+  const showHint = hint && !error;
+  const describedBy = [error ? `${id}-error` : "", showHint ? `${id}-hint` : ""].filter(Boolean).join(" ") || undefined;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
@@ -39,8 +41,8 @@ export function PasswordField({
           minLength={minLength}
           autoFocus={autoFocus}
           autoComplete={autoComplete}
-          aria-invalid={invalid || undefined}
-          aria-describedby={hint ? `${id}-hint` : undefined}
+          aria-invalid={invalid || Boolean(error) || undefined}
+          aria-describedby={describedBy}
         />
         <button
           type="button"
@@ -53,7 +55,12 @@ export function PasswordField({
           <span aria-hidden="true">{shown ? "Hide" : "Show"}</span>
         </button>
       </div>
-      {hint && (
+      {error && (
+        <span className="error" id={`${id}-error`}>
+          {error}
+        </span>
+      )}
+      {showHint && (
         <span className="hint" id={`${id}-hint`}>
           {hint}
         </span>

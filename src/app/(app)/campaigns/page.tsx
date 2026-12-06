@@ -1,7 +1,9 @@
 import { archiveCampaign } from "@/app/campaign-actions";
 import { CampaignForm } from "@/components/campaigns/CampaignForm";
 import { SubmitButton } from "@/components/SubmitButton";
-import { CardHead, Empty, PageHead } from "@/components/ui";
+import { CardHead, Empty, PageHead, UpgradeNote } from "@/components/ui";
+import { PlanService } from "@/server/plans/plan.service";
+import { planNeeded } from "@/server/plans/plans";
 import { requireUser } from "@/lib/auth";
 import { KIND_LABEL } from "@/lib/campaigns";
 import { ctxOf, isManager, service } from "@/server/services/base";
@@ -13,11 +15,16 @@ export default async function CampaignsPage() {
   const user = await requireUser();
   const ctx = ctxOf(user);
   const manager = isManager(user);
-  const list = await (await service(CampaignService)).progress(ctx);
+  const [list, unlocked] = await Promise.all([(await service(CampaignService)).progress(ctx), (await service(PlanService)).has(ctx.orgId, "campaigns")]);
   return (
     <main className="main">
       <PageHead title="Campaigns" sub="A push over some days with a target for each kind of activity: emails, LinkedIn messages, calls, meetings. Progress counts what the team logs." />
-      {manager && (
+      {!unlocked && (
+        <UpgradeNote manager={manager}>
+          {planNeeded("campaigns")} {list.length > 0 ? "Campaigns you already have still show below." : "Set targets for the team over a few days and watch progress as people log their work."}
+        </UpgradeNote>
+      )}
+      {manager && unlocked && (
         <section className="card" aria-label="New campaign">
           <CardHead title="New campaign" aside="Owners and admins" />
           <div className="tpl-pad">
@@ -26,9 +33,11 @@ export default async function CampaignsPage() {
         </section>
       )}
       {list.length === 0 ? (
+        unlocked && (
         <section className="card">
           <Empty title="No campaigns yet">{manager ? "Start one above, for example 50 emails and 30 LinkedIn messages by the end of the month." : "An owner or admin can start one."}</Empty>
         </section>
+        )
       ) : (
         list.map((p) => (
           <section className="card" key={p.campaign.id} aria-label={p.campaign.name}>

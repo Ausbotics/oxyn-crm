@@ -5,7 +5,6 @@ import { savePersonalSlack, testPersonalSlack, type PersonalSlackState } from "@
 import { SubmitButton } from "@/components/SubmitButton";
 import { Notice } from "@/components/ui";
 
-/** Your own Slack link for this organization: a personal morning message, separate from the team channel. */
 export function PersonalSlackForm({ orgName, set }: { orgName: string; set: boolean }) {
   const [state, save] = useActionState<PersonalSlackState, FormData>(savePersonalSlack, { set });
   const [test, runTest] = useActionState<PersonalSlackState>(testPersonalSlack, {});

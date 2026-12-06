@@ -4,7 +4,6 @@ import { setLeadDeal, setLeadStage } from "@/app/lead-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { LEAD_STAGES, STAGE_LABEL, type LeadStage } from "@/lib/leads";
 
-/** In a contacted lead's "⋯" menu: move it along (replied, interested, meeting, won, not interested) or clear the stage. */
 export function LeadStageMenu({ id, stage, dealValue, closeOn }: { id: string; stage: LeadStage | null; dealValue: number | null; closeOn: string | null }) {
   return (
     <>

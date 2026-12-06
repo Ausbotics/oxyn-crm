@@ -1,10 +1,5 @@
 "use server";
 
-/**
- * Creating, changing and deleting an organization.
- * Rules live in the service (src/server/services/organization.service.ts).
- */
-
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -16,10 +11,6 @@ import { problem, text } from "./action-helpers";
 
 export type OrgFormState = { error?: string; field?: string; next?: string };
 
-/**
- * "Start your organization": the signed-in person becomes its owner, and it opens straight away.
- * Returns { next } (where to go now) for the browser to open, or { error }.
- */
 export async function createOrganization(_prev: OrgFormState, form: FormData): Promise<OrgFormState> {
   const viewer = await requireViewer();
   let orgId: string;
@@ -31,8 +22,7 @@ export async function createOrganization(_prev: OrgFormState, form: FormData): P
   }
   const auth = await getAuth();
   await auth.api.setActiveOrganization({ headers: await headers(), body: { organizationId: orgId } }).catch((err) => {
-    // Not fatal: the app opens the person's first working organization anyway.
-    console.error("[openrate] could not open the new organization", err);
+    console.error("[oxyn] could not open the new organization", err);
   });
   revalidatePath("/", "layout");
   return { next: viewer.onboardedAt ? "/" : "/onboarding" };

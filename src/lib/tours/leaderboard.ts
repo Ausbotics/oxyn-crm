@@ -2,9 +2,7 @@ import type { TourStep } from "@/components/tour/types";
 import { closeShare, openShare } from "./helpers";
 
 export type LeaderboardFlags = {
-  /** Nobody in the organization has sent an email yet. */
   fresh: boolean;
-  /** Only one person on the team. */
   alone: boolean;
 };
 
@@ -24,7 +22,6 @@ export function leaderboardOverview(f: LeaderboardFlags): TourStep[] {
   ];
 }
 
-/** Task: climb the board. */
 export function climbGuide(): TourStep[] {
   return [
     { anchor: "lb-pass", title: "See what you need", description: "This card turns the gap to the next person into a number of emails to send.", side: "left" },
@@ -33,7 +30,6 @@ export function climbGuide(): TourStep[] {
   ];
 }
 
-/** Task: share the leaderboard. */
 export function shareBoardGuide(): TourStep[] {
   return [
     { anchor: "lb-share", title: "Open the share panel", description: "Press <b>Share the leaderboard</b>. Nothing is shared until you choose.", side: "left", prepare: () => closeShare("lb-share") },

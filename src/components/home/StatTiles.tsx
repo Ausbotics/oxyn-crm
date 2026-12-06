@@ -5,15 +5,12 @@ import { useMyGame } from "@/components/game/useMyGame";
 import { Flame, Pencil, Person, Plane } from "./icons";
 
 type Props = {
-  /** Your own results show the streak; someone else's (an admin looking) don't. */
   self: boolean;
   facts?: ServerFacts;
   times?: string[];
   sent: number;
   sentMonth: number;
-  /** Sent emails that were for a lead from the lead list. */
   leadEmails: number;
-  /** Emails written down but not marked sent yet. */
   drafts: number;
 };
 
@@ -32,7 +29,6 @@ function Tile({ color, icon, value, label, pill }: { color: string; icon: React.
   );
 }
 
-/** The headline numbers. The streak tile turns solid orange while a streak is running. */
 export function StatTiles(p: Props) {
   const game = useMyGame(p.facts ?? ({ sent: 0, leadEmails: 0 } satisfies ServerFacts), p.times ?? []);
   const streak = game?.streak ?? 0;

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { When } from "@/components/When";
 
-/** The "Details" card beside an email: when it was sent, to whom, which lead, and by whom. */
 export function EmailFacts({
   sentAt,
   recipientEmail,

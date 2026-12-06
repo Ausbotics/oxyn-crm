@@ -1,5 +1,3 @@
-/* Small flat drawings for the Home page. Flat colour only: no gradients, no glows. */
-
 export function Flame({ size = 24, color = "#fff", inner = "#ffd2a6" }: { size?: number; color?: string; inner?: string | null }) {
   return (
     <svg width={size} height={(size * 34) / 30} viewBox="0 0 30 34" aria-hidden="true" style={{ flex: "none" }}>
@@ -26,7 +24,6 @@ export function CheckDot({ size = 20 }: { size?: number }) {
   );
 }
 
-/** A small tick for a finished day. */
 export function Tick({ size = 14 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden="true">
@@ -53,7 +50,6 @@ export function Clock({ size = 24 }: { size?: number }) {
   );
 }
 
-/** A person: a lead from the lead list. */
 export function Person({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
@@ -63,7 +59,6 @@ export function Person({ size = 24 }: { size?: number }) {
   );
 }
 
-/** A pencil: an email written down but not sent yet. */
 export function Pencil({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
@@ -89,7 +84,6 @@ export function Lock({ size = 28 }: { size?: number }) {
   );
 }
 
-/** A small flat chest. Brown when waiting, gold when it has been earned. */
 export function Chest({ done = false, size = 26 }: { done?: boolean; size?: number }) {
   return (
     <svg width={size} height={(size * 24) / 26} viewBox="0 0 26 24" aria-hidden="true" style={{ flex: "none" }}>
@@ -100,7 +94,6 @@ export function Chest({ done = false, size = 26 }: { done?: boolean; size?: numb
   );
 }
 
-/** The bigger chest in the blue block. */
 export function TreasureChest({ size = 72 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 72 72" aria-hidden="true" style={{ flex: "none" }}>

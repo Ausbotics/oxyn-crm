@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { hasConsentClient } from "@/lib/client/consent";
 
-/** Folds the left menu down to a narrow strip, or opens it again. Remembered on this browser. */
 export function SideToggle({ closed: startClosed = false }: { closed?: boolean }) {
   const [closed, setClosed] = useState(startClosed);
   const label = closed ? "Show menu" : "Hide menu";
@@ -22,7 +21,7 @@ export function SideToggle({ closed: startClosed = false }: { closed?: boolean }
         setClosed(next === "closed");
         if (hasConsentClient("preferences")) {
           const secure = window.location.protocol === "https:" ? "; secure" : "";
-          document.cookie = `ot_side=${next}; path=/; max-age=31536000; samesite=lax${secure}`;
+          document.cookie = `oxyn_side=${next}; path=/; max-age=31536000; samesite=lax${secure}`;
         }
       }}
     >

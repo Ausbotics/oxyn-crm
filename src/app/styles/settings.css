@@ -1,4 +1,3 @@
-/* Settings: tabs on the left on wide screens, a scrolling row on phones. */
 .stg { display: grid; grid-template-columns: 200px minmax(0, 560px); gap: 24px; align-items: start; }
 .stg-tabs { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 16px; }
 .stg-tab { text-align: left; background: transparent; border: 0; border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 14px; font-weight: 600; color: var(--a-ink-2); cursor: pointer; }

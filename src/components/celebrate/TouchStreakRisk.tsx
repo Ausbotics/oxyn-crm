@@ -3,11 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Announce, restartAnimations } from "./parts";
 
-/**
- * Streak at risk (about 1.2 seconds): the flame takes one slow breath and flickers softly, a gentle orange line fades
- * in, and the button gives one tiny wiggle. Nothing loops by itself, but every press of the button (or a change of
- * `play`) plays the whole thing once more, cleanly. `calm` makes the line simply fade in.
- */
 export function TouchStreakRisk({ days = 6, calm, onLog, play }: { days?: number; calm?: boolean; onLog?: () => void; play?: number }) {
   const line = `Send one email today to keep your ${days}-day streak`;
   const [went, setWent] = useState(0);

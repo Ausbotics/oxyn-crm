@@ -1,6 +1,3 @@
-/* The platform console (/admin): a plain top bar, the sections as a switch, then the page.
-   Same building blocks as the app (cards, tables, buttons), with an orange "Platform" badge
-   so it's always clear this is not inside one organization. */
 .adm { min-height: 100vh; background: var(--a-page); }
 .adm-top {
   position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -22,7 +19,6 @@
 .adm-list { list-style: none; margin: 0; padding: 0; }
 .adm-list > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px var(--pad); border-bottom: 1px solid var(--a-line-soft); }
 .adm-list > li:last-child { border-bottom: 0; }
-/* Long names and emails wrap inside the card instead of running past it (the clock on the right keeps its room). */
 .adm-list .who, .adm-table .who { min-width: 0; overflow-wrap: anywhere; }
 .adm-list .who b { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .adm-when, .adm-muted { font-size: var(--fs-small); color: var(--ink-3); white-space: nowrap; }
@@ -38,7 +34,6 @@
 .adm-acts form { margin: 0; }
 .adm-acts .role-select.input { height: 32px; padding: 0 26px 0 10px; font-size: var(--fs-small); font-weight: 500; border-radius: 10px; width: auto; }
 .adm-acts [data-tip]::after { left: auto; right: 0; transform: none; }
-/* Asking "are you sure?" before changing someone's platform role. */
 .adm-confirm { flex-basis: 100%; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px 8px; }
 .adm-confirm p { flex-basis: 100%; margin: 0; text-align: right; font-size: var(--fs-small); color: var(--ink); }
 .adm-error { flex-basis: 100%; margin: 2px 0 0; text-align: right; font-size: var(--fs-small); color: var(--red-ink); }
@@ -58,7 +53,6 @@
   .adm-main { padding: 20px 16px 64px; }
   .adm-nav { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .adm-nav a { text-align: center; }
-  /* Tables become one card per row: the name on top, numbers and buttons under it. */
   .adm-table thead { display: none; }
   .adm-table, .adm-table tbody, .adm-table tr, .adm-table td { display: block; width: 100%; }
   .adm-table tr { padding: 12px var(--pad); border-bottom: 1px solid var(--a-line-soft); }

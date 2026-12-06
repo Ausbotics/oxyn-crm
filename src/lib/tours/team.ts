@@ -1,11 +1,9 @@
 import type { TourStep } from "@/components/tour/types";
 
 export type TeamFlags = {
-  /** An owner (can make owners, change admins, delete the organization). Admins manage members only. */
   owner: boolean;
 };
 
-/** Goes to a Team tab by pressing its link, the same as the person would. */
 const goTo = (id: "members" | "invitations" | "organization" | "activity") => () => {
   document.querySelector<HTMLAnchorElement>(`[data-tour="team-tab-${id}"]`)?.click();
 };
@@ -22,7 +20,6 @@ export function teamOverview(f: TeamFlags): TourStep[] {
   ];
 }
 
-/** Task: invite a teammate. */
 export function inviteGuide(f: TeamFlags): TourStep[] {
   return [
     { anchor: "team-invite-btn", title: "Go to Invites", description: "Press <b>Invite someone</b>, or the <b>Invites</b> tab.", side: "left", prepare: goTo("members") },
@@ -33,7 +30,6 @@ export function inviteGuide(f: TeamFlags): TourStep[] {
   ];
 }
 
-/** Task: change someone's role. */
 export function changeRoleGuide(f: TeamFlags): TourStep[] {
   return [
     { anchor: "team-members", title: "Find the person", description: "Look for them in the list on the <b>People</b> tab.", side: "top", prepare: goTo("members") },
@@ -42,7 +38,6 @@ export function changeRoleGuide(f: TeamFlags): TourStep[] {
   ];
 }
 
-/** Task: make a password reset link. */
 export function resetLinkGuide(): TourStep[] {
   return [
     { anchor: "team-reset", title: "Make a reset link", description: "Press <b>Make reset link</b> under the person's email. It is shown only for people you manage.", side: "bottom", prepare: goTo("members") },
@@ -50,7 +45,6 @@ export function resetLinkGuide(): TourStep[] {
   ];
 }
 
-/** Task: pause, turn back on, or remove someone. */
 export function pauseGuide(): TourStep[] {
   return [
     { anchor: "team-actions", title: "On each person's line", description: "The buttons on the right of a person's line are what you can do with them.", side: "left", prepare: goTo("members") },
@@ -60,7 +54,6 @@ export function pauseGuide(): TourStep[] {
   ];
 }
 
-/** Task: connect Slack. */
 export function slackGuide(): TourStep[] {
   return [
     { anchor: "team-tab-organization", title: "Open the Organization tab", description: "Slack is set up here.", side: "bottom", prepare: goTo("organization") },
@@ -70,7 +63,6 @@ export function slackGuide(): TourStep[] {
   ];
 }
 
-/** Task: set the organization's name and time zone. */
 export function orgSettingsGuide(): TourStep[] {
   return [
     { anchor: "org-name", title: "Name", description: "How the organization is shown to your team.", side: "right", prepare: goTo("organization") },
@@ -79,7 +71,6 @@ export function orgSettingsGuide(): TourStep[] {
   ];
 }
 
-/** Task: read the activity log. */
 export function activityGuide(): TourStep[] {
   return [
     { anchor: "team-tab-activity", title: "Open Activity", description: "A log of team changes, invites and settings.", side: "bottom", prepare: goTo("activity") },

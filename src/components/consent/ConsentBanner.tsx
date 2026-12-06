@@ -4,14 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { saveConsent } from "@/lib/client/consent";
 
-/**
- * A small card in the bottom-left corner, shown until the visitor makes a choice. It never blocks the page.
- * `decided` comes from the server (the cookie), so the first paint already matches.
- */
 export function ConsentBanner({ decided: startDecided }: { decided: boolean }) {
   const [decided, setDecided] = useState(startDecided);
   const [choosing, setChoosing] = useState(false);
-  // Nothing optional starts ticked: a "yes" has to be a choice the visitor makes.
   const [prefs, setPrefs] = useState(false);
   const [analytics, setAnalytics] = useState(false);
 
@@ -68,7 +63,6 @@ export function ConsentBanner({ decided: startDecided }: { decided: boolean }) {
           </>
         ) : (
           <>
-            {/* Same style on purpose: saying no should be as easy to spot as saying yes. */}
             <button type="button" className="btn" onClick={() => choose(true, true)}>
               Accept all
             </button>

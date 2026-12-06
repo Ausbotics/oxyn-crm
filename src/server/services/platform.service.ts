@@ -6,15 +6,10 @@ import { TeamError } from "./team.service";
 
 export { TeamError as PlatformError };
 
-/** Who is asking in the platform console. */
 export type PlatformActor = { id: string; name: string };
 
 const PAGE = 25;
 
-/**
- * The platform console, for the super admin only (SUPERADMIN_EMAIL). Every method checks again
- * that the person asking really is the super admin, so a page that forgot to check can't leak anything.
- */
 export class PlatformService {
   constructor(private readonly repos: Repositories) {}
 
@@ -57,7 +52,6 @@ export class PlatformService {
     return { rows: await this.repos.audit.list(null, { limit: 50, offset: (page - 1) * 50 }), page };
   }
 
-  /** A paused organization can't be used by its members until it is turned back on. */
   async setSuspended(actor: PlatformActor, orgId: string, suspended: boolean) {
     await this.guard(actor);
     const org = await this.repos.organizations.findById(orgId);
@@ -75,7 +69,6 @@ export class PlatformService {
     await this.log(actor, "org.delete", "organization", orgId, { name: org.name, slug: org.slug, by: "platform" });
   }
 
-  /** The owner to open an organization as (Better Auth impersonation), recorded first. */
   async ownerToOpen(actor: PlatformActor, orgId: string): Promise<{ userId: string; name: string }> {
     await this.guard(actor);
     const org = await this.repos.organizations.findById(orgId);
@@ -87,7 +80,6 @@ export class PlatformService {
     return { userId: owner.userId, name: owner.name };
   }
 
-  /** Records "viewing as" a person before Better Auth starts it. */
   async beforeImpersonate(actor: PlatformActor, userId: string) {
     await this.guard(actor);
     if (userId === actor.id) throw new TeamError("That's you.");
@@ -98,7 +90,6 @@ export class PlatformService {
     await this.log(actor, "platform.impersonate", "user", userId, { name: u.name, email: u.email });
   }
 
-  /** Blocked people can't sign in at all, and are signed out everywhere straight away. */
   async setBanned(actor: PlatformActor, userId: string, banned: boolean) {
     await this.guard(actor);
     if (userId === actor.id) throw new TeamError("You can't block yourself.");
@@ -129,7 +120,6 @@ export class PlatformService {
     await this.log(actor, "user.delete", "user", userId, { name: u.name, email: u.email });
   }
 
-  /** A password reset link for anyone (shown to the platform admin to pass on). */
   async resetLink(actor: PlatformActor, userId: string): Promise<{ url: string; expiresAt: Date }> {
     await this.guard(actor);
     const u = await this.repos.users.findById(userId);

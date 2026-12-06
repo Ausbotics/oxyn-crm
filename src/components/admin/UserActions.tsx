@@ -11,14 +11,11 @@ const FAILED = "Something went wrong just now. Please try again.";
 
 type PlatformRole = "superadmin" | "user";
 
-/** One person's buttons in the platform console: block, platform role, view the app as them, delete. */
 export function UserActions({ id, name, banned, role, isMe, active }: { id: string; name: string; banned: boolean; role: PlatformRole; isMe: boolean; active: boolean }) {
   const [busy, setBusy] = useState<"" | "ban" | "view" | "role">("");
   const [error, setError] = useState("");
   const [, startTransition] = useTransition();
-  // The role shows the choice straight away and goes back by itself if the server says no.
   const [shownRole, showRole] = useOptimistic<PlatformRole, PlatformRole>(role, (_before, next) => next);
-  // A role picked in the box, waiting for "Yes" (it is not saved yet).
   const [asking, setAsking] = useState<PlatformRole | null>(null);
   const roleBox = useRef<HTMLSelectElement>(null);
 
@@ -57,7 +54,6 @@ export function UserActions({ id, name, banned, role, isMe, active }: { id: stri
   };
 
   const pickRole = (next: PlatformRole) => {
-    // Picking the role they already have just closes the question.
     setAsking(next === shownRole ? null : next);
   };
 

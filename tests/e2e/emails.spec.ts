@@ -37,16 +37,13 @@ test.describe.serial("logged emails: sent, old links, follow-ups", () => {
   });
 
   test("an old link still forwards to its saved address and nothing is counted", async ({ request }) => {
-    // Links saved before links stopped being counted still live in the links table. Put one back by hand.
     const id = emailPath.split("/").pop()!;
     await sql("insert into links (email_id, position, url) values ($1, 1, $2)", [id, "https://example.com/pricing"]);
     const res = await request.get(`/c/${token}/1`, { maxRedirects: 0, headers: { "user-agent": UA, "x-forwarded-for": "203.0.113.10", cookie: "" } });
     expect(res.status()).toBe(302);
     expect(res.headers()["location"]).toContain("example.com/pricing");
-    // A link that was never saved is a plain 404, so the address can't be used to send people anywhere else.
     const missing = await request.get(`/c/${token}/2`, { maxRedirects: 0, headers: { cookie: "" } });
     expect(missing.status()).toBe(404);
-    // Give a slow write the chance to show up, then check that nothing at all was recorded.
     await page.waitForTimeout(1500);
     const [row] = await sql<{ click_count: number }>("select click_count from emails where id = $1", [id]);
     expect(row.click_count).toBe(0);

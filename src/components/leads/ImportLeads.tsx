@@ -26,8 +26,6 @@ function summary(r: ImportState): string[] {
   return out;
 }
 
-/** "Import CSV": add many leads at once from a file saved out of Google Sheets or Excel. */
-/** "Download a sample file": a small CSV with every column we understand. */
 export function SampleLink() {
   return (
     <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(SAMPLE)}`} download="sample-leads.csv">
@@ -36,10 +34,9 @@ export function SampleLink() {
   );
 }
 
-/** "Import CSV": add many leads at once from a file saved out of Google Sheets or Excel. */
 export function ImportLeads({ className, label = "Import CSV" }: { className?: string; label?: string }) {
   const [open, setOpen] = useState(false);
-  const tools = useLeadTools(); // inside the Leads page the pop-up lives in LeadToolsProvider
+  const tools = useLeadTools();
   return (
     <>
       <button type="button" className={`a-btn ${className ?? "a-btn-ghost"}`.trim()} onClick={() => (tools ? tools.open("import") : setOpen(true))}>
@@ -50,13 +47,11 @@ export function ImportLeads({ className, label = "Import CSV" }: { className?: s
   );
 }
 
-/** The import pop-up and, after a file is read, what happened. Kept mounted so the result survives the page refreshing. */
 export function ImportHost({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [result, action] = useActionState(importLeads, {} as ImportState);
   const [seen, setSeen] = useState<number | undefined>(undefined);
   const [key, setKey] = useState(0);
 
-  // A result is shown until the person closes the window; a new opening starts clean.
   const showResult = result.done !== undefined && result.done !== seen;
 
   function close() {

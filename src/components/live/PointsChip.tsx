@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Announce, useAfter, wantsCalm } from "@/components/celebrate/parts";
 
-/** "+4" floats up beside the level line in the sidebar (or the bottom left when the sidebar is tucked away). */
 export function PointsChip({ by, calm, onDone }: { by: number; calm: boolean; onDone: () => void }) {
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   useAfter(calm ? 1600 : 1300, onDone);
@@ -23,7 +22,6 @@ export function PointsChip({ by, calm, onDone }: { by: number; calm: boolean; on
   );
 }
 
-/** The level bar under your name fills to the new spot; across a new tier it runs to the end first and starts over. */
 export function fillBar(from: number, to: number, crossed: boolean) {
   if (wantsCalm()) return;
   const pct = (n: number) => `${Math.round(Math.max(0, Math.min(1, n)) * 100)}%`;

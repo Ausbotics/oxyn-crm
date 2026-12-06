@@ -24,8 +24,6 @@ test("the hero video is there and the buttons go to sign up and sign in", async 
 
 test("a FAQ question opens with the keyboard", async ({ page }) => {
   await page.goto("/welcome");
-  // Pin one specific question (the second; the first starts open). A ":not([open])" locator would
-  // move on to the next closed question as soon as this one opens.
   const item = page.locator("#faq details").nth(1);
   await expect(item).not.toHaveAttribute("open", "");
   const summary = item.locator("summary");

@@ -17,11 +17,6 @@ export type { Member, Role } from "./member-types";
 
 type Shown = { name: string; email: string };
 
-/**
- * One person: who they are, how many emails they have sent, and what you can do with them.
- * Changing the role, pausing, removing and editing show their result straight away. If the
- * server says no, the row goes back to how it was and says why.
- */
 export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolean; myRole: Role; owners: number }) {
   const [active, showActive] = useOptimistic(!m.paused, (_before: boolean, next: boolean) => next);
   const accountOff = !m.active && !m.paused;
@@ -30,13 +25,11 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
   const [shown, showSaved] = useOptimistic<Shown, Shown>({ name: m.name, email: m.email }, (_before, next) => next);
   const [error, setError] = useState("");
   const [saving, startTransition] = useTransition();
-  // A lower role picked in the box, waiting for "Yes" (it is not saved yet).
   const [asking, setAsking] = useState<Role | null>(null);
   const roleBox = useRef<HTMLSelectElement>(null);
 
   if (gone) return null;
 
-  // Owners manage everyone. Admins manage members only. Nobody pauses or removes themselves.
   const canManage = myRole === "owner" || m.role === "member";
   const lastOwner = m.role === "owner" && owners <= 1;
   const roleChoices: Role[] = myRole === "owner" ? ["owner", "admin", "member"] : ["admin", "member"];
@@ -45,7 +38,6 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
   const allPoints = points({ sent: m.sent, leadEmails: m.leadEmails });
   const level = levelFor(allPoints).level;
 
-  // Shows the change at once, then saves it. The server's own "no" (or a failed request) is shown on the row.
   const attempt = async (show: () => void, call: () => Promise<{ error?: string }>) => {
     setError("");
     show();
@@ -70,7 +62,6 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
     });
   };
 
-  // Moving someone down (yourself included) asks first, because you may not be able to undo it.
   const pickRole = (next: Role) => {
     if (next === role) {
       setAsking(null);

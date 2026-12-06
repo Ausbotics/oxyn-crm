@@ -1,6 +1,3 @@
-/* Cookie choices: the small card in the corner, and the /cookies page. Quiet on purpose: hairline border,
-   no motion beyond a short fade, nothing that covers the page. */
-/* Bottom-left, so it never sits on top of the live point toasts (bottom-right). */
 .consent {
   position: fixed; z-index: 60; left: 16px; bottom: 16px;
   width: min(380px, calc(100vw - 32px));
@@ -28,8 +25,6 @@
 .consent-row small { color: var(--a-ink-2); font-size: 13px; }
 .consent button:focus-visible, .consent a:focus-visible, .consent input:focus-visible,
 .consent-panel button:focus-visible, .consent-panel input:focus-visible { outline: 2px solid var(--a-focus); outline-offset: 2px; }
-/* Phones (and short landscape screens): a smaller card, scrollable if the choices are open, and room left under
-   the sign-in / sign-up form so its button can always be scrolled up above the card. */
 @media (max-width: 520px) {
   .consent { right: 12px; left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: auto; max-height: min(70dvh, calc(100dvh - 24px)); padding: 12px 14px; font-size: 13px; line-height: 1.45; }
   .consent-title { font-size: 14px; margin-bottom: 2px; }

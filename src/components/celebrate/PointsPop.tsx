@@ -2,11 +2,6 @@
 
 import { Announce, Avatar, Count, Obj, useAfter, withReplay } from "./parts";
 
-/**
- * Points earned (about 1.2 seconds): a small "+4" chip floats up from the email row and fades,
- * and the total counts up from `from` to `to`, ending with one small tick.
- * Change `play` to run it again; pass `onReplay` to make the row a Play again button.
- */
 function PointsPopInner({ from, to, row = "Proposal for Acme", onDone, calm, onReplay }: { from: number; to: number; row?: string; onDone?: () => void; calm?: boolean; play?: number; onReplay?: () => void }) {
   useAfter(1300, onDone);
   const by = to - from;

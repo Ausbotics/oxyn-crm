@@ -10,8 +10,6 @@ import { iso } from "@/lib/format";
 import { service } from "@/server/services/base";
 import { ShareService, type PublicPage } from "@/server/services/share.service";
 
-// Anyone with the link can see this page, so keep it out of search engines and
-// don't send the link address to other sites that the page might link to.
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -20,7 +18,6 @@ export const metadata: Metadata = {
 
 const ROBOT_AGENT = /bot|crawl|spider|preview|slurp|facebookexternalhit|whatsapp|slack|discord|telegram|linkedin|safelinks|proofpoint|mimecast|barracuda|headless|curl|wget|python-requests|go-http-client|node-fetch|axios/i;
 
-/** True for chat-app link previews, virus scanners and prefetches: they open the link without a person looking. */
 async function looksAutomated(): Promise<boolean> {
   const h = await headers();
   const purpose = `${h.get("purpose") ?? ""} ${h.get("sec-purpose") ?? ""} ${h.get("x-purpose") ?? ""}`;
@@ -47,7 +44,6 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
   const { token } = await params;
   if (!/^[0-9A-Za-z]{32}$/.test(token)) notFound();
 
-  // A signed-in sharer looking at their own link is not counted as a view, and neither are link-preview robots and scanners.
   const viewer = await getUser().catch(() => undefined);
   const page = await (await service(ShareService)).openPublic(token, viewer?.id, { countView: !(await looksAutomated()) });
   if (!page) notFound();

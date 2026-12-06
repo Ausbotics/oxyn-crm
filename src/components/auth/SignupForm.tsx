@@ -1,16 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createOrganization } from "@/app/organization-actions";
 import { PendingLabel } from "@/components/SubmitButton";
 import { authClient } from "@/lib/client/auth-client";
+import { PLANS, TRIAL_DAYS, TRIAL_TIER } from "@/server/plans/plans";
 import { authErrorText } from "./errors";
 import { PasswordField } from "./PasswordField";
 
-type Field = "name" | "email" | "password" | "org" | "";
+type Field = "name" | "email" | "password" | "org";
+type Errors = Partial<Record<Field, string>>;
+
+/** The order people fill the form in; the first problem in this order gets focus. */
+const ORDER: Field[] = ["name", "email", "password", "org"];
 
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+
+const MESSAGES = {
+  name: "Tell us your name, so your team knows who you are.",
+  email: "That email address doesn't look right. It should look like riya@acme.com.",
+  password: "Your password needs at least 8 characters.",
+  org: "Give your organization a name (at least 2 letters).",
+} as const;
+
+function check(field: Field, raw: string): string | undefined {
+  const v = field === "password" ? raw : raw.trim();
+  if (field === "name") return v ? undefined : MESSAGES.name;
+  if (field === "email") return isEmail(v.toLowerCase()) ? undefined : MESSAGES.email;
+  if (field === "password") return v.length >= 8 ? undefined : MESSAGES.password;
+  return v.length >= 2 ? undefined : MESSAGES.org;
+}
 
 function timeZone(): string {
   try {
@@ -22,136 +42,231 @@ function timeZone(): string {
 
 const FALLBACK_ZONES = ["Asia/Kolkata", "UTC", "Europe/London", "America/New_York", "America/Los_Angeles", "Asia/Singapore", "Australia/Sydney"];
 
-/** Every time zone this browser knows, with its own zone included. Read in the browser only, so it can't differ from the server's list. */
 function allZones(own: string): string[] {
   let list = FALLBACK_ZONES;
   try {
     list = (Intl as unknown as { supportedValuesOf(k: string): string[] }).supportedValuesOf("timeZone");
   } catch {
-    /* keep the short list */
   }
   return own && !list.includes(own) ? [own, ...list] : list;
 }
 
-/**
- * "Start your organization". Signed out: your name, email and a password make your account
- * (Better Auth), then the organization is made with you as its owner. Signed in (`account={false}`):
- * only the organization's name.
- */
+const OFFLINE = "We couldn't reach OxynCRM. Check your internet connection and try again.";
+
 export function SignupForm({ account = true, cta = "Create my organization" }: { account?: boolean; cta?: string }) {
+  const formRef = useRef<HTMLFormElement>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ text: string; field: Field } | null>(null);
-  // Once the account exists, a second press only needs to make the organization.
+  /** Problems with a field, shown under it. */
+  const [errors, setErrors] = useState<Errors>({});
+  /** A problem that belongs to no field, such as being offline. */
+  const [problem, setProblem] = useState<string | null>(null);
+  /** After the first submit, fields re-check as they change. */
+  const [tried, setTried] = useState(false);
   const [made, setMade] = useState(!account);
-  // The person picks their organization's time zone; it starts at the one this browser is in.
   const [zones, setZones] = useState<string[]>([]);
   const [zone, setZone] = useState("");
+  const [ownZone, setOwnZone] = useState("");
   useEffect(() => {
     const own = timeZone() || "Asia/Kolkata";
     setZones(allZones(own));
     setZone(own);
+    setOwnZone(own);
   }, []);
+
+  const asking = (): Field[] => (made ? ["org"] : ORDER);
+  const value = (f: Field) => {
+    const el = formRef.current?.elements.namedItem(f);
+    return el instanceof HTMLInputElement ? el.value : "";
+  };
+  const focus = (f: Field) => {
+    const el = formRef.current?.elements.namedItem(f);
+    if (el instanceof HTMLInputElement) el.focus();
+  };
+
+  /** Re-check one field: live after a submit attempt or once it shows an error; on leaving it only if something was typed. */
+  function recheck(target: EventTarget, leaving: boolean) {
+    if (!(target instanceof HTMLInputElement)) return;
+    const f = target.name as Field;
+    if (!asking().includes(f)) return;
+    if (!tried && !errors[f] && !(leaving && target.value.trim())) return;
+    const msg = check(f, target.value);
+    setErrors((prev) => (prev[f] === msg ? prev : { ...prev, [f]: msg }));
+  }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
-    const fd = new FormData(e.currentTarget);
-    const name = String(fd.get("name") ?? "").trim();
-    const email = String(fd.get("email") ?? "").trim().toLowerCase();
-    const password = String(fd.get("password") ?? "");
-    const org = String(fd.get("org") ?? "").trim();
+    setTried(true);
+    setProblem(null);
 
-    const fail = (text: string, field: Field = "") => {
-      setBusy(false);
-      setError({ text, field });
-    };
-    if (!made) {
-      if (!name) return fail("Tell us your name, so your team knows who you are.", "name");
-      if (!isEmail(email)) return fail("That email address doesn't look right. It should look like riya@acme.com.", "email");
-      if (password.length < 8) return fail("Your password needs at least 8 characters.", "password");
+    // Check every field in one pass, so all problems show at once.
+    const found: Errors = {};
+    for (const f of asking()) {
+      const msg = check(f, value(f));
+      if (msg) found[f] = msg;
     }
-    if (org.length < 2) return fail("Give your organization a name (at least 2 letters).", "org");
+    setErrors(found);
+    const first = ORDER.find((f) => found[f]);
+    if (first) return focus(first);
 
-    setError(null);
+    const stop = (text: string, field?: Field) => {
+      setBusy(false);
+      if (field) {
+        setErrors((prev) => ({ ...prev, [field]: text }));
+        focus(field);
+      } else setProblem(text);
+    };
+
     setBusy(true);
     if (!made) {
-      const { error: err } = await authClient.signUp.email({ name, email, password }).catch(() => ({ error: { status: 0 } as { status: number; code?: string } }));
+      const { error: err } = await authClient.signUp
+        .email({ name: value("name").trim(), email: value("email").trim().toLowerCase(), password: value("password") })
+        .catch(() => ({ error: { status: 0 } as { status: number; code?: string } }));
       if (err) {
         const code = (err as { code?: string }).code ?? "";
-        return fail(authErrorText(err), code.startsWith("USER_ALREADY") || code === "INVALID_EMAIL" ? "email" : code.startsWith("PASSWORD") ? "password" : "");
+        return stop(authErrorText(err), code.startsWith("USER_ALREADY") || code === "INVALID_EMAIL" ? "email" : code.startsWith("PASSWORD") ? "password" : undefined);
       }
       setMade(true);
     }
     const out = new FormData();
-    out.set("org", org);
+    out.set("org", value("org").trim());
     out.set("timezone", zone || timeZone());
-    const r = await createOrganization({}, out).catch(() => ({ error: "We couldn't reach OxynCRM. Check your internet connection and try again.", next: undefined, field: undefined }));
-    if (r.error || !r.next) return fail(r.error ?? "Something went wrong just now. Please try again.", "org");
+    const r = await createOrganization({}, out).catch(() => ({ error: OFFLINE, next: undefined, field: undefined }));
+    if (r.error || !r.next) return r.error === OFFLINE ? stop(OFFLINE) : stop(r.error ?? "Something went wrong just now. Please try again.", "org");
     window.location.assign(r.next);
   }
 
-  const bad = (f: Field) => (error?.field === f ? true : undefined);
+  const describe = (f: Field, hint?: string) => [errors[f] ? `${f}-error` : "", hint ?? ""].filter(Boolean).join(" ") || undefined;
+  const errorText = (f: Field) =>
+    errors[f] && (
+      <span className="error" id={`${f}-error`}>
+        {errors[f]}
+        {f === "email" && /Sign in/.test(errors[f] ?? "") && (
+          <>
+            {" "}
+            <Link href="/login">Go to sign in</Link>
+          </>
+        )}
+      </span>
+    );
+  const both = account && !made;
 
   return (
-    <form className="form" onSubmit={submit} noValidate>
-      {error && (
+    <form
+      ref={formRef}
+      className="form signup-form"
+      onSubmit={submit}
+      onInput={(e) => recheck(e.target, false)}
+      onBlur={(e) => {
+        // Heading straight for the button: checking now would push it down under the pointer. Submit checks everything.
+        if (e.relatedTarget instanceof HTMLButtonElement && e.relatedTarget.type === "submit") return;
+        recheck(e.target, true);
+      }}
+      noValidate
+      aria-busy={busy || undefined}
+    >
+      {problem && (
         <div className="notice notice-error auth-error" role="alert">
-          <span>
-            {error.text}
-            {error.field === "email" && /Sign in/.test(error.text) && (
-              <>
-                {" "}
-                <Link href="/login">Go to sign in</Link>
-              </>
-            )}
-          </span>
+          {problem}
         </div>
       )}
-      {account && !made && (
-        <>
+      {account && made && (
+        <div className="notice notice-info auth-error" role="status">
+          Your account is ready. Now name your organization.
+        </div>
+      )}
+
+      {both && (
+        <div className="signup-group" role="group" aria-labelledby="signup-you" aria-describedby="signup-you-note">
+          <h2 className="signup-group-title" id="signup-you">
+            You
+          </h2>
+          <p className="signup-group-note" id="signup-you-note">
+            The account you&apos;ll sign in with.
+          </p>
           <div className="field">
             <label htmlFor="name">Your name</label>
-            <input id="name" name="name" className="input" required autoFocus autoComplete="name" maxLength={60} placeholder="Riya Kapoor" aria-invalid={bad("name")} />
+            <input id="name" name="name" className="input" autoFocus autoComplete="name" maxLength={60} placeholder="Riya Kapoor" aria-invalid={errors.name ? true : undefined} aria-describedby={describe("name")} />
+            {errorText("name")}
           </div>
           <div className="field">
             <label htmlFor="email">Work email</label>
-            <input id="email" name="email" type="email" className="input" required autoComplete="email" placeholder="riya@acme.com" aria-invalid={bad("email")} />
+            <input
+              id="email"
+              name="email"
+              type="email"
+              inputMode="email"
+              className="input"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="riya@acme.com"
+              aria-invalid={errors.email ? true : undefined}
+              aria-describedby={describe("email")}
+            />
+            {errorText("email")}
           </div>
-          <PasswordField id="password" label="Choose a password" autoComplete="new-password" hint="At least 8 characters." invalid={bad("password")} />
-        </>
+          <PasswordField id="password" label="Choose a password" autoComplete="new-password" hint="At least 8 characters." error={errors.password} />
+        </div>
       )}
-      <div className="field">
-        <label htmlFor="org">Organization name</label>
-        <input
-          id="org"
-          name="org"
-          className="input"
-          required
-          maxLength={60}
-          autoFocus={!account || made}
-          autoComplete="organization"
-          placeholder="Acme Sales"
-          aria-invalid={bad("org")}
-          aria-describedby="org-hint"
-        />
-        <span className="hint" id="org-hint">
-          Usually your company or team. You can change it later.
-        </span>
+
+      <div className="signup-group" role="group" aria-labelledby="signup-org" aria-describedby={both ? "signup-org-note" : undefined}>
+        <h2 className={both ? "signup-group-title" : "sr-only"} id="signup-org">
+          Your organization
+        </h2>
+        {both && (
+          <p className="signup-group-note" id="signup-org-note">
+            The shared space your team joins.
+          </p>
+        )}
+        <div className="field">
+          <label htmlFor="org">Organization name</label>
+          <input
+            id="org"
+            name="org"
+            className="input"
+            maxLength={60}
+            autoFocus={!both}
+            autoComplete="organization"
+            placeholder="Acme Sales"
+            aria-invalid={errors.org ? true : undefined}
+            aria-describedby={describe("org", "org-hint")}
+          />
+          {errorText("org")}
+          <span className="hint" id="org-hint">
+            Usually your company or team. You can change it later.
+          </span>
+        </div>
+        <div className="field">
+          <label htmlFor="org-zone">Time zone</label>
+          <select id="org-zone" name="zone" className="input" value={zone} onChange={(e) => setZone(e.target.value)} disabled={zones.length === 0} aria-describedby="org-zone-hint">
+            {zones.length === 0 ? (
+              <option value="">Detecting…</option>
+            ) : (
+              zones.map((z) => (
+                <option key={z} value={z}>
+                  {z.replace(/_/g, " ")}
+                  {z === ownZone ? " (this device)" : ""}
+                </option>
+              ))
+            )}
+          </select>
+          <span className="hint" id="org-zone-hint">
+            Decides what &quot;today&quot; means for goals, reminders and the morning Slack message. Change it later in Team settings.
+          </span>
+        </div>
       </div>
-      <div className="field">
-        <label htmlFor="org-zone">Time zone</label>
-        <select id="org-zone" name="zone" className="input" value={zone} onChange={(e) => setZone(e.target.value)} disabled={zones.length === 0} aria-describedby="org-zone-hint">
-          {zones.length === 0 ? <option value="">Detecting…</option> : zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}
-        </select>
-        <span className="hint" id="org-zone-hint">
-          Decides what &quot;today&quot; means for goals, reminders and the morning Slack message. Change it later in Team settings.
-        </span>
+
+      <div className="signup-submit">
+        <button type="submit" className="btn btn-primary btn-lg tb" disabled={busy} aria-describedby="signup-trial">
+          <PendingLabel pending={busy} pendingText={made ? "Setting things up…" : "Creating your account…"}>
+            {cta}
+          </PendingLabel>
+        </button>
+        <p className="signup-trial" id="signup-trial">
+          Your organization starts with {TRIAL_DAYS} days of {PLANS[TRIAL_TIER].name} free. No card needed.
+        </p>
       </div>
-      <button type="submit" className="btn btn-primary btn-lg tb" disabled={busy} aria-busy={busy || undefined}>
-        <PendingLabel pending={busy} pendingText={made ? "Setting things up…" : "Creating your account…"}>
-          {cta}
-        </PendingLabel>
-      </button>
     </form>
   );
 }

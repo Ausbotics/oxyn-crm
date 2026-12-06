@@ -21,7 +21,6 @@ export function BellMenu({ unread: startUnread, items: startItems, sounds }: { u
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const last = useRef(startUnread);
-  // How many changes are being saved right now, and when the last one finished.
   const saving = useRef(0);
   const settled = useRef(0);
 
@@ -31,17 +30,13 @@ export function BellMenu({ unread: startUnread, items: startItems, sounds }: { u
       const res = await fetch("/api/notifications", { cache: "no-store" });
       if (!res.ok) return;
       const data = (await res.json()) as { unread: number; items: NoticeItem[] };
-      // A reply that might be from before a change was saved would bring the old state back, so skip it.
-      // The next check (or the one after the save) shows the saved state.
       if (saving.current > 0 || began < settled.current) return;
       setUnread(data.unread);
       setItems(data.items);
     } catch {
-      /* offline: try again next time */
     }
   }, []);
 
-  // Shows a change straight away, saves it on the server, and on failure reloads the real state and says why.
   const save = (change: () => void, call: () => Promise<void>) => {
     setErr("");
     saving.current += 1;
@@ -59,10 +54,8 @@ export function BellMenu({ unread: startUnread, items: startItems, sounds }: { u
     });
   };
 
-  // Check every 30 seconds while this tab is showing, and straight away when you come back to it.
   useVisiblePolling(refresh, 30_000);
 
-  // A small bounce when new things arrive.
   useEffect(() => {
     if (unread > last.current) {
       setPop(true);

@@ -1,0 +1,2 @@
+ALTER TABLE "organizations" ADD COLUMN "trial_ends_at" timestamp with time zone DEFAULT now() + interval '7 days';--> statement-breakpoint
+ALTER TABLE "pay_subscriptions" ADD COLUMN "extra_users" integer DEFAULT 0 NOT NULL;

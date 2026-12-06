@@ -5,7 +5,6 @@ import { leadInteractions, logInteraction, type InteractionFormState } from "@/a
 import { FormModal } from "@/components/FormModal";
 import { CHANNEL_LABEL, INTERACTION_CHANNELS, MAX_INTERACTION_NOTE, type InteractionRecord } from "@/lib/interactions";
 
-/** In a lead's "⋯" menu: note down a LinkedIn message, call, WhatsApp, meeting or informal chat, and see the history. */
 export function LogInteraction({ id, label }: { id: string; label: string }) {
   const [open, setOpen] = useState(false);
   return (
@@ -21,19 +20,33 @@ export function LogInteraction({ id, label }: { id: string; label: string }) {
   );
 }
 
+function newRequestId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
 function Dialog({ id, label, onClose }: { id: string; label: string; onClose: () => void }) {
-  const [state, action] = useActionState<InteractionFormState, FormData>(logInteraction.bind(null, id), {});
-  const [history, setHistory] = useState<InteractionRecord[] | null>(null);
+  const [state, action, pending] = useActionState<InteractionFormState, FormData>(logInteraction.bind(null, id), {});
+  const [history, setHistory] = useState<InteractionRecord[] | "error" | null>(null);
+  const [requestId, setRequestId] = useState(newRequestId);
+  useEffect(() => {
+    if (state.saved) setRequestId(newRequestId());
+  }, [state.saved]);
   useEffect(() => {
     let off = false;
-    leadInteractions(id).then((h) => !off && setHistory(h), () => !off && setHistory([]));
+    leadInteractions(id).then(
+      (h) => !off && setHistory(h),
+      () => !off && setHistory("error"),
+    );
     return () => {
       off = true;
     };
   }, [id, state.saved]);
   const today = new Date().toLocaleDateString("en-CA");
   return (
-    <FormModal open onClose={onClose} title={`Log a touchpoint with ${label}`} description="Anything besides an email. It counts as an activity (and a point), and keeps the lead from going quiet." action={action} submitLabel="Save" pendingText="Saving…" error={state.error}>
+    <FormModal open onClose={onClose} title={`Log a touchpoint with ${label}`} description="Anything besides an email. It counts as an activity (and a point), and keeps the lead from going quiet." action={action} submitLabel="Save" pendingText="Saving…" submitDisabled={pending} error={state.error}>
+      <input type="hidden" name="requestId" value={requestId} />
       <div className="field">
         <label htmlFor={`li-ch-${id}`}>What was it</label>
         <select id={`li-ch-${id}`} name="channel" className="input" defaultValue="linkedin">
@@ -56,13 +69,14 @@ function Dialog({ id, label, onClose }: { id: string; label: string; onClose: ()
         <label htmlFor={`li-re-${id}`}>Remind me to follow up on (optional)</label>
         <input id={`li-re-${id}`} name="remindOn" type="date" className="input" min={today} />
       </div>
-      {history && history.length > 0 && (
+      {history === "error" && <p className="small muted">Couldn&apos;t load the earlier touchpoints just now.</p>}
+      {Array.isArray(history) && history.length > 0 && (
         <ul className="li-history" aria-label="Earlier touchpoints">
           {history.map((h) => (
             <li key={h.id}>
               <strong>{CHANNEL_LABEL[h.channel]}</strong> · {h.happenedAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
               {h.userName ? ` · ${h.userName}` : ""}
-              <span>{h.note}</span>
+              <span style={{ whiteSpace: "pre-line" }}>{h.note}</span>
               {h.remindAt && (
                 <span className="small muted">
                   Follow up {h.remindAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}

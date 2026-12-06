@@ -59,7 +59,6 @@ export default async function SharesPage({ searchParams }: { searchParams: SP })
                       <b className={off ? "shared-off" : undefined}>{s.targetLabel}</b>
                       <span className="shared-meta">
                         {s.recipientName ? `With ${s.recipientName}` : "Public link"} · Shared <When at={iso(s.createdAt)} />
-                        {/* A link that is off says only that: no "Never runs out" next to "Turned off". */}
                         {s.token && off !== "Turned off" && <> · {s.expiresAt ? <>{off === "Ran out" ? "Ran out" : "Runs out"} <When at={iso(s.expiresAt)} /></> : "Never runs out"}</>}
                       </span>
                       <span className="shared-meta">

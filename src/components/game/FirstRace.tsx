@@ -3,11 +3,6 @@ import { LeagueBadge } from "@/components/league/LeagueBadge";
 import { TrackButton } from "@/components/TrackEmail";
 import { POINTS_SENT } from "@/lib/game";
 
-/**
- * The leaderboard for an organization where nobody has logged an email yet: one friendly card
- * instead of an empty ranking, empty leaders and an empty chart. `alone` when the viewer is the only one
- * on the team; `canInvite` when they may add teammates (owners and admins).
- */
 export function FirstRace({ alone, canInvite }: { alone: boolean; canInvite: boolean }) {
   return (
     <section className="a-card a-card-pad lb-first" aria-labelledby="first-race-title" data-tour="lb-first">

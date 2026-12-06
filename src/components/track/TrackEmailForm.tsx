@@ -12,7 +12,6 @@ const EXAMPLE = `Q4 offer for Priya
 - Sent her the new pricing
 - Follow up on Friday if no reply`;
 
-/** The fields inside the pop-up: kind of email, address, notes, and the side summary. */
 export function TrackEmailForm({ t }: { t: TrackEmailApi }) {
   const { lead, followUp, recipient, notes, state, fresh, shownEmailError } = t;
   return (

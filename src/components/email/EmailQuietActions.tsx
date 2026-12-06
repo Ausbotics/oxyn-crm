@@ -3,7 +3,6 @@
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { SubmitButton } from "@/components/SubmitButton";
 
-/** The quiet buttons under the details: "Mark as not sent" (once sent) and Delete, each with its own error line. */
 export function EmailQuietActions({
   sent,
   onNotSent,

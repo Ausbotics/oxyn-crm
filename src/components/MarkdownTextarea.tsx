@@ -8,7 +8,6 @@ import { ALL_TOOLS, MarkdownToolbar } from "./markdown-tools";
 type Tab = "write" | "preview";
 const TABS: Tab[] = ["write", "preview"];
 
-/** A roomy text box with Write and Preview tabs. What you type is plain markdown. */
 export function MarkdownTextarea({
   label,
   hideLabel = false,
@@ -23,7 +22,6 @@ export function MarkdownTextarea({
   maxLength,
 }: {
   label: string;
-  /** Keep the label for screen readers only (use when a heading right above already says it). */
   hideLabel?: boolean;
   name: string;
   value: string;
@@ -39,7 +37,6 @@ export function MarkdownTextarea({
   const [tab, setTab] = useState<Tab>("write");
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const box = useRef<HTMLTextAreaElement | null>(null);
-  // Set when a formatting button was pressed but the marks would not fit in the character limit.
   const [full, setFull] = useState(false);
 
   function format(f: Format) {
@@ -47,19 +44,17 @@ export function MarkdownTextarea({
     if (!el) return;
     const r = applyFormat(value, el.selectionStart, el.selectionEnd, f);
     if (maxLength && r.text.length > maxLength) {
-      setFull(true); // say why nothing happened
+      setFull(true);
       return;
     }
     setFull(false);
     onChange(r.text);
-    // Put the cursor back on the changed text once React has written the new value.
     requestAnimationFrame(() => {
       el.focus();
       el.setSelectionRange(r.start, r.end);
     });
   }
 
-  // Ctrl or Cmd with B, I or K, as in most writing apps.
   function onBoxKey(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
     const tool = ALL_TOOLS.find((t) => t.keys === e.key.toLowerCase());
@@ -69,7 +64,6 @@ export function MarkdownTextarea({
   }
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
 
-  // Arrow keys, Home and End move between the two tabs, as people expect from tabs.
   function onTabKey(e: KeyboardEvent<HTMLButtonElement>) {
     let next: Tab | undefined;
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") next = tab === "write" ? "preview" : "write";
@@ -109,7 +103,6 @@ export function MarkdownTextarea({
           ))}
         </div>
       </div>
-      {/* The text box stays in the page while previewing, so its value is always sent with the form. */}
       <div role="tabpanel" id={`${id}-panel-write`} aria-labelledby={`${id}-tab-write`} hidden={tab !== "write"} className="md-write">
         <MarkdownToolbar label={label} controls={id} onFormat={format} />
         <textarea

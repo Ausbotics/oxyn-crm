@@ -11,11 +11,6 @@ const DEFAULT: TouchChip[] = [
   { id: "draft", label: "Drafts", count: 4 },
 ];
 
-/**
- * Tab and filter press (about 0.35 seconds): a soft blue highlight slides under the chip you press and its
- * number bumps. Every press plays it, also on the chip that is already chosen (the number bumps again).
- * `calm` makes the highlight jump with no bump. Change `play` to press the next chip for the person.
- */
 export function TouchChips({ items = DEFAULT, calm, play }: { items?: TouchChip[]; calm?: boolean; play?: number }) {
   const [active, setActive] = useState(items[0]?.id ?? "");
   const [tick, setTick] = useState(0);
@@ -29,7 +24,6 @@ export function TouchChips({ items = DEFAULT, calm, play }: { items?: TouchChip[
     if (el) setBox({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
   };
   useLayoutEffect(measure, [active, items]); // eslint-disable-line react-hooks/exhaustive-deps
-  // The resize listener is added once, so it asks the latest `measure` (the one that knows the chip chosen now).
   const measureRef = useRef(measure);
   measureRef.current = measure;
   useEffect(() => {

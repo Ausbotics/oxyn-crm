@@ -1,14 +1,5 @@
-/*
- * The landing page's dot pictures that do not move (DitherEdge, DitherSun). They share the hero ball's look:
- * crisp square dots switched on by an 8x8 Bayer pattern, one canvas pixel per dot, scaled up without smoothing.
- * Each picture is a "shade" function: how dense the dots are (0 to 1) at a point in CSS pixels. It is drawn
- * once, and again when the box changes size or the page switches between light and dark.
- */
-
-/** Dot size in CSS pixels, as in the hero ball (snapped to whole device pixels). */
 export const DOT = 3;
 
-/** 8x8 Bayer matrix: the order in which the dots of each 8x8 tile switch on as the shade gets denser. */
 export const BAYER8 = [
   0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54,
   22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29,
@@ -17,7 +8,6 @@ export const BAYER8 = [
 
 export type Rgba = [number, number, number, number];
 
-/** Reads a CSS colour (any syntax the browser understands) as red, green, blue, alpha (0 to 255 each). */
 export function toRgba(css: string): Rgba | null {
   const probe = document.createElement("canvas");
   probe.width = probe.height = 1;
@@ -33,7 +23,6 @@ export function toRgba(css: string): Rgba | null {
 
 export const brightness = (c: Rgba) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
-/** The first solid background behind an element (its own, or the nearest parent's). */
 export function backdropOf(el: Element): Rgba | null {
   for (let n: Element | null = el; n; n = n.parentElement) {
     const c = toRgba(getComputedStyle(n).backgroundColor);
@@ -42,13 +31,8 @@ export function backdropOf(el: Element): Rgba | null {
   return null;
 }
 
-/** How dense the dots are at (x, y) in a w by h box, CSS pixels, 0 to 1. */
 export type Shade = (x: number, y: number, w: number, h: number) => number;
 
-/**
- * Draws a shade on a canvas the size of its parent box, in the canvas's own text colour. The canvas is sized
- * to whole dots; CSS places it (an edge sits on the bottom of its box, so the last row meets what is below).
- */
 export function paint(canvas: HTMLCanvasElement, shade: Shade): void {
   const box = canvas.parentElement?.getBoundingClientRect();
   const ctx = canvas.getContext("2d");
@@ -65,7 +49,6 @@ export function paint(canvas: HTMLCanvasElement, shade: Shade): void {
   if (!ink) return;
   const img = ctx.createImageData(cols, rows);
   const px = new Uint32Array(img.data.buffer);
-  // Pixels are written as 32-bit numbers in the byte order every current device uses (little end first).
   const on = ((ink[3] << 24) | (ink[2] << 16) | (ink[1] << 8) | ink[0]) >>> 0;
   const w = cols * cell;
   const h = rows * cell;
@@ -80,7 +63,6 @@ export function paint(canvas: HTMLCanvasElement, shade: Shade): void {
   ctx.putImageData(img, 0, 0);
 }
 
-/** Paints now and whenever the box is resized or the colour scheme changes. Returns the clean-up. */
 export function keepPainted(canvas: HTMLCanvasElement, shade: () => Shade, onReady?: () => void): () => void {
   let frame = 0;
   let width = -1;
@@ -88,7 +70,6 @@ export function keepPainted(canvas: HTMLCanvasElement, shade: () => Shade, onRea
   const redraw = (force = false) => {
     const box = canvas.parentElement?.getBoundingClientRect();
     if (!box) return;
-    // Height-only changes from the browser's address bar are ignored; anything else repaints.
     if (!force && Math.abs(box.width - width) < 1 && Math.abs(box.height - height) < 1) return;
     width = box.width;
     height = box.height;
@@ -104,7 +85,6 @@ export function keepPainted(canvas: HTMLCanvasElement, shade: () => Shade, onRea
   const scheme = window.matchMedia("(prefers-color-scheme: dark)");
   const onScheme = () => redraw(true);
   scheme.addEventListener("change", onScheme);
-  // The page's own light/dark switch sets data-theme on <html>.
   const mo = new MutationObserver(() => redraw(true));
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
   return () => {
@@ -120,3 +100,81 @@ export const smooth = (a: number, b: number, v: number) => {
   const t = clamp01((v - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
+
+/** A shade that changes over time; `t` is seconds since the art started moving. */
+export type ShadeAt = (t: number) => Shade;
+
+const MOVE_FPS = 24;
+
+/**
+ * Like keepPainted, but repaints `shade(t)` as time passes. It only runs while the art is on screen
+ * and the tab is visible; with reduced motion it paints a single still frame at `stillAt`.
+ */
+export function keepMoving(canvas: HTMLCanvasElement, shade: () => ShadeAt, onReady?: () => void, stillAt = 0): () => void {
+  let current = shade();
+  let raf = 0;
+  let last = 0;
+  let clock = stillAt;
+  let onScreen = false;
+  let disposed = false;
+  let readied = false;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const draw = () => {
+    paint(canvas, current(clock));
+    if (!readied) {
+      readied = true;
+      onReady?.();
+    }
+  };
+  const tick = (now: number) => {
+    raf = requestAnimationFrame(tick);
+    const elapsed = now - last;
+    if (elapsed < 1000 / MOVE_FPS - 2) return;
+    last = now;
+    clock += Math.min(elapsed, 120) / 1000;
+    draw();
+  };
+  const sync = () => {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    if (disposed) return;
+    if (onScreen && !document.hidden && !calm.matches) {
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    } else {
+      if (calm.matches) clock = stillAt;
+      requestAnimationFrame(draw);
+    }
+  };
+  const rebuild = () => {
+    current = shade();
+    sync();
+  };
+
+  const sights = new IntersectionObserver((entries) => {
+    onScreen = entries.some((e) => e.isIntersecting);
+    sync();
+  }, { rootMargin: "120px 0px" });
+  sights.observe(canvas.parentElement ?? canvas);
+  const ro = new ResizeObserver(() => requestAnimationFrame(draw));
+  if (canvas.parentElement) ro.observe(canvas.parentElement);
+  const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+  scheme.addEventListener("change", rebuild);
+  const mo = new MutationObserver(rebuild);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+  calm.addEventListener("change", sync);
+  document.addEventListener("visibilitychange", sync);
+  requestAnimationFrame(draw);
+
+  return () => {
+    disposed = true;
+    cancelAnimationFrame(raf);
+    sights.disconnect();
+    ro.disconnect();
+    mo.disconnect();
+    scheme.removeEventListener("change", rebuild);
+    calm.removeEventListener("change", sync);
+    document.removeEventListener("visibilitychange", sync);
+  };
+}

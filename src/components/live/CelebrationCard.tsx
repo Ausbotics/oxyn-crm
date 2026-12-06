@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { useAfter } from "@/components/celebrate/parts";
 
-/** A corner card: a hairline white card with a close button, closing by itself after a while. */
 export function Card({ stayMs, onClose, children }: { stayMs: number; onClose: () => void; children: ReactNode }) {
   useAfter(stayMs, onClose);
   return (

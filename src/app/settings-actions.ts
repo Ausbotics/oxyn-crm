@@ -16,10 +16,8 @@ import type { NotifyPrefs } from "@/domain/types";
 
 export type SettingsState = { error?: string; field?: string; saved?: number };
 
-/** Saves the settings page. Returns { saved } (a time stamp, so the page can show "Saved") or { error, field }. */
 export async function saveSettings(_prev: SettingsState, form: FormData): Promise<SettingsState> {
   const user = await requireUser();
-  // The follow-ups tab has no name box: keep the name as it is.
   if (!form.has("name")) form.set("name", user.name);
   const parsed = settingsSchema(form);
   if (!parsed.ok) return { error: parsed.error, field: parsed.field };
@@ -29,16 +27,13 @@ export async function saveSettings(_prev: SettingsState, form: FormData): Promis
   return { saved: Date.now() };
 }
 
-/** Finishes the first-time setup: theme cookie, settings and "done" in one update, then on to the app. */
 export async function completeOnboarding(form: FormData) {
   const user = await requireUser();
   const parsed = settingsSchema(form);
   if (!parsed.ok) redirect("/onboarding");
   const theme = form.get("theme");
   const jar = await cookies();
-  // Same cookie the theme switch in the menu writes: "system" simply has no cookie.
   if (!(await hasConsent("preferences"))) {
-    // No "yes" to remembered settings: the choice is not stored. The page still uses the default.
   } else if (theme === "light" || theme === "dark") {
     jar.set(THEME_COOKIE, theme, { path: "/", maxAge: 31_536_000, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
   } else {
@@ -50,11 +45,8 @@ export async function completeOnboarding(form: FormData) {
   redirect("/?welcome=1");
 }
 
-/* ---------- Settings page: profile, notifications, guides ---------- */
-
 export type ProfileState = { error?: string; field?: string; saved?: number };
 
-/** Saves the person's name and sign-in email. */
 export async function saveProfile(_prev: ProfileState, form: FormData): Promise<ProfileState> {
   const user = await requireUser();
   const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
@@ -65,8 +57,6 @@ export async function saveProfile(_prev: ProfileState, form: FormData): Promise<
   const users = await service(UserSettingsService);
   const changingEmail = email !== user.email.toLowerCase();
   if (changingEmail) {
-    // The email is the key to the account (and what an invitation is matched on): it can't be swapped from
-    // a screen someone left signed in. Same rule as changing the password.
     const password = String(form.get("current") ?? "");
     if (!password) return { error: "Type your password to change your email.", field: "current" };
     if (!(await limitAttempts(`email-change|${user.id}`, { window: 15 * 60, max: 5 })).allowed) {
@@ -77,16 +67,13 @@ export async function saveProfile(_prev: ProfileState, form: FormData): Promise<
     if (await users.emailTaken(email, user.id)) return { error: "Someone else already uses that email address.", field: "email" };
   }
   await users.updateProfile(user.id, { name, email });
-  // Any other screen still signed in under the old email is signed out.
-  if (changingEmail) await (await getAuth()).api.revokeOtherSessions({ headers: await headers() }).catch((err) => console.error("[openrate] could not sign out other sessions", err));
+  if (changingEmail) await (await getAuth()).api.revokeOtherSessions({ headers: await headers() }).catch((err) => console.error("[oxyn] could not sign out other sessions", err));
   revalidatePath("/", "layout");
   return { saved: Date.now() };
 }
 
-// Older saved settings may also hold "opens" or "clicks"; they are dropped the next time the person saves.
 const PREF_KEYS = ["followUps", "leads", "team", "shares", "sounds"] as const;
 
-/** Saves which notices this person wants (every switch is on unless turned off). */
 export async function saveNotifyPrefs(prefs: Record<string, boolean>): Promise<void> {
   const user = await requireUser();
   const clean: NotifyPrefs = {};
@@ -95,7 +82,6 @@ export async function saveNotifyPrefs(prefs: Record<string, boolean>): Promise<v
   revalidatePath("/settings");
 }
 
-/** "Show page guides again". */
 export async function showGuidesAgain(): Promise<void> {
   const user = await requireUser();
   await (await service(UserSettingsService)).resetGuides(user.id);

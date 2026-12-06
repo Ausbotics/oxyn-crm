@@ -1,13 +1,9 @@
 import type { TourStep } from "@/components/tour/types";
 import { closeShare, openShare } from "./helpers";
 
-/** What the viewer may do with this email (the same values the page works out). */
 export type EmailFlags = {
-  /** The email is marked as sent. */
   sent: boolean;
-  /** It is the viewer's own email. */
   mine: boolean;
-  /** A teammate shared it for looking only. */
   readOnly: boolean;
 };
 
@@ -31,7 +27,6 @@ export function emailOverview(f: EmailFlags): TourStep[] {
   return steps;
 }
 
-/** Task: send a logged email (not sent yet). */
 export function sendGuide(): TourStep[] {
   return [
     { anchor: "email-step-copy", title: "1. Send it from Gmail", description: "Write your message in Gmail and send it to this person, the same way you always do. OxynCRM never sends email for you.", side: "right" },
@@ -40,7 +35,6 @@ export function sendGuide(): TourStep[] {
   ];
 }
 
-/** Task: follow up on a sent email (the sender only). */
 export function followUpOnEmailGuide(): TourStep[] {
   return [
     { anchor: "email-followup", title: "The follow-up card", description: "It holds your reminder and the button to write the next email.", side: "left" },
@@ -50,7 +44,6 @@ export function followUpOnEmailGuide(): TourStep[] {
   ];
 }
 
-/** Task: share these results. */
 export function shareEmailGuide(): TourStep[] {
   return [
     { anchor: "email-share-btn", title: "Open the share panel", description: "Press <b>Share</b>. Nothing is shared until you choose a link or a teammate.", side: "left", prepare: () => closeShare("email-share-btn") },
@@ -59,7 +52,6 @@ export function shareEmailGuide(): TourStep[] {
   ];
 }
 
-/** Task: undo or delete. */
 export function undoDeleteGuide(f: EmailFlags): TourStep[] {
   return [
     ...(f.sent ? [{ anchor: "email-undo", title: "Mark as not sent", description: "Sent it by mistake or did not send it after all? This puts it back to not sent. Press <b>I've sent it</b> again when it really goes out.", side: "left" as const }] : []),

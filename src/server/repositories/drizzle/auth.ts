@@ -3,10 +3,6 @@ import type { Db } from "@/db";
 import { authVerifications } from "@/db/schema";
 import type { RateLimitRepository, ResetLinkRepository } from "../contracts/auth";
 
-/**
- * Better Auth keeps each reset link as a row in auth_verifications:
- * identifier "reset-password:<token>", value = the person's id.
- */
 export class DrizzleResetLinkRepository implements ResetLinkRepository {
   constructor(private readonly db: Db) {}
 
@@ -15,14 +11,11 @@ export class DrizzleResetLinkRepository implements ResetLinkRepository {
   }
 }
 
-/** Counters borrow the auth_verifications table (no new table): one row per counter. */
 export class DrizzleRateLimitRepository implements RateLimitRepository {
   constructor(private readonly db: Db) {}
 
   async hit(id: string, windowSeconds: number): Promise<{ count: number; secondsLeft: number }> {
-    // The window is a whole number of seconds we chose in code, never anything from a request.
     const span = sql.raw(`interval '${Math.max(1, Math.trunc(windowSeconds))} seconds'`);
-    // One statement, so two tries at the same moment can't both read the same old count.
     const [row] = await this.db
       .insert(authVerifications)
       .values({ id, identifier: id, value: "1", expiresAt: sql`now() + ${span}` })

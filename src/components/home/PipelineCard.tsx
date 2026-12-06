@@ -2,7 +2,6 @@ import Link from "next/link";
 import { money, type Pipeline } from "@/lib/deals";
 import { LEAD_STAGES, STAGE_LABEL } from "@/lib/leads";
 
-/** Where the team's contacted leads stand, with what each stage is worth, and what was won this month. */
 export function PipelineCard({ data }: { data: Pipeline }) {
   const open = LEAD_STAGES.filter((s) => s !== "won" && s !== "lost");
   const openCount = open.reduce((n, s) => n + data.stages[s].count, 0);

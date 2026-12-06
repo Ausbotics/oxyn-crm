@@ -1,7 +1,3 @@
-/* Arcade: the game look (Direction B, learned from Duolingo on Mobbin).
-   Flat colour on a plain page, 2px borders, 16px corners, and pressable pieces with a darker
-   edge underneath. No glows, no gradients. Every screen builds from these classes so they match.
-   Loaded last (after play.css) so it wins over the older look where both style the same thing. */
 :root {
   --a-page: light-dark(#ffffff, #131416);
   --a-card: light-dark(#ffffff, #1a1c1f);
@@ -13,7 +9,6 @@
   --a-track: light-dark(#e9ebee, #2a2d32);
   --a-sunken: light-dark(#f7f8f9, #17191b);
 
-  /* Each piece colour has a fill and a darker edge (the "press" shadow). Text on fills is white. */
   --a-blue: #3b6bc0;    --a-blue-edge: #2d5496;    --a-blue-wash: light-dark(#e8f0fb, #1b2a44);  --a-blue-line: light-dark(#b9cdee, #2f4a78); --a-blue-ink: light-dark(#3b6bc0, #93c5fd);
   --a-green: #2fa65a;   --a-green-edge: #23824a;   --a-green-wash: light-dark(#e6f6ec, #15291f); --a-green-ink: light-dark(#23824a, #7fd8a3);
   --a-orange: #f08a24;  --a-orange-edge: #c96d12;  --a-orange-wash: light-dark(#fff1e3, #33230f); --a-orange-line: light-dark(#f6c58f, #6b4415); --a-orange-ink: light-dark(#a5540a, #ffb46b);
@@ -28,26 +23,21 @@
   --a-bronze: #c98a52;  --a-bronze-light: #e8b384;
 }
 
-/* Small capital-letter labels: the menu, links like VIEW BOARD, button words. */
 .a-cap { font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
 
-/* Headings and big numbers in the rounded game font. Never heavier than 500. */
 .a-title { font-family: var(--font-game); font-weight: 500; margin: 0; color: var(--a-ink); }
 .a-title-xl { font-size: 30px; line-height: 1.15; }
 .a-title-lg { font-size: 22px; line-height: 1.2; }
 .a-title-md { font-size: 18px; line-height: 1.25; }
 .a-num { font-family: var(--font-game); font-weight: 500; font-variant-numeric: tabular-nums; }
 
-/* Cards: 2px border, 16px corners, no shadow. */
 .a-card { background: var(--a-card); border: 1px solid var(--a-line); border-radius: 16px; }
 .a-card-pad { padding: 18px 20px; }
 .a-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
-/* A coloured block (hero cards, big tiles). Set --a-fill and --a-edge, or use a colour class. */
 .a-block { background: var(--a-fill, var(--a-blue)); box-shadow: 0 4px 0 var(--a-edge, var(--a-blue-edge)); color: #fff; border-radius: 18px; }
 .a-block .a-title { color: #fff; }
 
-/* Pressable buttons. The edge underneath shrinks when pressed. */
 .a-btn {
   --a-fill: var(--a-blue); --a-edge: var(--a-blue-edge);
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -62,14 +52,12 @@
 .a-btn-sm { height: 36px; padding: 0 14px; font-size: 12px; border-radius: 10px; }
 .a-btn-lg { height: 50px; padding: 0 26px; font-size: 14px; border-radius: 14px; }
 .a-btn-block { width: 100%; }
-/* The white button: for plain actions, and for sitting on a coloured block. */
 .a-btn-ghost { background: var(--a-card); color: var(--a-sel-ink); box-shadow: 0 4px 0 var(--a-line); border: 1px solid var(--a-line); }
 .a-btn-ghost:hover { color: var(--a-sel-ink); background: var(--a-sunken); filter: none; }
 .a-btn-ghost:active { box-shadow: 0 1px 0 var(--a-line); }
 .a-on-block { background: #fff; color: var(--a-blue); box-shadow: 0 4px 0 rgba(0,0,0,.16); border: 0; }
 .a-on-block:hover { color: var(--a-blue); }
 
-/* Colour classes for blocks, buttons, tiles and marks. */
 .a-c-blue   { --a-fill: var(--a-blue);   --a-edge: var(--a-blue-edge); }
 .a-c-green  { --a-fill: var(--a-green);  --a-edge: var(--a-green-edge); }
 .a-c-orange { --a-fill: var(--a-orange); --a-edge: var(--a-orange-edge); }
@@ -80,13 +68,10 @@
 .a-c-red    { --a-fill: var(--a-red);    --a-edge: var(--a-red-edge); }
 .a-c-grey   { --a-fill: var(--a-grey);   --a-edge: var(--a-grey-edge); }
 
-/* A small square with a colour, holding a short mark or icon. */
 .a-badge { width: 32px; height: 32px; flex: none; border-radius: 10px; display: grid; place-items: center; background: var(--a-fill, var(--a-blue)); color: #fff; font-family: var(--font-game); font-weight: 500; font-size: 15px; }
 .a-badge-lg { width: 44px; height: 44px; border-radius: 14px; font-size: 18px; }
-/* Round initials for a person or a lead. */
 .a-avatar { width: 42px; height: 42px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--a-fill, var(--a-blue)); color: #fff; font-family: var(--font-game); font-weight: 500; font-size: 17px; }
 
-/* Stat tiles: icon + big number + label; an optional pill on the top edge. */
 .a-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .a-tile { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: var(--a-card); border: 1px solid var(--a-line); }
 .a-tile .a-num { font-size: 24px; line-height: 1.1; display: block; color: var(--a-ink); }
@@ -95,13 +80,11 @@
 .a-tile.a-filled .a-num, .a-tile.a-filled .a-tile-label { color: #fff; }
 .a-pill { position: absolute; top: -10px; right: 12px; padding: 2px 7px; border-radius: 6px; background: var(--a-fill, var(--a-blue)); color: #fff; font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
 
-/* Progress bars: a grey track, a coloured fill, optional words centred on top. */
 .a-bar { position: relative; height: 16px; border-radius: 8px; background: var(--a-track); overflow: hidden; }
 .a-bar-sm { height: 12px; border-radius: 6px; }
 .a-bar > .a-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--a-fill, var(--a-yellow)); }
 .a-bar > .a-bar-text { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--a-ink-2); font-variant-numeric: tabular-nums; }
 
-/* Choice chips (tabs, filters). The chosen one is blue. */
 .a-chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--a-line); background: var(--a-card); color: var(--a-ink-2); box-shadow: 0 2px 0 var(--a-line); font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; }
 .a-chip:hover { color: var(--a-ink); background: var(--a-sunken); }
 .a-chip[aria-current], .a-chip[aria-pressed="true"] { border-color: var(--a-sel-line); background: var(--a-sel-wash); color: var(--a-sel-ink); box-shadow: 0 2px 0 var(--a-sel-line); }
@@ -110,7 +93,6 @@
 .a-chip-x:hover { color: var(--a-ink); background: var(--a-track); }
 .a-chip-add { border-style: dashed; color: var(--a-sel-ink); }
 
-/* A list inside one card, rows split by a soft 2px line. */
 .a-list { display: flex; flex-direction: column; }
 .a-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
 .a-row + .a-row { border-top: 1px solid var(--a-line-soft); }
@@ -121,12 +103,10 @@
 .a-row-title { font-weight: 600; color: var(--a-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a-row-sub { font-size: 13px; color: var(--a-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* The search box keeps its magnifier. */
 .a-search { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--a-line); background: var(--a-sunken); color: var(--a-ink-3); box-sizing: border-box; }
 .a-search input { border: 0; outline: 0; background: transparent; font: inherit; color: var(--a-ink); flex: 1; min-width: 0; height: 100%; }
 .a-search:focus-within { border-color: var(--a-sel-line); }
 
-/* Page layout: a main column and a right column that drops below on narrow screens. */
 .a-page { display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; align-items: flex-start; }
 .a-col-main { flex: 1 1 520px; max-width: 640px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
 .a-col-side { flex: 1 1 300px; max-width: 360px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
@@ -136,7 +116,6 @@
 .a-link:hover { color: var(--a-sel-ink); text-decoration-color: currentColor; }
 .a-muted-text { color: var(--a-ink-3); }
 
-/* Streak days: filled circles for days with a sent email. */
 .a-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
 .a-day { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--a-grey-ink); }
 .a-day > span { width: 30px; height: 30px; border-radius: 50%; background: var(--a-track); display: grid; place-items: center; }
@@ -149,9 +128,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .a-btn { transition: none; } }
 
-/* ===== SHELL AND SHARED LOOK (shell builder) =====
-   polish.css and play.css load before this file and still style .btn, so the pressable button's
-   states are restated here to win. The base rules live in globals.css. */
 .btn { border-radius: 12px; }
 .btn-sm { border-radius: 10px; }
 .btn-lg { border-radius: 14px; }
@@ -162,34 +138,23 @@
 .btn-quiet:disabled, .btn-quiet:disabled:hover { background: transparent; border-color: transparent; box-shadow: none; }
 .btn[aria-busy="true"], .btn[aria-busy="true"]:hover { cursor: progress; opacity: 1; }
 .btn-primary[aria-busy="true"], .btn-primary[aria-busy="true"]:hover { background: var(--a-blue); border-color: var(--a-blue); color: #fff; box-shadow: 0 4px 0 var(--a-blue-edge); }
-/* A button that asks "are you sure" turns red and pressable. */
 .btn[data-armed], .btn[data-armed]:hover { background: var(--a-red-edge); border-color: var(--a-red-edge); color: #fff; box-shadow: 0 4px 0 color-mix(in oklab, var(--a-red-edge) 70%, black); }
 .btn[data-armed]:active { box-shadow: 0 1px 0 color-mix(in oklab, var(--a-red-edge) 70%, black); }
 .btn-danger:not([data-armed]) { color: var(--a-red); }
 .btn.done, .btn.done:hover { color: var(--a-green-ink); border-color: var(--a-green); background: var(--a-green-wash); box-shadow: 0 4px 0 var(--a-green); }
 
-/* Tabs on the older pages look like chips. */
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; align-self: flex-end; min-width: 0; }
 .tabs a { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--a-line); background: var(--a-card); color: var(--a-ink-2); box-shadow: 0 2px 0 var(--a-line); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .tabs a:hover { color: var(--a-ink); background: var(--a-sunken); border-bottom-color: var(--a-line); }
 .tabs a[aria-current="true"] { border-color: var(--a-sel-line); background: var(--a-sel-wash); color: var(--a-sel-ink); box-shadow: 0 2px 0 var(--a-sel-line); }
 @media (max-width: 960px) { .tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; } .tabs a { flex-shrink: 0; } }
 
-/* Pop-up (FormModal): ghost Cancel, blue main button, soft backdrop. */
 .modal-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--a-green-ink); background: var(--a-green-wash); color: var(--a-green-ink); }
 .modal-lead .a-cap { color: var(--a-green-ink); }
 
-/* Lists built with <ul>/<ol> drop the browser's bullets and indent. */
 ul.a-list, ol.a-list { list-style: none; margin: 0; padding: 0; }
 
-/* ==========================================================================
-   SUBTLE POLISH (asked for on 2026-11-28): a soft page background, white cards
-   with a hairline border and a very soft shadow, a quiet sidebar, and no
-   capital-letter labels anywhere. This block is last so it wins.
-   ========================================================================== */
 :root {
-  /* Neutral greys with no colour cast (2026-12-02): the page is a soft shade, cards are white,
-     and blue is kept for the primary button. Game pieces keep their bright colours. */
   --a-page: light-dark(#f4f4f4, #111111);
   --a-card: light-dark(#ffffff, #1a1a1a);
   --a-line: light-dark(#e6e6e6, #2a2a2a);
@@ -198,16 +163,14 @@ ul.a-list, ol.a-list { list-style: none; margin: 0; padding: 0; }
   --a-track: light-dark(#ebebeb, #2a2a2a);
   --a-side: light-dark(#f9f9f9, #151515);
   --a-shadow: light-dark(0 1px 2px rgba(0, 0, 0, .05), 0 1px 2px rgba(0, 0, 0, .3));
-  /* The chosen tab, chip, row or option, links, and the keyboard focus ring: all neutral. */
   --a-sel-wash: light-dark(#efefef, #262626);
   --a-sel-line: light-dark(#d0d0d0, #3e3e3e);
   --a-sel-ink: var(--a-ink);
-  --a-on: light-dark(#1c1c1c, #e6e6e6); /* a switch or box that is on */
+  --a-on: light-dark(#1c1c1c, #e6e6e6);
   --a-focus: light-dark(#6a6a6a, #a6a6a6);
 }
 body { background: var(--a-page); }
 
-/* No capital letters: labels, buttons, pills, table heads, menu items read as normal words. */
 .a-cap, .a-pill, .a-day, .pill, .segmented a, .segmented button, th, .pop-item, .lb-new, .lb-tip-title,
 .a-btn, .btn {
   text-transform: none; letter-spacing: 0;
@@ -219,7 +182,6 @@ body { background: var(--a-page); }
 .a-day { font-size: 12px; font-weight: 500; }
 th { font-size: 13px; font-weight: 500; }
 
-/* Cards: hairline border + a very soft shadow, white on the soft page. */
 .a-card, .card, .a-tile:not(.a-filled) { border-width: 1px; border-color: var(--a-line); box-shadow: var(--a-shadow); }
 .card-head { border-bottom-width: 1px; }
 .a-row + .a-row { border-top-width: 1px; }
@@ -229,19 +191,11 @@ th { font-size: 13px; font-weight: 500; }
 .a-search { border-width: 1px; background: var(--a-card); }
 .a-btn-ghost, .btn:not(.btn-primary):not(.btn-quiet) { border-width: 1px; box-shadow: 0 2px 0 var(--a-line); }
 .a-btn-ghost:active, .btn:not(.btn-primary):not(.btn-quiet):active { box-shadow: 0 0 0 var(--a-line); }
-/* The pressable edge stays, a little shallower. */
 .a-btn:not(.a-btn-ghost) { box-shadow: 0 3px 0 var(--a-edge); }
 .a-btn:not(.a-btn-ghost):active { box-shadow: 0 1px 0 var(--a-edge); transform: translateY(2px); }
 .a-block, .a-tile.a-filled { box-shadow: 0 3px 0 var(--a-edge, var(--a-blue-edge)); }
 .input, input.input, select.input, textarea.input { border-width: 1px; }
 
-/* Sidebar: styled in shell.css (quiet rows, line icons, the current page as a small white card). */
-
-/* ==========================================================================
-   APP IN A BOX (2026-11-28, from the "Direction A" artifact): on wide screens the menu
-   sits straight on the soft grey page, and every page lives in one white rounded panel
-   beside it, with a hairline edge and a very soft shadow.
-   ========================================================================== */
 @media (min-width: 961px) {
   .shell { background: var(--a-page); }
   .side { background: transparent; border-right: 0; }
@@ -253,21 +207,15 @@ th { font-size: 13px; font-weight: 500; }
     background: var(--a-card); border-radius: 16px;
     box-shadow: 0 0 0 1px var(--a-line), 0 1px 3px light-dark(rgba(0, 0, 0, .05), rgba(0, 0, 0, .35));
   }
-  /* Inside the white panel, cards keep their hairline but drop the shadow so nothing looks stacked. */
   .main .a-card, .main .card, .main .a-tile:not(.a-filled) { box-shadow: none; }
 }
 
-/* ==========================================================================
-   MOBILE MENU (960px and below): a slim top bar, and the left panel becomes a drawer that
-   slides in from the left over a dimmed page. Desktop is untouched.
-   ========================================================================== */
 .mbar, .mbar-backdrop, .side-close { display: none; }
 
 @media (max-width: 960px) {
   .shell, .shell[data-side="closed"] { display: block; background: var(--a-page); }
   .main { overflow-x: clip; }
 
-  /* ----- Top bar ----- */
   .mbar {
     position: sticky; top: 0; z-index: 50; height: 56px; box-sizing: border-box;
     display: flex; align-items: center; gap: 10px; padding: 0 12px;
@@ -306,14 +254,12 @@ th { font-size: 13px; font-weight: 500; }
     .mbar-track svg { display: none; }
   }
 
-  /* ----- Dimmed page ----- */
   .mbar-backdrop {
     display: block; position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .28);
     opacity: 0; pointer-events: none; transition: opacity 200ms ease;
   }
   .mbar-backdrop[data-open] { opacity: 1; pointer-events: auto; }
 
-  /* ----- The drawer: the same left panel, moved off to the side until asked for ----- */
   .shell .side, .shell[data-side="closed"] .side {
     position: fixed; z-index: 60; top: 0; left: 0; bottom: 0; height: 100dvh; width: min(84vw, 320px); box-sizing: border-box;
     display: flex; flex-direction: column; align-items: stretch; gap: 0; min-width: 0;
@@ -361,15 +307,12 @@ th { font-size: 13px; font-weight: 500; }
   .side .user-pop { left: 0; right: 0; width: auto; bottom: calc(100% + 8px); top: auto; box-shadow: 0 8px 28px rgba(0, 0, 0, .12); }
   .shell[data-side="closed"] .side .user-pop { left: 0; width: auto; }
 
-  /* Items arrive one after another: a short fade and a 6px rise, 30ms apart. */
   @keyframes mnav-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .shell[data-drawer="open"] .side .nav a, .shell[data-drawer="open"] .side .side-track, .shell[data-drawer="open"] .side .side-foot {
     animation: mnav-in 260ms cubic-bezier(.32,.72,0,1) both; animation-delay: calc(90ms + var(--n, 0) * 30ms);
   }
-  /* Each menu row carries its own --n (set in Nav.tsx); the Log button goes first, your name last. */
   .side .side-track { --n: 0; } .side .side-foot { --n: 11; }
 
-  /* Calm mode: everything fades, nothing slides. */
   @media (prefers-reduced-motion: reduce) {
     .shell .side, .shell[data-side="closed"] .side { transform: none; opacity: 0; transition: opacity 160ms ease, visibility 0s linear 160ms; }
     .shell[data-drawer="open"] .side { opacity: 1; transition: opacity 200ms ease, visibility 0s; }
@@ -378,7 +321,6 @@ th { font-size: 13px; font-weight: 500; }
   }
 }
 
-/* Team page: Slack reminders card. */
 .slack-card { padding-bottom: 16px; margin-bottom: 16px; }
 .slack-card > p, .slack-card > .notice, .slack-card > .slack-actions, .slack-card > .slack-how { margin-left: 16px; margin-right: 16px; }
 .slack-status { font-size: 13px; color: var(--a-ink-2); }

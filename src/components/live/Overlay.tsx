@@ -4,10 +4,6 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
-/**
- * A centred card over a dimmed page. Focus moves into it when it opens and goes back to where it was when it
- * closes; Escape or a press on the dim area closes it, and Tab stays inside.
- */
 export function Overlay({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   const card = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);

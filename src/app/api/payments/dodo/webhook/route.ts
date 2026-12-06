@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { PaymentError } from "@/server/payments/gateway";
 import { DodoWebhook, dodoHandlers } from "@/server/payments/dodo";
 import { getRepositories } from "@/server/repositories";
@@ -6,13 +6,8 @@ import { getRepositories } from "@/server/repositories";
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
+const KEEP_EVENT_IDS_MS = 30 * 24 * 60 * 60 * 1000;
 
-/**
- * Dodo Payments calls this when a payment, refund or subscription changes. Set DODO_WEBHOOK_SECRET (the endpoint's
- * signing secret) and add https://<your-app>/api/payments/dodo/webhook in the Dodo dashboard.
- * The signature is checked over the raw body first; nothing is read or saved before it passes. An event we can't tie
- * to one of our organizations is acknowledged and ignored. Answers 2xx for anything handled or ignored so Dodo stops retrying.
- */
 export async function POST(req: Request) {
   const secret = process.env.DODO_WEBHOOK_SECRET?.trim();
   if (!secret) return NextResponse.json({ error: "Not found" }, { status: 404, headers: NO_STORE });
@@ -21,12 +16,15 @@ export async function POST(req: Request) {
   const headers = Object.fromEntries([...req.headers.entries()].map(([k, v]) => [k.toLowerCase(), v]));
   try {
     const store = (await getRepositories()).payments;
-    const result = await new DodoWebhook(store, secret).handle({ body, headers }, dodoHandlers(store));
+    const result = await new DodoWebhook(store, secret).handle({ body, headers }, dodoHandlers);
+    if (Math.random() < 0.01) {
+      after(() => store.purgeWebhookEvents(new Date(Date.now() - KEEP_EVENT_IDS_MS)).then(() => undefined, (e) => console.error("[dodo] couldn't purge old webhook ids", e)));
+    }
     return NextResponse.json({ result }, { headers: NO_STORE });
   } catch (err) {
     if (err instanceof PaymentError && err.code === "bad_signature") return NextResponse.json({ error: "Bad signature" }, { status: 400, headers: NO_STORE });
-    console.error("[dodo] webhook failed", err);
-    // A 5xx makes Dodo try again later.
+    if (err instanceof PaymentError && err.code === "retry_later") console.warn("[dodo] webhook sent back for a retry:", err.message);
+    else console.error("[dodo] webhook failed", err);
     return NextResponse.json({ error: "Could not handle it" }, { status: 500, headers: NO_STORE });
   }
 }

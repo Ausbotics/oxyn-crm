@@ -1,9 +1,5 @@
 import { Skeleton, SkeletonChartCard, SkeletonHead, SkeletonPage, SkeletonStats } from "@/components/Skeleton";
 
-/**
- * The shape of the loaded page: three numbers, the two full-width charts (sent each day, when you send),
- * then "From lead to follow-up" with its two cards side by side. The team section (everyone's view only) is left out.
- */
 export default function Loading() {
   return (
     <SkeletonPage label="Loading insights">

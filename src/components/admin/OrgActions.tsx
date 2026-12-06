@@ -8,13 +8,11 @@ import { viewAs } from "./viewAs";
 
 const FAILED = "Something went wrong just now. Please try again.";
 
-/** One organization's buttons in the platform console: pause, open as its owner, delete. */
 export function OrgActions({ id, name, suspended }: { id: string; name: string; suspended: boolean }) {
   const [busy, setBusy] = useState<"" | "suspend" | "open">("");
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
-  // What is typed in the delete box: "Delete for good" stays off until it is the name, exactly.
   const [typed, setTyped] = useState("");
   const ready = typed.trim() === name;
   const [, startTransition] = useTransition();

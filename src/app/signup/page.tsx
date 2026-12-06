@@ -7,7 +7,6 @@ import { getViewer } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Start your organization · OxynCRM" };
 
-/** A new owner: their account and their organization in one go, then the short setup. */
 export default async function SignupPage() {
   const viewer = await getViewer();
   if (viewer) redirect(viewer.orgId ? "/" : "/signup/organization");

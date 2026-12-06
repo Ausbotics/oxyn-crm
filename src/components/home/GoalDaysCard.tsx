@@ -16,10 +16,6 @@ function dayTip(d: GoalDay): string {
   return `${dateText}: ${rest}`;
 }
 
-/**
- * "Goal days": your last 6 weeks of working days as small squares, filled in when you sent the daily goal.
- * Days are the viewer's own, so it shows a skeleton until `now` (from useNow, in SideColumn) is known.
- */
 export function GoalDaysCard({ times, olderSends, now }: { times: string[]; olderSends: boolean; now: Date | null }) {
   const data = useMemo(() => (now ? goalDays(times, now, { olderSends }) : null), [times, now, olderSends]);
 

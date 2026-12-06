@@ -13,7 +13,6 @@ import type { PaymentRecordStore } from "@/server/payments/gateway";
 import type { StatsRepository } from "./contracts/stats";
 import type { TemplateRepository } from "./contracts/template";
 
-/** Everything the app can read or write, as interfaces. Services receive this, never a database. */
 export interface Repositories {
   users: UserRepository;
   platformUsers: PlatformUserRepository;

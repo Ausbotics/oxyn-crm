@@ -1,6 +1,5 @@
 import { Bolt } from "./icons";
 
-/** A yellow bolt and a number: the points an email earned. A zero is a quiet dash. */
 export function PointMark({ points }: { points: number }) {
   if (!points) return <span className="a-muted-text">—</span>;
   return (

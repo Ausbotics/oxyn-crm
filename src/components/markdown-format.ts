@@ -1,12 +1,7 @@
-/** What a formatting button does to the selection: wrap it, or mark the start of each selected line. */
 export type Format =
   | { kind: "wrap"; before: string; after: string; empty: string }
   | { kind: "line"; mark: (n: number) => string; test: RegExp };
 
-/**
- * Applies a format to the text box's selection and returns the new text and selection.
- * Wrapping twice unwraps; marking lines that already carry the mark removes it.
- */
 export function applyFormat(text: string, start: number, end: number, f: Format): { text: string; start: number; end: number } {
   if (f.kind === "wrap") {
     const sel = text.slice(start, end);
@@ -16,7 +11,6 @@ export function applyFormat(text: string, start: number, end: number, f: Format)
     }
     const inner = sel || f.empty;
     const next = text.slice(0, start) + f.before + inner + f.after + text.slice(end);
-    // A new link selects the "https://" so the address can be typed straight over it.
     if (f.after.startsWith("](") && sel) {
       const urlAt = start + f.before.length + inner.length + 2;
       return { text: next, start: urlAt, end: urlAt + "https://".length };

@@ -1,7 +1,6 @@
 import type { LeadRow } from "@/lib/leads";
 import { placeLine, splitTags } from "./lead-row-state";
 
-/** Who: name, email, the first two tags (the rest as "+n", all of them on hover). */
 export function LeadWhoCell({ r, label }: { r: LeadRow; label: string }) {
   const tagList = splitTags(r.tags);
   return (
@@ -28,7 +27,6 @@ export function LeadWhoCell({ r, label }: { r: LeadRow; label: string }) {
   );
 }
 
-/** Where they work: company, role, place and industry. */
 export function LeadCompanyCell({ r }: { r: LeadRow }) {
   const where = placeLine(r);
   return (

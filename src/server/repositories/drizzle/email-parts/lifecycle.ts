@@ -7,10 +7,6 @@ import { ownedBy } from "./shared";
 export class DrizzleEmailLifecycle implements EmailLifecycle {
   constructor(private readonly db: Db) {}
 
-  /**
-   * ONE statement: the email becomes sent and, if it holds a lead, that lead becomes contacted.
-   * Automatic reminders: an email with a rule but no date gets the sent time plus the owner's own days.
-   */
   async markSent(orgId: string, emailId: string, ownerId: string | null): Promise<string[]> {
     const db = this.db;
     const sentTime = sql`coalesce(${emails.sentAt}, ${at(new Date())})`;
@@ -37,7 +33,6 @@ export class DrizzleEmailLifecycle implements EmailLifecycle {
     return rows.map((r) => r.id);
   }
 
-  /** ONE statement: back to a draft; a lead it had made contacted goes back to held. An unfinished reminder is cleared. */
   async markNotSent(orgId: string, emailId: string, ownerId: string | null): Promise<string[]> {
     const db = this.db;
     const done = db.$with("done").as(
@@ -58,7 +53,6 @@ export class DrizzleEmailLifecycle implements EmailLifecycle {
     return rows.map((r) => r.id);
   }
 
-  /** ONE statement: a lead that was only held is freed, then the email goes. A contacted lead stays contacted. */
   async delete(orgId: string, emailId: string, ownerId: string | null): Promise<boolean> {
     const db = this.db;
     const allowed = ownedBy(orgId, emailId, ownerId);

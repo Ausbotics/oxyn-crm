@@ -1,4 +1,3 @@
-/* Loading skeletons: muted blocks with a soft light sweep. Colors come from the app tokens, so both themes work. */
 .sk {
   --sk-base: var(--a-track, var(--grey-wash));
   --sk-shine: light-dark(rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.07));
@@ -33,7 +32,6 @@
 .sk-page { display: flex; flex-direction: column; gap: var(--gap-page, 28px); min-width: 0; }
 @media (max-width: 720px) {
   .sk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* Two to a row, same as .stat in globals.css: no line on the outer edge or under the last row. */
   .sk-stat { border-bottom: 1px solid var(--a-line-soft, var(--rule)); }
   .sk-stat:nth-child(2n) { border-right: 0; }
   .sk-stat:nth-last-child(-n + 2):nth-child(2n + 1), .sk-stat:nth-last-child(-n + 2):nth-child(2n + 1) ~ .sk-stat { border-bottom: 0; }

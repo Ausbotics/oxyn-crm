@@ -5,11 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { ctxOf, service } from "@/server/services/base";
 import { TemplateService } from "@/server/services/template.service";
 
-/* Saved email templates. Anyone in the organization can add one; changing or deleting is checked in TemplateService. */
-
 export type TemplateFormState = { error?: string; saved?: number };
 
-/** `id` empty = a new template. */
 export async function saveTemplate(id: string, _prev: TemplateFormState, form: FormData): Promise<TemplateFormState> {
   const user = await requireUser();
   const raw = { name: form.get("name"), subject: form.get("subject"), body: form.get("body") };
@@ -31,7 +28,6 @@ export async function deleteTemplate(id: string): Promise<void> {
   revalidatePath("/templates");
 }
 
-/** What the "Log an email" pop-up needs to offer templates: the team's templates and the sender's name. */
 export async function templatesForTrack(): Promise<{ me: string; templates: { id: string; name: string; subject: string; body: string }[] }> {
   const user = await requireUser();
   const list = await (await service(TemplateService)).list(ctxOf(user));

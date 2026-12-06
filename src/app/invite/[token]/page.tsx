@@ -11,7 +11,6 @@ export const metadata = { title: "You're invited · OxynCRM" };
 
 const ROLE_WORD = { owner: "an owner", admin: "an admin", member: "a member" } as const;
 
-/** The invite link: /invite/<Better Auth invitation id>. */
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const invites = await service(InvitationViewService);
@@ -75,7 +74,6 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
     );
   }
 
-  // Someone moved over from the old sign-in has an account but never had a password: they choose one here.
   const mode = viewer ? "accept" : await invites.joinMode(invite.email);
   return (
     <AuthFrame foot={mode === "accept" ? <>Signed in as {viewer?.email}.</> : undefined}>

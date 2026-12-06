@@ -14,9 +14,7 @@ const ROWS = [
 
 type Key = (typeof ROWS)[number]["key"];
 
-/** Switches save as soon as you flip them. */
 export function NotifyPrefsForm({ initial }: { initial: Record<Key, boolean> }) {
-  // The switches flip at once. If the save fails, they go back to the saved values.
   const [prefs, showPrefs] = useOptimistic<Record<Key, boolean>, Record<Key, boolean>>(initial, (_before, next) => next);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");

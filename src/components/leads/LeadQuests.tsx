@@ -3,7 +3,6 @@ import type { LeadRecord } from "@/lib/leads";
 import { Check } from "./LeadIcons";
 import { holdLeft, hue } from "./lead-format";
 
-/** The leads this person is writing to right now, with how long each hold has left. */
 export function LeadQuests({ held }: { held: LeadRecord[] }) {
   if (held.length === 0) return null;
   return (

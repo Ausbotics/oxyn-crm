@@ -7,13 +7,14 @@ import { PeopleBreakdown, type PersonCounts } from "@/components/insights/People
 import { TeamLines } from "@/components/TeamLines";
 import { Trend } from "@/components/Trend";
 import { TimeZoneNote } from "@/components/When";
-import { PageHead, PeoplePicker, Stat, Stats } from "@/components/ui";
+import { PageHead, PeoplePicker, Stat, Stats, UpgradeNote } from "@/components/ui";
+import { planNeeded } from "@/server/plans/plans";
 import { requireUser } from "@/lib/auth";
 import { InsightsGuide } from "@/components/tour/PageGuides";
 import { seenGuide } from "@/lib/tours/seen";
 import { ShareMenu } from "@/components/share/ShareMenu";
 import { followThroughByPerson, leadPipeline, tallyFollowUps } from "@/lib/insights-analysis";
-import { ctxOf, service } from "@/server/services/base";
+import { ctxOf, isManager, service } from "@/server/services/base";
 import { EVERYONE, InsightsService } from "@/server/services/insights.service";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -22,13 +23,11 @@ export default async function InsightsPage({ searchParams }: { searchParams: SP 
   const me = await requireUser();
   const sp = await searchParams;
   const asked = typeof sp.user === "string" ? sp.user : "";
-  // Who may see whom is decided in the service: only owners and admins ever get a teammate's numbers.
   const view = await (await service(InsightsService)).view(ctxOf(me), asked);
   const { people, sent, viewing, person } = view;
   const everyone = viewing === EVERYONE;
   const guideSeen = await seenGuide(me.id, "insights");
   const firstName = person.name.split(" ")[0];
-  // Whose emails these are, in words: "your", "Meera's" or "everyone's".
   const whose = everyone ? "everyone's" : viewing === me.id ? "your" : `${firstName}'s`;
 
   const total = sent.length;
@@ -38,7 +37,6 @@ export default async function InsightsPage({ searchParams }: { searchParams: SP 
   const leadTimes = sent.filter((e) => e.forLead).map((e) => e.sentAt.toISOString());
   const sendsTitle = everyone ? "When the team sends" : viewing === me.id ? "When you send" : `When ${firstName} sends`;
 
-  // Person by person (owners and admins looking at everyone): counts only.
   const byPerson: PersonCounts[] = everyone
     ? people.map((p) => {
         const mine = sent.filter((e) => e.ownerId === p.id);
@@ -53,7 +51,6 @@ export default async function InsightsPage({ searchParams }: { searchParams: SP 
       })
     : [];
 
-  // Lead pipeline and follow-through: plain counts of what was done with leads and reminders (nobody's opens or replies are recorded).
   const now = view.asOf.getTime();
   const pipeline = leadPipeline(view.pipeline, now);
   const followTally = tallyFollowUps(view.followUpsDue, now);
@@ -84,6 +81,8 @@ export default async function InsightsPage({ searchParams }: { searchParams: SP 
           </span>
         )}
       </PageHead>
+
+      {!view.canSeeTeam && isManager(ctxOf(me)) && <UpgradeNote manager>{planNeeded("teamInsights")} Here you see your own numbers.</UpgradeNote>}
 
       {view.canSeeTeam && people.length > 1 && (
         <div data-tour="insights-people">

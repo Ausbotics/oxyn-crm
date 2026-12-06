@@ -9,7 +9,6 @@ const ROWS: { id: string; name: string; points: number; hue: AvatarHue }[] = [
   { id: "leo", name: "Leo", points: 96, hue: "teal" },
 ];
 
-/** A place number that rolls like an odometer from `from` to `to`; the digits in between are a little faded. */
 function Odo({ from, to }: { from: number; to: number }) {
   return (
     <span className="mo-odo">
@@ -21,12 +20,6 @@ function Odo({ from, to }: { from: number; to: number }) {
   );
 }
 
-/**
- * Moved up the leaderboard (about 1.4 seconds): your row slides up past the person above and settles with a small
- * bounce, both place numbers roll over like an odometer, and a "+1 place" chip pops.
- * `from` is your old place (3), `to` the new one (2). Change `play` to run it again;
- * pass `onReplay` to make your row a Play again button.
- */
 function MomentMovedUpInner({ from = 3, to = 2, onDone, calm, onReplay }: { from?: number; to?: number; onDone?: () => void; calm?: boolean; play?: number; onReplay?: () => void }) {
   useAfter(1500, onDone);
   const gained = Math.max(1, from - to);

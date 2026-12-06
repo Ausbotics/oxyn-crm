@@ -6,7 +6,6 @@ export const alt = "OxynCRM: one place for your team's outreach from Gmail";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-/** The picture shown when the landing page is shared in a chat or a post: the mark, the name and the promise. */
 export default async function OpenGraphImage() {
   const png = await readFile(path.join(process.cwd(), "public/brand/oxyn-logo-og.png"));
   const logo = `data:image/png;base64,${png.toString("base64")}`;
@@ -26,7 +25,6 @@ export default async function OpenGraphImage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- drawn into the share picture, not a page */}
           <img src={logo} width={72} height={72} alt="" />
           <span style={{ fontSize: 44, color: "#3b6bc0" }}>OxynCRM</span>
         </div>

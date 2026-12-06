@@ -5,7 +5,6 @@ import { When } from "@/components/When";
 import type { NoticeItem } from "@/lib/notifications";
 import { KindIcon } from "./KindIcon";
 
-/** The notices in the bell's panel (or the "all caught up" line). */
 export function NoticeList({ items, onRead }: { items: NoticeItem[]; onRead: (n: NoticeItem) => void }) {
   if (items.length === 0) {
     return <p className="nt-empty">You&apos;re all caught up. We&apos;ll tell you here when something happens.</p>;

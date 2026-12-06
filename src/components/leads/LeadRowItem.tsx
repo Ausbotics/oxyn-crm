@@ -20,17 +20,10 @@ import { withChange, type Change } from "./lead-row-state";
 import { LeadCompanyCell, LeadWhoCell } from "./LeadRowCells";
 import { LeadStatusCell } from "./LeadStatusCell";
 
-/**
- * One lead in the list, in columns: who (name, email, tags), where they work (company, role, place),
- * where the lead stands, then one main button and a "⋯" menu with everything else.
- * Lock, unlock and delete show at once. If the server says no, the row goes back and a notice shows on the list.
- */
 export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow; meId: string; isAdmin: boolean; suggestions: LeadSuggestions }) {
   const [change, showChange] = useOptimistic<Change | null, Change>(null, (_before, next) => next);
-  // A deleted lead leaves the list at once.
   if (change?.kind === "delete") return null;
   const r = withChange(row, change, meId);
-  // Each action runs as a form action, so the change above is shown until the server has answered.
   const lockIt = async () => {
     showChange({ kind: "lock", at: Date.now() });
     await lockLead(row.id);
@@ -48,8 +41,6 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
   const canSee = r.emailId && (mine || isAdmin);
   const due = r.state === "contacted" && mine ? r.followUp : null;
   const locked = r.state !== "open" && !(r.state === "held" && mine) && !due;
-  // The holder's own draft has "Finish draft" and a due follow-up has "Follow up"; every other lead gets "Email".
-  // A contacted lead can't be emailed again (its follow-up is the next step), so it gets no Email button.
   const showEmail = r.state !== "contacted" && !(r.state === "held" && mine && r.emailId);
   const canLog = r.state === "open" || (r.state === "held" && mine);
   const label = r.name || r.email;
@@ -68,15 +59,12 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
 
       <LeadStatusCell r={r} meId={meId} mine={mine} due={due} who={who} />
 
-      {/* One main button, then the "⋯" menu with everything else. */}
       <div className="lq-acts">
         {r.state === "open" && (
           <span className="lq-pts" title={`${POINTS_SENT} for logging the email, ${POINTS_MAX - POINTS_SENT} more because it's a lead`}>
             <Bolt />+{POINTS_MAX}
           </span>
         )}
-        {/* Open leads and your own hold: Email. A lead a teammate holds still opens the form, and saving
-            tells you who has it. Contacted leads have no Email button. */}
         {showEmail && (
           <TrackButton
             lead={{ id: r.id, email: r.email, name: r.name ?? null, company: r.company ?? null, title: r.title ?? null, city: r.city ?? null, country: r.country ?? null, industry: r.industry ?? null }}
@@ -155,7 +143,6 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
               <ConfirmButton label="Delete" confirmLabel="Click again to delete" pendingText="Deleting…" className="rm-item rm-danger" tip="Removes this lead from the list" />
             </form>
           )}
-          {/* The time left and the date depend on the clock and time zone, so the browser may word them slightly differently. */}
           {added && <div className="rm-note" suppressHydrationWarning>{added}</div>}
         </RowMenu>
       </div>

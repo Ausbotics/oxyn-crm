@@ -37,7 +37,6 @@ export class DrizzleAuditRepository implements AuditRepository {
       .from(auditLogs)
       .leftJoin(users, eq(users.id, auditLogs.actorId))
       .leftJoin(organizations, eq(organizations.id, auditLogs.orgId))
-      // Only an explicit null means "the whole platform" (the super admin's console). An empty id must never widen to every organization.
       .where(orgId === null ? undefined : eq(auditLogs.orgId, orgId))
       .orderBy(desc(auditLogs.createdAt))
       .limit(opts.limit)

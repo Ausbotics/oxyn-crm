@@ -13,11 +13,6 @@ const LEADS: Lead[] = [
   { id: "tom", name: "Tom Becker", sub: "Head of Sales · Umbra", hue: "teal", state: "open" },
 ];
 
-/**
- * A piece of the lead list you can try. Press Email on an open lead and it becomes yours for 2 days, the way
- * it does in the app; the other two rows show a lead a teammate is holding and one already contacted.
- * Nothing is saved or sent: it is a picture with working buttons.
- */
 export function LeadHold() {
   const [mine, setMine] = useState<string[]>([]);
   const last = mine[mine.length - 1];

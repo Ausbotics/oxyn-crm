@@ -1,9 +1,5 @@
 import type { CSSProperties } from "react";
 
-/**
- * Thin upright bars, one per slot (an hour, a weekday). Pointing at a slot shows `tips[i]`.
- * `labels[i]` is written under the slot; use null to leave one blank.
- */
 export function Columns({
   values,
   labels,

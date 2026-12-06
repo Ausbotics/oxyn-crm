@@ -19,7 +19,6 @@ function firstLine(lead: LeadPick) {
 
 type Reminder = { auto: boolean; days: number };
 
-/** The line under "What kind of email": says what the follow-up choice will do. */
 function helperText(o: {
   followUp: FollowUpPick | null;
   lead: LeadPick | null;
@@ -45,10 +44,6 @@ function helperText(o: {
   return "You haven't emailed this person yet, so this will be a new email";
 }
 
-/**
- * Everything the "Log an email" pop-up knows: whether it is open, the lead or follow-up it started from, what was typed,
- * the look-up of an earlier email, the follow-up choice, and the result of saving.
- */
 export function useTrackEmail() {
   const [open, setOpen] = useState(false);
   const [openCount, setOpenCount] = useState(0);
@@ -57,27 +52,20 @@ export function useTrackEmail() {
   const [recipient, setRecipient] = useState("");
   const [notes, setNotes] = useState("");
   const [touched, setTouched] = useState(false);
-  // New email or Follow-up (only a free choice when the pop-up was opened plain).
   const [kind, setKind] = useState<"new" | "follow">("new");
   const [reminder, setReminder] = useState<Reminder | null>(null);
-  // The latest sent email to the address that was looked up (null = never emailed).
   const [found, setFound] = useState<{ address: string; last: LastSent } | null>(null);
   const [looking, setLooking] = useState(false);
-  // The address whose look-up failed, so the helper line can say so instead of waiting forever.
   const [lookFailedFor, setLookFailedFor] = useState<string | null>(null);
-  // The team's saved templates, fetched the first time the pop-up opens.
   const [tpl, setTpl] = useState<Awaited<ReturnType<typeof templatesForTrack>> | null>(null);
   const [tplMissing, setTplMissing] = useState<MergeField[]>([]);
   const [state, action] = useActionState<TrackState, FormData>(createEmail, {});
-  // The result that was already on screen when the pop-up last opened. Its message is old news.
   const [staleState, setStaleState] = useState<TrackState | null>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const path = usePathname();
-  // What the open handler needs to see, without re-attaching the listener every keystroke.
   const live = useRef({ lead, followUp, recipient, notes, state });
   live.current = { lead, followUp, recipient, notes, state };
-  // What was typed by hand, set aside while a lead is on screen so the two never mix.
   const manual = useRef({ recipient: "", notes: "" });
 
   useEffect(() => {
@@ -103,7 +91,6 @@ export function useTrackEmail() {
         setRecipient(next.email);
         if (!typedOwn) setNotes(firstLine(next));
       } else if (cur.lead || cur.followUp) {
-        // Back to a plain open: bring back what was typed by hand before the lead or follow-up.
         setLead(null);
         setFollowUp(null);
         setRecipient(manual.current.recipient);
@@ -118,7 +105,6 @@ export function useTrackEmail() {
     return () => window.removeEventListener(OPEN_EVENT, show);
   }, []);
 
-  // The person's own reminder settings, fetched the first time the pop-up opens.
   useEffect(() => {
     if (!open || reminder) return;
     let cancelled = false;
@@ -137,13 +123,11 @@ export function useTrackEmail() {
     };
   }, [open, tpl]);
 
-  // With a lead the address is fixed, so start in the notes instead.
   useEffect(() => {
     if (open && (lead || followUp)) bodyRef.current?.querySelector("textarea")?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openCount]);
 
-  // After saving, the app moves to the new email's steps page: close and clear the form.
   useEffect(() => {
     setOpen(false);
     setLead(null);
@@ -160,7 +144,6 @@ export function useTrackEmail() {
   const plain = !lead && !followUp;
   const asFollowUp = followUp ? true : plain && kind === "follow";
   const lookupReady = found?.address === address;
-  // The earlier email this one follows, when the address was looked up and one was found.
   const earlier = plain && kind === "follow" && lookupReady ? found.last : null;
 
   async function look() {
@@ -177,7 +160,6 @@ export function useTrackEmail() {
       setLooking(false);
     }
   }
-  // Switching to Follow-up with an address already typed looks it up straight away.
   useEffect(() => {
     if (kind === "follow") void look();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -192,7 +174,6 @@ export function useTrackEmail() {
     setTimeout(() => emailRef.current?.focus(), 0);
   }
 
-  /** Fills a saved template in for this lead (or this follow-up's person) and puts it in the notes. */
   function applyTemplate(id: string) {
     const t = tpl?.templates.find((x) => x.id === id);
     if (!t) return;
@@ -212,7 +193,7 @@ export function useTrackEmail() {
     : !isEmail(recipient.trim())
       ? "That email address doesn't look right. It should look like priya@acme.com."
       : undefined;
-  const fresh = state !== staleState; // results from before this open don't show again
+  const fresh = state !== staleState;
   const shownEmailError = touched ? emailError : fresh ? state.errors?.recipient : undefined;
 
   return {

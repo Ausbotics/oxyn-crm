@@ -2,16 +2,9 @@ import { leagueFor, type Level } from "@/lib/game";
 import { LeagueBadge } from "@/components/league/LeagueBadge";
 import { hueStyle, prizeFor } from "./LevelPrize";
 
-/** 5200 → "5,200". A fixed locale, so the server and the browser always agree. */
 const fmt = (n: number) => n.toLocaleString("en-US");
 const points = (n: number) => `${fmt(n)} ${n === 1 ? "point" : "points"}`;
 
-/**
- * Progress from the level you are on to the next one: a prize at each end, the bar running between them.
- * The bar is in the colour of the prize you are on, and the next prize is shown as a dashed outline.
- * The full size also names the points where each level starts, under its prize, and says where you stand.
- * `compact` is for narrow cells (it fits in about 150px). `total` is your points; without it, it is worked out.
- */
 export function LevelBar({ level, compact = false, total }: { level: Level; compact?: boolean; total?: number }) {
   const have = total ?? level.to - level.toGo;
   const next = leagueFor(level.level).nextName ?? "the next milestone";

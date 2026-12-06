@@ -2,10 +2,6 @@ import type { Move } from "@/lib/game";
 
 const places = (n: number) => (n === 1 ? "1 place" : `${n} places`);
 
-/**
- * How someone moved against the period before, small and quiet: a green arrow up or a red arrow down with the number of
- * places, a small NEW label, or nothing at all when the place is the same. Words are there for screen readers.
- */
 export function MoveMark({ move }: { move: Move }) {
   if (move.kind === "up" || move.kind === "down") {
     const up = move.kind === "up";

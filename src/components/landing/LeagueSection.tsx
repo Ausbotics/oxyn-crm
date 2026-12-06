@@ -15,11 +15,6 @@ const WEEK = [
   { d: "Sun", on: false },
 ];
 
-/**
- * The game. The one place on the page that wears the bright colours: a full-width blue field, like the level
- * card on the app's home page. The one rule and the streak sit beside a week's race, and the league badges run
- * across the bottom.
- */
 export function LeagueSection() {
   return (
     <section id="league" className="ld-field ld-rises" aria-labelledby="league-title">

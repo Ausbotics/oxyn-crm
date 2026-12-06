@@ -3,7 +3,6 @@
 import type { FollowUpPick } from "@/lib/follow-up-time";
 import type { LeadPick } from "@/lib/leads";
 
-/** Under the address box: who the email is for when it started from a lead or from an earlier email. */
 export function LeadPicker({ lead, followUp, onDrop }: { lead: LeadPick | null; followUp: FollowUpPick | null; onDrop: () => void }) {
   return (
     <>

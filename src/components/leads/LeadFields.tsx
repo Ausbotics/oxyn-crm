@@ -14,7 +14,6 @@ import type { LeadSuggestions, LeadValues } from "./use-lead-values";
 export { useLeadValues } from "./use-lead-values";
 export type { LeadSuggestions, LeadValues } from "./use-lead-values";
 
-/** The lead's details as grouped fields, shared by the Add and Edit pop-ups. Put it inside a FormModal. */
 export function LeadFields({
   idPrefix,
   state,
@@ -32,7 +31,6 @@ export function LeadFields({
   suggestions?: LeadSuggestions;
   lockEmail?: boolean;
   autoFocusEmail?: boolean;
-  /** Shown in the right-hand column, under the preview. */
   side?: ReactNode;
 }) {
   const uid = useId();
@@ -40,7 +38,6 @@ export function LeadFields({
   const [blurred, setBlurred] = useState(false);
   const email = values.email.trim();
   const mine = !email ? "Enter their email address." : !isEmail(email) ? "That email address doesn't look right. It should look like priya@acme.com." : undefined;
-  // An answer from the server counts only while the email is still what was sent.
   const fromServer = state.field === "email" && state.values?.email === email.toLowerCase() ? state.error : undefined;
   const emailError = fromServer ?? (blurred && email ? mine : undefined);
   const guess = values.name.trim() ? "" : nameFromEmail(email);

@@ -16,14 +16,13 @@ function applyTheme(next: Theme) {
   if (next === "system") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", next);
   try {
-    if (!hasConsentClient("preferences")) return; // not allowed to remember: it still changes for now
+    if (!hasConsentClient("preferences")) return;
     const secure = window.location.protocol === "https:" ? "; secure" : "";
     document.cookie =
       next === "system"
         ? `${THEME_COOKIE}=; path=/; max-age=0; samesite=lax${secure}`
         : `${THEME_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax${secure}`;
   } catch {
-    /* the page still switches; it just won't be remembered */
   }
 }
 
@@ -60,7 +59,6 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
   const ready = current.ready ? current.ready(ctx) : true;
   const busy = celebrating || skipping;
 
-  // Each new step: put the cursor on its heading so keyboard and screen-reader users start at the top.
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     heading.current?.focus({ preventScroll: true });
@@ -98,7 +96,6 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
     setProblem("");
     setCelebrating(true);
     const fd = new FormData(formRef.current ?? undefined);
-    // Let the little celebration play, then save and head Home.
     window.setTimeout(() => {
       startTransition(async () => {
         try {
@@ -111,11 +108,10 @@ export function Onboarding({ firstName, initial, theme: startTheme, orgName }: {
     }, 1700);
   };
 
-  // "Do this later": finish setup now with what's been picked so far and the saved defaults for the rest, then go Home.
   const later = () => {
     if (busy) return;
     const who = name.trim() || initial.name.trim();
-    if (!who) { // A name is the one thing the app needs, so ask for it instead of saving nothing.
+    if (!who) {
       if (step !== "name") go("name", "back");
       return;
     }

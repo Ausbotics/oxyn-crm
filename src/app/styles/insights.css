@@ -1,13 +1,10 @@
-/* The Insights page. Time-based charts run full width; the rest sit two to a row with equal heights. */
 .ins-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
 .ins-grid > .chart { min-width: 0; }
 
-/* The whole team (admins only): a plain section heading, then its cards. */
 .ins-team { display: flex; flex-direction: column; gap: var(--gap); }
 .ins-section-head { margin-top: 8px; }
 .ins-section-title { font-family: var(--font-game); font-size: 22px; font-weight: 500; letter-spacing: 0; }
 
-/* How each person is doing: name, a bar as long as their emails sent (to leads darker), then sent, to leads, follow-ups. */
 .who-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .who-row { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr) 64px 80px 96px; gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--a-line-soft); font-size: var(--fs-ui); }
 .who-row:first-child { border-top: 0; padding-top: 0; }
@@ -28,23 +25,19 @@
   .ins-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
-  /* Name on its own line, the bar under it, then the three counts side by side. */
   .who-row { grid-template-columns: repeat(3, auto) minmax(0, 1fr); gap: 8px 14px; }
   .who-row .who-name { grid-column: 1 / -1; }
   .who-row .who-bar { grid-column: 1 / -1; grid-row: 2; }
   .who-row .who-n { text-align: left; }
 }
 
-/* Nothing sent in the last 30 days: one friendly card instead of a page of empty charts. */
 .ins-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 48px var(--pad); }
 .ins-empty-art { display: grid; place-items: center; width: 80px; height: 80px; border-radius: 24px; background: var(--paper-2); }
 .ins-empty h2 { margin: 0; font-family: var(--font-game); font-size: 20px; }
 .ins-empty p { margin: 0; max-width: 46ch; color: var(--ink-2); font-size: var(--fs-ui); }
 
-/* From lead to follow-up: a plain section heading, then two cards side by side. */
 .ins-follow { display: flex; flex-direction: column; gap: var(--gap); }
 
-/* Lead pipeline: three bars, each as long as its share of the leads taken. The numbers are written out beside them. */
 .ins-funnel { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .ins-stage-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: var(--fs-ui); }
 .ins-stage-name { color: var(--ink); }
@@ -53,13 +46,11 @@
 .ins-stage-fill { display: block; height: 100%; width: var(--w); min-width: 4px; border-radius: 6px; background: var(--g-blue); }
 .ins-stage-detail { margin: 5px 0 0; font-size: var(--fs-small); color: var(--ink-2); }
 
-/* Where the rest of the leads went: a label and a count per line. */
 .ins-leaks { margin: 0; display: flex; flex-direction: column; }
 .ins-leaks > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--a-line-soft); font-size: var(--fs-small); }
 .ins-leaks dt { color: var(--ink-2); min-width: 0; }
 .ins-leaks dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* Follow-ups that came due: the share followed up, then what happened to each reminder. */
 .ins-headline { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
 .ins-headline b { font-family: var(--font-game); font-weight: 500; font-size: 30px; line-height: 1.1; color: var(--ink); }
 .ins-headline span { font-size: var(--fs-small); color: var(--ink-2); }
@@ -73,7 +64,6 @@
 .ins-outcome-n { font-family: var(--font-game); font-weight: 500; font-size: var(--fs-body); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ins-outcome-p { text-align: right; font-size: var(--fs-small); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
-/* Follow-through, person by person (admins): name, a full-width bar split by what happened, the share, how many were due. */
 .ft-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .ft-row { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr) 128px 72px; gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--a-line-soft); font-size: var(--fs-ui); }
 .ft-row:first-child { border-top: 0; padding-top: 0; }
@@ -81,16 +71,13 @@
 .ft-fig { text-align: right; font-size: var(--fs-small); color: var(--ink-2); white-space: nowrap; }
 .ft-fig b { font-family: var(--font-game); font-weight: 500; font-size: var(--fs-body); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ft-n { text-align: right; font-size: var(--fs-small); color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* Reminders closed as not needed: under the count, not in the bar or the share. */
 .ft-n small { display: block; font-size: var(--fs-micro); line-height: 1.2; }
-/* Too few to compare: the bar is paler (the tooltip is not, so only the parts are softened). The numbers stay in full ink. */
 .ft-few .stackbar > span { background: color-mix(in oklab, var(--c) 50%, transparent); }
 .ft-split { margin: 6px 0 0; font-size: var(--fs-micro); color: var(--ink-3); }
 
 @media (max-width: 640px) {
   .ins-headline b { font-size: 26px; }
   .ins-outcomes li { grid-template-columns: 12px minmax(0, 1fr) auto 40px; gap: 8px; }
-  /* Name and bar each on their own line, then the share and the count. */
   .ft-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
   .ft-row .who-name, .ft-row .ft-bar { grid-column: 1 / -1; }
   .ft-fig { text-align: left; }

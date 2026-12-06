@@ -13,7 +13,6 @@ export function sharesOverview(f: SharesFlags): TourStep[] {
   ];
 }
 
-/** Task: stop sharing something. */
 export function stopSharingGuide(): TourStep[] {
   return [
     { anchor: "shares-tabs", title: "Go to Shared by me", description: "Make sure this tab is chosen. Links you made are listed here.", side: "bottom" },

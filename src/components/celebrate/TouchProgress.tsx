@@ -11,12 +11,6 @@ function Spark() {
   );
 }
 
-/**
- * Progress bar step (about 0.7 seconds per press): the bar grows with a small springy overshoot, a yellow
- * spark pops at its tip and the numbers count up. When the bar is full, the next press (or the quiet Reset) starts
- * it over, so it can be shown every time. `calm` makes it an instant change.
- * Change `play` to press it for the person (the app can do this each time points are earned).
- */
 export function TouchProgress({ now = 12, next = 20, step = 4, calm, play }: { now?: number; next?: number; step?: number; calm?: boolean; play?: number }) {
   const [s, setS] = useState({ from: now, to: now, presses: 0, instant: false });
   const [said, setSaid] = useState({ n: 0, text: "" });
@@ -28,7 +22,6 @@ export function TouchProgress({ now = 12, next = 20, step = 4, calm, play }: { n
   const add = () => {
     window.clearTimeout(timer.current);
     if (full) {
-      // Start over: jump back to the beginning, then take the first step on the next beat.
       setS({ from: now, to: now, presses: 0, instant: true });
       timer.current = window.setTimeout(() => {
         const to = Math.min(next, now + step);

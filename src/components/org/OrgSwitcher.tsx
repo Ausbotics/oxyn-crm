@@ -9,7 +9,6 @@ type Membership = { orgId: string; name: string; slug: string; role: "owner" | "
 
 const ROLE: Record<Membership["role"], string> = { owner: "Owner", admin: "Admin", member: "Member" };
 
-/** The first letter of the organization's name on a small coloured tile. */
 function OrgTile({ name }: { name: string }) {
   const letter = name.trim()[0]?.toUpperCase() ?? "?";
   let h = 0;
@@ -24,11 +23,6 @@ function OrgTile({ name }: { name: string }) {
   );
 }
 
-/**
- * The current organization's name at the top of the side bar, with a menu to switch to
- * another organization the person belongs to, or create a new one.
- * Folded side bar: just the tile; the menu opens beside it.
- */
 export function OrgSwitcher({ current, memberships }: { current: { id: string; name: string }; memberships: Membership[] }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const [switching, setSwitching] = useState<string | null>(null);
@@ -63,7 +57,6 @@ export function OrgSwitcher({ current, memberships }: { current: { id: string; n
       setProblem("Couldn't switch just now. Please try again.");
       return;
     }
-    // Home of the other organization, loaded fresh so nothing from this one stays on screen.
     window.location.assign("/");
   }
 

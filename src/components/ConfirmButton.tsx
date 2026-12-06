@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { PendingLabel } from "./SubmitButton";
 
-/** A submit button that asks once ("Click again to …") before it submits, then shows a pending label while saving. */
 export function ConfirmButton({
   label,
   confirmLabel,
@@ -16,7 +15,6 @@ export function ConfirmButton({
   confirmLabel: string;
   pendingText?: string;
   className?: string;
-  /** A short tooltip, e.g. what the button does. */
   tip?: string;
 }) {
   const [armed, setArmed] = useState(false);

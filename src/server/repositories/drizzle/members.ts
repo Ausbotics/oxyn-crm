@@ -7,6 +7,7 @@ import type {
   MemberRepository,
 } from "../contracts/core";
 import { asRole } from "./core-shared";
+import { open, sealNullable } from "@/server/crypto/secret-box";
 
 const memberCols = {
   memberId: members.id,
@@ -103,20 +104,32 @@ export class DrizzleMemberRepository implements MemberRepository {
 
   async getSlackLink(orgId: string, userId: string): Promise<string | null> {
     const [row] = await this.db.select({ url: members.slackWebhookUrl }).from(members).where(and(eq(members.organizationId, orgId), eq(members.userId, userId))).limit(1);
-    return row?.url ?? null;
+    return open(row?.url);
   }
 
   async setSlackLink(orgId: string, userId: string, url: string | null) {
-    await this.db.update(members).set({ slackWebhookUrl: url }).where(and(eq(members.organizationId, orgId), eq(members.userId, userId)));
+    await this.db.update(members).set({ slackWebhookUrl: sealNullable(url) }).where(and(eq(members.organizationId, orgId), eq(members.userId, userId)));
   }
 
   async listSlackLinks(orgId: string) {
     const rows = await this.db
-      .select({ userId: users.id, name: users.name, url: members.slackWebhookUrl })
+      .select({ userId: users.id, name: users.name, role: members.role, url: members.slackWebhookUrl, lastPersonalSlackOn: members.lastPersonalSlackOn })
       .from(members)
       .innerJoin(users, eq(users.id, members.userId))
       .where(and(eq(members.organizationId, orgId), eq(users.active, true), isNull(members.pausedAt), isNotNull(members.slackWebhookUrl)));
-    return rows.flatMap((r) => (r.url ? [{ userId: r.userId, name: r.name, url: r.url }] : []));
+    return rows.flatMap((r) => {
+      const url = open(r.url);
+      return url ? [{ userId: r.userId, name: r.name, role: asRole(r.role), url, lastPersonalSlackOn: r.lastPersonalSlackOn }] : [];
+    });
+  }
+
+  async claimPersonalSlack(orgId: string, userId: string, day: string): Promise<boolean> {
+    const rows = await this.db
+      .update(members)
+      .set({ lastPersonalSlackOn: day })
+      .where(and(eq(members.organizationId, orgId), eq(members.userId, userId), sql`${members.lastPersonalSlackOn} is distinct from ${day}`))
+      .returning({ id: members.id });
+    return rows.length > 0;
   }
 
   async orgIdsWithSlackLinks(): Promise<string[]> {

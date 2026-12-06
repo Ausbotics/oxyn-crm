@@ -5,7 +5,6 @@ import { createCampaign, type CampaignFormState } from "@/app/campaign-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { CAMPAIGN_KINDS, KIND_LABEL } from "@/lib/campaigns";
 
-/** New campaign: a name, the days it runs, an optional tag to count only some leads, and a target for each kind of activity you want. */
 export function CampaignForm() {
   const [state, action] = useActionState<CampaignFormState, FormData>(createCampaign, {});
   const today = new Date().toLocaleDateString("en-CA");

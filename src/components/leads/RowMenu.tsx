@@ -3,13 +3,6 @@
 import { useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useDismiss } from "@/lib/client/useDismiss";
 
-/**
- * A lead's "⋯" button and the panel it opens: the quieter actions (lock, share, edit, see email, unlock, delete) so only one
- * button stays out on the row. The items stay mounted while it is closed (just hidden), so a pop-up an
- * item opened (Edit's dialog) keeps working. A click on an item closes the menu, except inside an
- * element marked `data-keep-open` (Share's panel, a two-click confirm). It is a plain show / hide panel, not an
- * ARIA menu: its contents are buttons, links and forms, which Tab reaches in order, so no arrow keys are promised.
- */
 export function RowMenu({ label, children, tour }: { label: string; children: ReactNode; tour?: string }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -23,7 +16,7 @@ export function RowMenu({ label, children, tour }: { label: string; children: Re
 
   const closeUnlessKept = (e: MouseEvent) => {
     const t = e.target as Element;
-    if (t.closest("dialog")) return; // clicks inside a dialog an item opened
+    if (t.closest("dialog")) return;
     if (!t.closest("[data-keep-open]") && t.closest("button, a")) setOpen(false);
   };
 

@@ -39,7 +39,6 @@ const FILTERS = [
 ] as const satisfies readonly { key: ResultsFilter; label: string }[];
 type FilterKey = (typeof FILTERS)[number]["key"];
 
-/** The list shows at most this many emails, newest first. */
 const LIMIT = 300;
 
 export default async function ResultsPage({ searchParams }: { searchParams: SP }) {
@@ -52,16 +51,14 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   const filter = (FILTERS.find((f) => f.key === str("show"))?.key ?? "all") as FilterKey;
   const search = str("q").slice(0, 100);
 
-  // The list of people and the results load together. If an admin asks for someone who
-  // isn't a member of this organization, fall back to their own results.
-  // A person's own game (points, level) and the team's week load alongside, only on their own results.
   const ctx = ctxOf(me);
-  const [emails, followUps] = await Promise.all([service(EmailService), service(FollowUpService)]);
-  // The follow-through numbers are extra: if that read fails, Home still loads and just leaves the card out.
-  const touchpoints = await (await service(InteractionService)).dueReminders(ctx).catch(() => []);
-  const weeklyGoal = await (await service(GoalService)).progress(ctx).catch(() => null);
-  // Extra too: Home still loads without the pipeline.
-  const pipeline = await (await service(LeadService)).pipeline(ctx).catch(() => null);
+  const [emails, followUps, interactions, goals, leads] = await Promise.all([
+    service(EmailService),
+    service(FollowUpService),
+    service(InteractionService),
+    service(GoalService),
+    service(LeadService),
+  ]);
   const loadOwn = () =>
     Promise.all([
       getGameState(me.id, me.orgId),
@@ -73,10 +70,13 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
         return null;
       }),
     ]);
-  const [people, first, ownData] = await Promise.all([
+  const [people, first, ownData, touchpoints, weeklyGoal, pipeline] = await Promise.all([
     emails.teammates(ctx),
     emails.results(ctx, requested || me.id, filter, search, LIMIT),
     requested ? Promise.resolve(null) : loadOwn(),
+    interactions.dueReminders(ctx).catch(() => []),
+    goals.progress(ctx).catch(() => null),
+    leads.pipeline(ctx).catch(() => null),
   ]);
   const known = Boolean(requested && first && people.some((p) => p.id === requested));
   const viewing = known ? requested : me.id;

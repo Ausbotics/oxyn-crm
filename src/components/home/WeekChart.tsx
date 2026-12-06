@@ -12,16 +12,11 @@ const TOP = 18;
 const BOTTOM = 146;
 const XS = Array.from({ length: 7 }, (_, i) => 44 + i * 85);
 
-/** Round the top of the scale up to a tidy number, with four even steps. */
 function scaleTop(max: number): number {
   const step = Math.max(1, Math.ceil(max / 3 / 5) * 5);
   return step * 3;
 }
 
-/**
- * "Points this week": you (blue) against the person in first place (grey), a point for each day of the last 7.
- * If you are first, the grey line is whoever is second. Hover or tab to a day to see the numbers.
- */
 export function WeekChart({ rows, meId }: { rows: WeekRow[]; meId: string }) {
   const now = useNow();
   const [hover, setHover] = useState<number | null>(null);

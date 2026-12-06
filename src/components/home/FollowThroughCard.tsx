@@ -1,11 +1,6 @@
 import { Legend, RankBars, StackBar, pct, type Slice } from "@/components/charts";
 import type { FollowThrough } from "@/lib/home-trends";
 
-/**
- * "How far you follow up": of the first emails sent in the last 60 days, how many got a 1st, 2nd and
- * 3rd follow-up, and where the ones without a follow-up stand now. Worked out on the server, so this
- * is a plain component with nothing that depends on the viewer's clock.
- */
 export function FollowThroughCard({ data }: { data: FollowThrough }) {
   const { started, followedUp, notYet, days } = data;
   const waiting = notYet.drafted + notYet.due + notYet.upcoming + notYet.closed;

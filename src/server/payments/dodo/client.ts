@@ -1,11 +1,5 @@
 import { PaymentError } from "../gateway";
-
-/**
- * A thin client for the Dodo Payments REST API (plain fetch, no SDK).
- * Test keys (dodo_test_...) go to test.dodopayments.com and live keys (dodo_live_...) to live.dodopayments.com.
- * Amounts are whole numbers of the smallest unit (paise, cents) both ways.
- */
-export type Json = Record<string, unknown>;
+import type { Json } from "./utils";
 
 export class DodoClient {
   private readonly base: string;
@@ -14,9 +8,9 @@ export class DodoClient {
     this.base = opts.baseUrl ?? (apiKey.startsWith("dodo_test_") ? "https://test.dodopayments.com" : "https://live.dodopayments.com");
   }
 
-  async request(method: "GET" | "POST" | "PATCH", path: string, body?: Json): Promise<Json> {
+  async request(method: "GET" | "POST" | "PATCH", path: string, body?: Json, opts: { timeoutMs?: number } = {}): Promise<Json> {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 20_000);
+    const timer = setTimeout(() => ctl.abort(), opts.timeoutMs ?? 20_000);
     try {
       const res = await fetch(`${this.base}${path}`, {
         method,
@@ -40,15 +34,3 @@ export class DodoClient {
     }
   }
 }
-
-/* Small readers for JSON we don't control: they never throw, they just give an empty value. */
-export const obj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(v) ? (v as Json) : {});
-export const text = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
-export const int = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : 0);
-export const when = (v: unknown): Date | null => {
-  const d = typeof v === "string" ? new Date(v) : null;
-  return d && !Number.isNaN(d.getTime()) ? d : null;
-};
-/** Only string values, as our metadata type wants. */
-export const stringMap = (v: unknown): Record<string, string> =>
-  Object.fromEntries(Object.entries(obj(v)).flatMap(([k, x]) => (typeof x === "string" ? [[k, x]] : typeof x === "number" || typeof x === "boolean" ? [[k, String(x)]] : [])));

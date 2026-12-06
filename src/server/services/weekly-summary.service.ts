@@ -1,20 +1,21 @@
 import "server-only";
 import { buildWeeklyMessage, type WeeklySummary } from "@/lib/weekly-summary";
-import { ownWebhook, postToSlack } from "@/lib/slack";
-import { startOfDayIn, startOfWeekIn } from "@/lib/org-time";
+import { ownWebhook, postToSlack, settleInPool, WEEKLY_TOO_SOON } from "@/lib/slack";
+import { startOfDayIn, startOfWeekIn, weekKeyIn } from "@/lib/org-time";
 import type { OrganizationRecord, Repositories } from "@/server/repositories";
 import { isManager, type Ctx } from "./base";
 import { CampaignService } from "./campaign.service";
 import { SlackDeliveryService } from "./slack-delivery.service";
+import { PlanService } from "@/server/plans/plan.service";
+import { upgradeMessage } from "@/server/plans/plans";
 
-/**
- * The Monday summary for owners and admins: last week's activities, replies, meetings, deals won, goals and campaigns.
- * It goes to the organization's Slack channel and to each owner's and admin's own Slack link (when they have one).
- */
+const AUDIT_ACTION = "slack.weekly_summary";
+const RESEND_GAP_MS = 10 * 60_000;
+const POST_CONCURRENCY = 5;
+
 export class WeeklySummaryService {
   constructor(private readonly repos: Repositories) {}
 
-  /** Last full week (Monday to Sunday) in the organization's time zone. */
   async build(org: OrganizationRecord, now: Date): Promise<WeeklySummary> {
     const thisMonday = startOfWeekIn(now.getTime(), org.timezone);
     const from = new Date(startOfWeekIn(thisMonday - 3_600_000, org.timezone));
@@ -49,37 +50,51 @@ export class WeeklySummaryService {
     };
   }
 
-  /** Posts last week's summary. Returns how many places it reached. */
-  async post(org: OrganizationRecord, now: Date, orgUrl: string | null): Promise<{ sent: number; errors: string[] }> {
-    const message = buildWeeklyMessage(await this.build(org, now));
+  private async destinations(org: OrganizationRecord, orgUrl: string | null): Promise<string[]> {
     const urls = new Set<string>();
     if (orgUrl) urls.add(orgUrl);
-    for (const m of (await this.repos.members.listActive(org.id)).filter((x) => x.role === "owner" || x.role === "admin")) {
-      const own = ownWebhook(await this.repos.members.getSlackLink(org.id, m.userId));
+    for (const m of await this.repos.members.listSlackLinks(org.id)) {
+      if (m.role !== "owner" && m.role !== "admin") continue;
+      const own = ownWebhook(m.url);
       if (own) urls.add(own);
     }
+    return [...urls];
+  }
+
+  async post(org: OrganizationRecord, now: Date, orgUrl: string | null, opts: { claim?: boolean } = {}): Promise<{ sent: number; errors: string[]; skipped?: boolean }> {
+    const urls = await this.destinations(org, orgUrl);
+    if (urls.length === 0) return { sent: 0, errors: [] };
+    const summary = await this.build(org, now);
+    if (opts.claim && !(await this.repos.organizations.claimWeeklySummary(org.id, weekKeyIn(now.getTime(), org.timezone)))) return { sent: 0, errors: [], skipped: true };
+    const message = buildWeeklyMessage(summary);
+    const results = await settleInPool(urls, POST_CONCURRENCY, (url) => postToSlack(url, message.blocks, message.text));
     let sent = 0;
     const errors: string[] = [];
-    for (const url of urls) {
-      const r = await postToSlack(url, message.blocks, message.text);
-      if (r.ok) sent++;
-      else errors.push(r.error ?? "unknown");
+    for (const r of results) {
+      if (r.status === "fulfilled" && r.value.ok) sent++;
+      else errors.push(r.status === "fulfilled" ? (r.value.error ?? "unknown") : "unknown");
     }
     return { sent, errors };
   }
 
-  /** True on the organization's Monday. */
   static isMonday(org: Pick<OrganizationRecord, "timezone">, now: Date): boolean {
     return startOfDayIn(now.getTime(), org.timezone) === startOfWeekIn(now.getTime(), org.timezone);
   }
 
-  /** Owner or admin: send last week's summary now. */
   async sendNow(ctx: Ctx, now: Date = new Date()): Promise<{ sent: number; error?: string }> {
     if (!isManager(ctx)) return { sent: 0, error: "Only an owner or admin can do this." };
+    if (!(await new PlanService(this.repos).has(ctx.orgId, "weeklySummary"))) return { sent: 0, error: upgradeMessage("weeklySummary") };
     const org = await this.repos.organizations.findById(ctx.orgId);
     if (!org) return { sent: 0, error: "Organization not found." };
+    const recent = await this.repos.audit.list(ctx.orgId, { limit: 50 }).catch(() => []);
+    if (recent.some((e) => e.action === AUDIT_ACTION && now.getTime() - e.createdAt.getTime() < RESEND_GAP_MS)) return { sent: 0, error: WEEKLY_TOO_SOON };
     const r = await this.post(org, now, await new SlackDeliveryService(this.repos).webhookFor(org.id));
     if (r.sent === 0) return { sent: 0, error: r.errors[0] ? "Slack didn't accept the message." : "No Slack link is set up yet (organization or your own)." };
+    const week = weekKeyIn(now.getTime(), org.timezone);
+    await this.repos.organizations.claimWeeklySummary(org.id, week).catch(() => false);
+    await this.repos.audit
+      .record({ orgId: ctx.orgId, actorId: ctx.userId, action: AUDIT_ACTION, targetType: "organization", targetId: ctx.orgId, meta: { sent: r.sent, failed: r.errors.length, week } })
+      .catch(() => undefined);
     return { sent: r.sent };
   }
 }

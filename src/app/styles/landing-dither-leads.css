@@ -1,0 +1,38 @@
+/* A dithered stack of lead cards, the top one taken off the pile. Decoration only. */
+.ld-leads-in { position: relative; }
+
+.ld-leads-art {
+  --leads-h: clamp(84px, 9vw, 132px);
+  position: absolute; grid-column: 1 / span 6; grid-row: 1 / 2;
+  right: var(--ld-gap); bottom: calc(-1 * var(--ld-section));
+  width: calc(var(--leads-h) * 2.08); height: var(--leads-h);
+  pointer-events: none; user-select: none;
+}
+.ld-leads-art canvas {
+  position: absolute; left: 0; bottom: 0; display: block;
+  color: light-dark(rgb(78 70 200 / .46), rgb(150 140 245 / .5));
+  image-rendering: crisp-edges; image-rendering: pixelated;
+  opacity: 0; transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ld-leads-art[data-ready] canvas { opacity: 1; }
+
+/* Stacked layout: sit beside the copy, in the space its 40ch measure leaves free. */
+@media (max-width: 1080px) {
+  .ld-leads-art {
+    --leads-h: clamp(88px, 11vw, 120px);
+    grid-column: 1 / -1; right: 0; bottom: auto; top: 50%;
+    transform: translateY(-50%);
+  }
+}
+
+@media (max-width: 859px) {
+  .ld-leads-art { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-leads-art canvas { transition: none; }
+}
+
+@media (prefers-contrast: more), (forced-colors: active), print {
+  .ld-leads-art { display: none; }
+}

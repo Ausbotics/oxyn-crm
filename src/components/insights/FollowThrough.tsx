@@ -4,12 +4,6 @@ import { FEW, FOLLOW_UP_ORDER, neededFollowUp, rateText, type FollowUpOutcome, t
 
 const reminders = (n: number) => (n === 1 ? "reminder" : "reminders");
 
-/**
- * When a follow-up reminder comes due, does the follow-up go out, and on time?
- * (The app does not record opens or replies, so this measures what the team did, not what the recipient did.)
- * A headline share, one bar split by what happened, and a list that names each part with its count.
- * `whose` is "your", "Meera's" or "everyone's".
- */
 export function FollowThrough({ tally, whose, empty }: { tally: FollowUpTally; whose: string; empty: string }) {
   const { due, onTime, late, recent, medianDaysLate } = tally;
   const note = `Reminders on ${whose} emails that came due in the last 30 days, and what happened next`;
@@ -27,9 +21,7 @@ export function FollowThrough({ tally, whose, empty }: { tally: FollowUpTally; w
   }
 
   const followed = onTime + late;
-  // Reminders closed as "no follow-up needed" are a decision, not a miss, so they are left out of the share's base.
   const needed = neededFollowUp(tally);
-  // rateText, not a bare percent: it never rounds 199 of 200 up to "100%", and gives null below FEW.
   const share = rateText(followed, needed);
   const hints: Record<FollowUpOutcome, string> = {
     onTime: "within 2 days of the reminder",

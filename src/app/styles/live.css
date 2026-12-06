@@ -1,6 +1,3 @@
-/* Live celebrations: the centred card, the corner cards and the floating "+N". Same house style as arcade.css:
-   hairline white cards, soft shadow, flat colour, no glows. */
-
 .live-scrim { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .28); animation: live-fade 200ms ease-out both; }
 .live-card {
   display: flex; flex-direction: column; align-items: center; gap: 14px; box-sizing: border-box;

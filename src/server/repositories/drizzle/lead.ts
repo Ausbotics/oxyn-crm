@@ -1,34 +1,29 @@
 import { and, asc, desc, eq, gt, gte, ilike, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db";
-import { emails, leadInteractions, leads } from "@/db/schema";
+import { emails, leadInteractions, leadStageEvents, leads } from "@/db/schema";
+import { rowsOf } from "./email-parts/shared";
 import { newId } from "@/lib/ids";
 import { LEAD_HOLD_MS, LEAD_STAGES, leadState, type LeadFilters, type LeadFollowUp, type LeadInput, type LeadRecord, type LeadStage } from "@/lib/leads";
 import type { Pipeline } from "@/lib/deals";
 import { followUpDue } from "./shared/follow-up-due";
 import type { LeadChoices, LeadCounts, LeadListItem, LeadRepository, LeadSaveResult } from "../contracts/lead";
 
-/** The viewer's emails in this organization whose follow-up reminder is due now (the shared rule). */
 function dueFor(orgId: string, ownerId: string, now = new Date()): SQL {
   return and(eq(emails.orgId, orgId), eq(emails.ownerId, ownerId), followUpDue(now))!;
 }
 
-/* ---------- The lead states in SQL (the same rule as leadState() in src/lib/leads.ts) ---------- */
-
-/** A hold younger than LEAD_HOLD_DAYS that hasn't been sent. */
 function heldNow(now = Date.now()): SQL {
   return and(isNull(leads.contactedAt), isNotNull(leads.heldAt), gt(leads.heldAt, new Date(now - LEAD_HOLD_MS)))!;
 }
 function contactedNow(): SQL {
   return isNotNull(leads.contactedAt);
 }
-/** Not sent, and either never held or the hold has run out. */
 function openNow(now = Date.now()): SQL {
   return and(isNull(leads.contactedAt), or(isNull(leads.heldAt), lte(leads.heldAt, new Date(now - LEAD_HOLD_MS))))!;
 }
 
 const escapeLike = (v: string) => v.replace(/[\\%_]/g, "\\$&");
 
-/** Matches one whole tag inside the comma separated `tags` column, any capitals, with or without a space after commas. */
 function hasTag(tag: string): SQL {
   const t = escapeLike(tag);
   return or(
@@ -44,7 +39,6 @@ function hasTag(tag: string): SQL {
   )!;
 }
 
-/** The WHERE part: always this organization, plus the filters (shared by the list, the counts, the export and bulk delete). */
 function scoped(orgId: string, f: LeadFilters | null, me: string): SQL {
   const parts: (SQL | undefined)[] = [eq(leads.orgId, orgId)];
   if (f) {
@@ -98,7 +92,6 @@ const cols = {
 
 const asRecord = <R extends { heldAt: Date | null; contactedAt: Date | null }>(r: R, now = Date.now()) => ({ ...r, state: leadState(r, now) });
 
-/** Every detail column, from a cleaned input. */
 const details = (v: LeadInput) => ({
   email: v.email,
   name: v.name,
@@ -122,7 +115,6 @@ export class DrizzleLeadRepository implements LeadRepository {
   constructor(private readonly db: Db) {}
 
   async list(orgId: string, filters: LeadFilters, viewerId: string, page: { limit: number; offset: number }): Promise<LeadListItem[]> {
-    // The viewer's own due reminder for this address (only looked for on leads the viewer contacted).
     const due = this.db
       .select({ j: sql`json_build_object('emailId', ${emails.id}, 'step', ${emails.step}, 'subject', ${emails.label})` })
       .from(emails)
@@ -147,6 +139,11 @@ export class DrizzleLeadRepository implements LeadRepository {
 
   async count(orgId: string, filters: LeadFilters, viewerId: string): Promise<number> {
     const [row] = await this.db.select({ n: sql<number>`count(*)::int` }).from(leads).where(scoped(orgId, filters, viewerId));
+    return Number(row?.n ?? 0);
+  }
+
+  async total(orgId: string): Promise<number> {
+    const [row] = await this.db.select({ n: sql<number>`count(*)::int` }).from(leads).where(eq(leads.orgId, orgId));
     return Number(row?.n ?? 0);
   }
 
@@ -218,7 +215,6 @@ export class DrizzleLeadRepository implements LeadRepository {
       await this.db.insert(leads).values({ id, orgId, ...details(input), addedBy });
       return { result: "saved", id };
     } catch (err) {
-      // The database itself refuses a second copy of an address in one organization, even from two saves at once.
       if (codeOf(err) === "23505") return { result: "taken" };
       throw err;
     }
@@ -226,7 +222,6 @@ export class DrizzleLeadRepository implements LeadRepository {
 
   async update(orgId: string, id: string, input: LeadInput): Promise<LeadSaveResult> {
     try {
-      // One statement: the row changes only if the email is unchanged or the lead is open.
       const [done] = await this.db
         .update(leads)
         .set(details(input))
@@ -242,7 +237,6 @@ export class DrizzleLeadRepository implements LeadRepository {
 
   async insertMany(orgId: string, addedBy: string, inputs: LeadInput[]): Promise<number> {
     if (!inputs.length) return 0;
-    // One statement, so it is all-or-nothing. onConflictDoNothing() with no target also covers the (org, lower(email)) unique index.
     const res = await this.db
       .insert(leads)
       .values(inputs.map((v) => ({ id: newId(), orgId, ...details(v), addedBy })))
@@ -262,7 +256,6 @@ export class DrizzleLeadRepository implements LeadRepository {
   }
 
   async hold(orgId: string, id: string, userId: string): Promise<boolean> {
-    // Only an open lead (never sent, and no live hold) can be taken; the same rule the email claim uses.
     const cutoff = new Date(Date.now() - LEAD_HOLD_MS);
     const [row] = await this.db
       .update(leads)
@@ -275,7 +268,6 @@ export class DrizzleLeadRepository implements LeadRepository {
   async unlock(orgId: string, id: string): Promise<LeadRecord | null> {
     const before = await this.find(orgId, id);
     if (!before || before.state === "open" || !before.heldAt) return null;
-    // Only if nobody changed it in between (the same person and email), so the notice goes to the right person.
     const same = and(
       before.heldBy ? eq(leads.heldBy, before.heldBy) : isNull(leads.heldBy),
       before.emailId ? eq(leads.emailId, before.emailId) : isNull(leads.emailId),
@@ -289,17 +281,41 @@ export class DrizzleLeadRepository implements LeadRepository {
     return done ? before : null;
   }
 
-  async setStage(orgId: string, id: string, stage: LeadStage | null, opts: { onlyIfEmpty?: boolean } = {}): Promise<boolean> {
-    const rows = await this.db
-      .update(leads)
-      .set({ stage, stageAt: stage ? new Date() : null })
-      .where(and(eq(leads.orgId, orgId), eq(leads.id, id), opts.onlyIfEmpty ? isNull(leads.stage) : undefined))
-      .returning({ id: leads.id });
+  async setStage(orgId: string, id: string, stage: LeadStage | null, opts: { onlyIfEmpty?: boolean; userId?: string | null } = {}): Promise<boolean> {
+    const to = stage ?? null;
+    const rows = rowsOf<{ id: string }>(
+      await this.db.execute(sql`
+        with prev as (
+          select l.id, l.org_id, l.stage from ${leads} l
+          where l.org_id = ${orgId} and l.id = ${id}${opts.onlyIfEmpty ? sql` and l.stage is null` : sql``}
+          for update
+        ),
+        upd as (
+          update ${leads} l
+          set stage = ${to}::text,
+              stage_at = case when ${to}::text is null then null
+                              when prev.stage is distinct from ${to}::text then now()
+                              else coalesce(l.stage_at, now()) end
+          from prev
+          where l.id = prev.id
+          returning l.id, l.org_id, prev.stage as from_stage
+        ),
+        ins as (
+          insert into ${leadStageEvents} (org_id, lead_id, user_id, from_stage, to_stage)
+          select upd.org_id, upd.id, ${opts.userId ?? null}, upd.from_stage, ${to}::text from upd
+          where upd.from_stage is distinct from ${to}::text
+        )
+        select id from upd`),
+    );
     return rows.length > 0;
   }
 
-  async setDeal(orgId: string, id: string, deal: { value: number | null; closeOn: string | null }): Promise<boolean> {
-    const rows = await this.db.update(leads).set({ dealValue: deal.value, closeOn: deal.closeOn }).where(and(eq(leads.orgId, orgId), eq(leads.id, id))).returning({ id: leads.id });
+  async setDeal(orgId: string, id: string, deal: { value: number | null; closeOn: string | null }, opts: { heldBy?: string } = {}): Promise<boolean> {
+    const rows = await this.db
+      .update(leads)
+      .set({ dealValue: deal.value, closeOn: deal.closeOn })
+      .where(and(eq(leads.orgId, orgId), eq(leads.id, id), contactedNow(), opts.heldBy ? eq(leads.heldBy, opts.heldBy) : undefined))
+      .returning({ id: leads.id });
     return rows.length > 0;
   }
 
@@ -313,7 +329,7 @@ export class DrizzleLeadRepository implements LeadRepository {
         wonValue: sql<number>`coalesce(sum(${leads.dealValue}) filter (where ${leads.stageAt} >= ${wonSince.toISOString()}::timestamptz), 0)::float8`,
       })
       .from(leads)
-      .where(and(eq(leads.orgId, orgId), isNotNull(leads.stage)))
+      .where(and(eq(leads.orgId, orgId), isNotNull(leads.stage), isNotNull(leads.stageAt)))
       .groupBy(leads.stage);
     const stages = Object.fromEntries(LEAD_STAGES.map((st) => [st, { count: 0, value: 0 }])) as Pipeline["stages"];
     let won = { count: 0, value: 0 };
@@ -325,12 +341,21 @@ export class DrizzleLeadRepository implements LeadRepository {
     return { stages, won };
   }
 
-  async markReplied(orgId: string, address: string): Promise<{ id: string } | null> {
-    const [row] = await this.db
-      .update(leads)
-      .set({ stage: "replied", stageAt: new Date() })
-      .where(and(eq(leads.orgId, orgId), sql`lower(${leads.email}) = lower(${address})`, isNull(leads.stage)))
-      .returning({ id: leads.id });
+  async markReplied(orgId: string, address: string, userId: string | null = null): Promise<{ id: string } | null> {
+    const [row] = rowsOf<{ id: string }>(
+      await this.db.execute(sql`
+        with upd as (
+          update ${leads} l
+          set stage = 'replied', stage_at = now()
+          where l.org_id = ${orgId} and lower(l.email) = lower(${address}) and l.stage is null
+          returning l.id, l.org_id
+        ),
+        ins as (
+          insert into ${leadStageEvents} (org_id, lead_id, user_id, from_stage, to_stage)
+          select upd.org_id, upd.id, ${userId}, null, 'replied' from upd
+        )
+        select id from upd`),
+    );
     return row ?? null;
   }
 
@@ -345,7 +370,6 @@ export class DrizzleLeadRepository implements LeadRepository {
 
   async cold(orgId: string, opts: { before: Date; since?: Date; limit: number; heldBy?: string }): Promise<{ total: number; fresh: number; rows: LeadRecord[] }> {
     const all = and(eq(leads.orgId, orgId), isNotNull(leads.contactedAt), lte(leads.contactedAt, opts.before), isNull(leads.stage), opts.heldBy ? eq(leads.heldBy, opts.heldBy) : undefined,
-      // A LinkedIn message, call or chat since the cut-off means it isn't quiet.
       sql`not exists (select 1 from ${leadInteractions} li where li.lead_id = ${leads.id} and li.org_id = ${leads.orgId} and li.happened_at > ${opts.before.toISOString()}::timestamptz)`);
     const listed = opts.since ? and(all, gt(leads.contactedAt, opts.since)) : all;
     const [[count], [fresh], rows] = await Promise.all([

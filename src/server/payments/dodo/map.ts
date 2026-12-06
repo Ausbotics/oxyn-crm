@@ -3,9 +3,8 @@ import {
   type CurrencyCode, type Money, type Payment, type PaymentStatus, type Plan, type Refund, type RefundStatus, type Subscription, type SubscriptionStatus,
 } from "../contracts";
 import { PaymentError } from "../gateway";
-import { int, obj, stringMap, text, when, type Json } from "./client";
-
-/** Turning Dodo's JSON into the app's own types. Only fields the Dodo docs list are read; anything missing becomes empty. */
+import { int, obj, stringMap, text, when, type Json } from "./utils";
+import { extraUserAddonIds } from "@/server/plans/plans";
 
 const CURRENCIES: readonly CurrencyCode[] = ["INR", "USD", "EUR", "GBP"];
 export function currencyOf(v: unknown): CurrencyCode {
@@ -13,6 +12,7 @@ export function currencyOf(v: unknown): CurrencyCode {
   if ((CURRENCIES as readonly string[]).includes(c)) return c as CurrencyCode;
   throw new PaymentError("provider_error", `The currency ${c || "(none)"} isn't supported here yet.`);
 }
+const withoutKey = (m: Record<string, string>, key: string) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== key));
 const money = (amountMinor: unknown, currency: unknown): Money => ({ amountMinor: int(amountMinor), currency: currencyOf(currency) });
 
 export function paymentStatus(s: unknown): PaymentStatus {
@@ -22,12 +22,12 @@ export function paymentStatus(s: unknown): PaymentStatus {
     case "cancelled": return "canceled";
     case "processing": return "processing";
     case "requires_capture": case "partially_captured": case "partially_captured_and_capturable": return "authorized";
-    default: return "requires_action"; // requires_customer_action, requires_payment_method, requires_confirmation, ...
+    default: return "requires_action";
   }
 }
 
 export function refundStatus(s: unknown): RefundStatus {
-  return s === "succeeded" ? "succeeded" : s === "failed" ? "failed" : "pending"; // pending, review
+  return s === "succeeded" ? "succeeded" : s === "failed" ? "failed" : "pending";
 }
 
 export function subscriptionStatus(s: unknown): SubscriptionStatus {
@@ -36,12 +36,11 @@ export function subscriptionStatus(s: unknown): SubscriptionStatus {
     case "on_hold": case "past_due": return "past_due";
     case "paused": return "paused";
     case "cancelled": case "failed": case "expired": return "canceled";
-    default: return "incomplete"; // pending
+    default: return "incomplete";
   }
 }
 
-/** A Dodo payment (from GET /payments/{id}, or the data of a payment webhook). `orgId` comes from the metadata we put in at checkout. */
-export function toPayment(raw: Json, orgId: string): Payment {
+export function toPayment(raw: Json, orgId: string, at: Date | null = null): Payment {
   const refunded = (Array.isArray(raw.refunds) ? raw.refunds : []).map(obj).filter((r) => r.status === undefined || r.status === "succeeded").reduce((n, r) => n + int(r.amount), 0);
   const currency = currencyOf(raw.currency);
   return {
@@ -54,7 +53,8 @@ export function toPayment(raw: Json, orgId: string): Payment {
     description: text(obj(raw.metadata).description),
     actionUrl: text(raw.payment_link),
     createdAt: when(raw.created_at) ?? new Date(),
-    metadata: { ...stringMap(raw.metadata), ...(text(raw.checkout_session_id) ? { checkout_session_id: text(raw.checkout_session_id)! } : {}) },
+    metadata: { ...withoutKey(stringMap(raw.metadata), "checkout_session_id"), ...(text(raw.checkout_session_id) ? { checkout_session_id: text(raw.checkout_session_id)! } : {}) },
+    providerUpdatedAt: at,
   };
 }
 
@@ -63,14 +63,30 @@ export function toRefund(raw: Json, orgId: string, fallback: { paymentId: string
     orgId,
     id: asRefundId(text(raw.refund_id) ?? ""),
     paymentId: asPaymentId(text(raw.payment_id) ?? fallback.paymentId),
-    amount: raw.amount === undefined ? fallback.amount : money(raw.amount, raw.currency ?? fallback.amount.currency),
+    amount: typeof raw.amount === "number" && raw.amount > 0 ? money(raw.amount, raw.currency ?? fallback.amount.currency) : fallback.amount,
     status: refundStatus(raw.status),
     reason: text(raw.reason),
     createdAt: when(raw.created_at) ?? new Date(),
   };
 }
 
-export function toSubscription(raw: Json, orgId: string, extra: { actionUrl?: string | null } = {}): Subscription {
+/**
+ * Extra users bought on a subscription: the quantity of its "Extra user" add-ons.
+ * The add-ons named by DODO_EXTRA_USER_ADDON_MONTHLY / _YEARLY (or DODO_EXTRA_USER_ADDON_IDS) count; with none
+ * named, every add-on counts, since extra users are the only add-on sold. Undefined when Dodo didn't send the add-on list, so a stored
+ * count is kept rather than reset.
+ */
+export function extraUsersOf(raw: Json, env: Record<string, string | undefined> = process.env): number | undefined {
+  if (!Array.isArray(raw.addons)) return undefined;
+  const ids = extraUserAddonIds(env);
+  return raw.addons
+    .map(obj)
+    .filter((a) => ids.length === 0 || ids.includes(text(a.addon_id) ?? ""))
+    .reduce((n, a) => n + Math.max(0, int(a.quantity)), 0);
+}
+
+export function toSubscription(raw: Json, orgId: string, extra: { actionUrl?: string | null; at?: Date | null } = {}): Subscription {
+  const extraUsers = extraUsersOf(raw);
   return {
     orgId,
     id: asSubscriptionId(text(raw.subscription_id) ?? ""),
@@ -79,7 +95,9 @@ export function toSubscription(raw: Json, orgId: string, extra: { actionUrl?: st
     status: subscriptionStatus(raw.status),
     currentPeriodEnd: when(raw.next_billing_date),
     cancelAtPeriodEnd: raw.cancel_at_next_billing_date === true,
+    ...(extraUsers === undefined ? {} : { extraUsers }),
     actionUrl: extra.actionUrl ?? null,
+    providerUpdatedAt: extra.at ?? null,
   };
 }
 

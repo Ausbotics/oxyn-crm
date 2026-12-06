@@ -1,9 +1,5 @@
 import { TrackButton } from "@/components/TrackEmail";
 
-/**
- * Insights with nothing sent in the last 30 days: one friendly card in place of a page of empty charts.
- * `whose` is "your", "Meera's" or "everyone's"; only your own view offers the button to log an email.
- */
 export function InsightsEmpty({ whose }: { whose: string }) {
   const own = whose === "your";
   return (

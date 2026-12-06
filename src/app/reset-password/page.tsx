@@ -7,7 +7,6 @@ export const metadata = { title: "Choose a new password · OxynCRM" };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
-/** Where a password reset link from an owner or admin lands. Better Auth adds ?token=... (or ?error=INVALID_TOKEN). */
 export default async function ResetPasswordPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const token = typeof sp.token === "string" ? sp.token : "";

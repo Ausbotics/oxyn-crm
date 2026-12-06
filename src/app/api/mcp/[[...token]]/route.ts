@@ -6,6 +6,8 @@ import { EmailService, type ResultsFilter } from "@/server/services/email.servic
 import { FollowUpService } from "@/server/services/follow-up.service";
 import { GameService } from "@/server/services/game.service";
 import { LeadService } from "@/server/services/lead.service";
+import { PlanLimitError, PlanService } from "@/server/plans/plan.service";
+import { upgradeMessage } from "@/server/plans/plans";
 import { DigestService } from "@/server/services/digest.service";
 import { CampaignService } from "@/server/services/campaign.service";
 import { InteractionService } from "@/server/services/interaction.service";
@@ -14,22 +16,6 @@ import { TemplateService } from "@/server/services/template.service";
 import { isLeadStage, LEAD_STAGES, LEAD_TABS, readLeadFilters } from "@/lib/leads";
 
 export const dynamic = "force-dynamic";
-
-/**
- * An MCP server (Streamable HTTP, JSON replies) so the Claude phone app can look at the CRM and do the quick things:
- * mark a follow-up done or snooze it, say someone replied, move a lead along, add a note, claim a lead.
- *
- * Switch it on with three settings:
- *   MCP_ACCESS_TOKEN  a long random secret. Without it this address answers 404.
- *   MCP_USER_EMAIL    the OxynCRM account the phone acts as.
- *   MCP_ORG_SLUG      (optional) which organization, when that account is in several.
- *
- * Connect from Claude (Settings > Connectors > Add custom connector) with the address
- *   https://<your-app>/api/mcp/<MCP_ACCESS_TOKEN>
- * (the secret may also be sent as an "Authorization: Bearer" header). Every tool works only inside that one
- * organization, through the same services as the website, so it has that person's own permissions. Nothing
- * here deletes anything or sends an email. Anyone holding the address can use the tools that change things, so keep it private.
- */
 
 const PROTOCOL = "2025-06-18";
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -46,7 +32,6 @@ function allowed(req: Request, pathToken: string | undefined): boolean {
   return same(pathToken ?? "", secret) || same(bearer, secret);
 }
 
-/** Who the phone acts as: the configured account, in its organization. */
 async function contextFor(): Promise<Ctx> {
   const email = process.env.MCP_USER_EMAIL?.trim().toLowerCase();
   if (!email) throw new Error("MCP_USER_EMAIL is not set.");
@@ -73,7 +58,6 @@ const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 type Tool = {
   name: string;
   description: string;
-  /** True for the tools that change something (the others only read). */
   write?: boolean;
   inputSchema: Record<string, unknown>;
   run: (ctx: Ctx, args: Record<string, unknown>) => Promise<unknown>;
@@ -271,11 +255,11 @@ const TOOLS: Tool[] = [
   },
   {
     name: "log_interaction",
-    description: `Note down a touchpoint with a lead that wasn't an email (${INTERACTION_CHANNELS.join(", ")}), e.g. a LinkedIn message or a call. Optionally say which day (YYYY-MM-DD).`,
+    description: `Note down a touchpoint with a lead that wasn't an email (${INTERACTION_CHANNELS.join(", ")}), e.g. a LinkedIn message or a call. Optionally say which day (YYYY-MM-DD, the team's calendar).`,
     write: true,
-    inputSchema: obj({ lead_id: { type: "string" }, channel: { type: "string", enum: [...INTERACTION_CHANNELS] }, note: { type: "string", description: "Up to 1,000 characters" }, on: { type: "string", description: "YYYY-MM-DD, default today" }, remind_on: { type: "string", description: "YYYY-MM-DD: remind me to follow up on this day" } }, ["lead_id", "channel", "note"]),
+    inputSchema: obj({ lead_id: { type: "string" }, channel: { type: "string", enum: [...INTERACTION_CHANNELS] }, note: { type: "string", description: "Up to 1,000 characters" }, on: { type: "string", description: "YYYY-MM-DD, default today" }, remind_on: { type: "string", description: "YYYY-MM-DD: remind me to follow up on this day" }, request_id: { type: "string", description: "Optional: a unique id (8 to 100 letters, digits, - or _) for this touchpoint. Sending the same id again does not log it twice." } }, ["lead_id", "channel", "note"]),
     run: async (ctx, a) => {
-      const r = await (await service(InteractionService)).log(ctx, str(a.lead_id, 80), { channel: a.channel, note: a.note, on: a.on, remindOn: a.remind_on });
+      const r = await (await service(InteractionService)).log(ctx, str(a.lead_id, 80), { channel: a.channel, note: a.note, on: a.on, remindOn: a.remind_on, requestId: a.request_id });
       return { saved: "Logged.", missing: "That lead wasn't found.", bad_channel: "Unknown kind of touchpoint.", empty: "The note is empty.", too_long: "That note is too long.", bad_date: "That date isn't valid, or it is in the future.", bad_reminder: "The reminder day must be from today to a year ahead." }[r];
     },
   },
@@ -342,8 +326,11 @@ async function handle(msg: Rpc): Promise<Response> {
       if (!tool) return fail(id, -32602, "Unknown tool");
       try {
         const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
-        return reply(id, text(await tool.run(await contextFor(), args)));
+        const ctx = await contextFor();
+        if (!(await (await service(PlanService)).has(ctx.orgId, "mcp"))) return reply(id, { ...text(upgradeMessage("mcp")), isError: true });
+        return reply(id, text(await tool.run(ctx, args)));
       } catch (e) {
+        if (e instanceof PlanLimitError) return reply(id, { ...text(e.message), isError: true });
         console.error("[mcp]", tool.name, e);
         return reply(id, { ...text("Could not read that right now."), isError: true });
       }
@@ -371,7 +358,6 @@ export async function POST(req: Request, { params }: Params) {
   return out.length ? NextResponse.json(out, { headers: NO_STORE }) : new Response(null, { status: 202, headers: NO_STORE });
 }
 
-/** This server has no streaming channel, so GET says so (the spec allows 405). */
 export async function GET() {
   return new Response(null, { status: 405, headers: { Allow: "POST", ...NO_STORE } });
 }

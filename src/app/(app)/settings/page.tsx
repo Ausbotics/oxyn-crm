@@ -28,7 +28,6 @@ export default async function SettingsPage() {
   const slackSet = await service(PersonalSlackService).then((s) => s.isSet({ orgId: me.orgId, userId: me.id }));
   const p = user?.notifyPrefs ?? {};
   const guideSeen = Boolean(user?.seenGuides?.includes("settings"));
-  // Everything is on unless the person turned it off. Sounds start off.
   const prefs = { followUps: p.followUps !== false, leads: p.leads !== false, team: p.team !== false, shares: p.shares !== false, sounds: p.sounds === true };
 
   return (

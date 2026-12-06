@@ -1,6 +1,3 @@
-/* Signed-out screens: sign in, sign up, invite, and pages that can't be found.
-   One calm column on paper with the form on a single card. Duolingo-friendly: a big rounded
-   heading, our envelope friend on top, big buttons, and errors said in plain words. */
 .auth { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 48px 20px; }
 .auth-col { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 22px; }
 .auth-wide .auth-col { max-width: 460px; }
@@ -12,7 +9,6 @@
 .auth-head { display: flex; flex-direction: column; gap: 8px; }
 .auth-head h1 { font-family: var(--font-game); font-weight: 500; font-size: 30px; line-height: 1.1; letter-spacing: 0; text-wrap: balance; }
 .auth-head p { font-size: var(--fs-ui); line-height: 1.5; }
-/* With the friend on top, everything is centred. */
 .auth-head-m { align-items: center; text-align: center; gap: 10px; }
 .auth-head-m p { max-width: 36ch; text-wrap: pretty; }
 .auth-mascot { display: block; margin-top: -6px; animation: auth-bob 3.2s ease-in-out infinite; }
@@ -42,7 +38,6 @@
 .auth-more > summary::-webkit-details-marker { display: none; }
 .auth-more[open] > summary { margin-bottom: 16px; }
 
-/* Password with Show / Hide inside the box. */
 .pw-wrap { position: relative; }
 .pw-input.input { padding-right: 88px; }
 .pw-toggle {
@@ -61,3 +56,15 @@
   .auth-card { padding: 22px 18px 20px; gap: 18px; }
   .auth-head h1 { font-size: 27px; }
 }
+
+/* Sign-up: two short groups (you, your organization), errors under each field, trial note by the button. */
+.signup-form { gap: 22px; }
+.signup-group { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.signup-group + .signup-group { padding-top: 20px; border-top: 1px solid var(--a-line-soft); }
+.signup-group-title { margin: 0; font-family: var(--font-game); font-size: 17px; font-weight: 500; line-height: 1.3; color: var(--a-ink); }
+.signup-group-note { margin: -12px 0 2px; font-size: 13px; color: var(--ink-3); }
+.signup-form .field .error { font-size: 13px; line-height: 1.45; }
+.signup-form .field .error a { color: inherit; font-weight: 600; }
+.signup-submit { display: flex; flex-direction: column; gap: 10px; }
+.auth-card .signup-submit .btn-lg { margin-top: 0; }
+.signup-trial { margin: 0; text-align: center; font-size: 13px; color: var(--ink-3); text-wrap: balance; }

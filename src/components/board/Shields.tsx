@@ -2,7 +2,6 @@ import Link from "next/link";
 
 type Period = { key: string; label: string; href: string };
 
-/** The race choices drawn as shields: the one being shown is big and gold, the others small and grey. Each is a link. */
 export function Shields({ periods, current, tour }: { periods: Period[]; current: string; tour?: string }) {
   return (
     <nav className="lb-shields" aria-label="Race period" data-tour={tour}>

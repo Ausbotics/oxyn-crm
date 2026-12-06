@@ -7,10 +7,6 @@ import { membershipsOf, requireViewer } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Create an organization · OxynCRM" };
 
-/**
- * Signed in, making an organization: someone with none yet, someone adding another one,
- * or someone whose organizations are all paused (they're told why first).
- */
 export default async function NewOrganizationPage() {
   const viewer = await requireViewer();
   const mine = await membershipsOf(viewer.id);

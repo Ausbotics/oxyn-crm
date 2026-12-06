@@ -1,13 +1,13 @@
 import { BRAND } from "./content";
 import { BrandMark } from "@/components/BrandMark";
 import { ExampleNote } from "./MockParts";
+import { DitherFollowUp } from "./DitherFollowUp";
 
 const DUE = [
   { who: "Hana Tanaka", subject: "Quick intro from Northwind", due: "due today" },
   { who: "Jonas Vargas", subject: "Workshop invitation", due: "1 day late" },
 ];
 
-/** The same shape as the real message: a title, then each person with what is due (see src/lib/slack.ts). */
 const MORNING = [
   {
     who: "Maya",
@@ -19,11 +19,6 @@ const MORNING = [
   { who: "Daniel", items: [{ lead: "Lucia Petrov", subject: "Next steps for the website", due: "due today" }] },
 ];
 
-/**
- * The app's "Follow-ups due" card from the home page. It plays one small story on a loop, in CSS only
- * (landing-motion.css): the first follow-up is pressed, its label turns to Done and the count drops to 1.
- * The second of each pair of words only shows while that plays.
- */
 function DueCard() {
   return (
     <div className="ld-appcard ld-due" aria-hidden="true">
@@ -69,7 +64,6 @@ function DueCard() {
   );
 }
 
-/** The morning list as it arrives in a Slack channel. */
 function SlackNote() {
   return (
     <div className="ld-slack" aria-hidden="true">
@@ -102,7 +96,6 @@ function SlackNote() {
   );
 }
 
-/** Follow-ups: the picture on the left this time, the sentence on the right. */
 export function FollowUpSection() {
   return (
     <section id="follow-ups" className="ld-section" aria-labelledby="follow-title">
@@ -117,6 +110,7 @@ export function FollowUpSection() {
           </figcaption>
         </figure>
         <div className="ld-follow-copy">
+          <DitherFollowUp />
           <h2 id="follow-title" className="ld-h2">
             Every morning, a short list of who to write to.
           </h2>

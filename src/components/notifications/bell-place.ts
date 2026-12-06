@@ -1,6 +1,5 @@
 export type PanelPos = { top: number; left: number };
 
-/** Where the bell's panel goes: beside the button on wide screens, under it on narrow ones. */
 export function panelPosition(r: DOMRect, vw: number, vh: number): PanelPos {
   const w = Math.min(380, vw - 24);
   const wide = vw > 960;

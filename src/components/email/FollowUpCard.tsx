@@ -20,16 +20,12 @@ export type Reminder = { at: string | null; doneAt: string | null };
 
 type Props = {
   emailId: string;
-  /** What the "Write follow-up" button opens the "Log an email" pop-up with. */
   pick: FollowUpPick;
   reminder: Reminder;
-  /** The next email in the chain already exists. */
   nextId: string | null;
-  /** When "they replied" was marked (ISO), or null. */
   repliedAt: string | null;
 };
 
-/** The follow-up card on an email's page: the reminder (set, change, snooze, done) and the big "Write follow-up" button. */
 export function FollowUpCard({ emailId, pick, reminder, nextId, repliedAt }: Props) {
   const [replied, setReplied] = useOptimistic(repliedAt, (_old, next: string | null) => next);
   const [shown, change] = useOptimistic(reminder, (_old, next: Reminder) => next);
@@ -39,14 +35,12 @@ export function FollowUpCard({ emailId, pick, reminder, nextId, repliedAt }: Pro
   const [, start] = useTransition();
   const [error, setError] = useState("");
   const now = useNow();
-  // Done pops a check and the row slides away; Snooze slides it out to the right. Then the new state slides in.
   const [out, setOut] = useState<"done" | "snooze" | null>(null);
   const [entered, setEntered] = useState(0);
   const calm = useRef(false);
   useEffect(() => {
     calm.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }, []);
-  // Plays the slide-out for Done or Snooze. The save runs at the same moment, so the slide never waits for the server.
   const slide = (kind: "done" | "snooze") => {
     if (out) return;
     setOut(kind);
@@ -59,7 +53,6 @@ export function FollowUpCard({ emailId, pick, reminder, nextId, repliedAt }: Pro
     );
   };
 
-  // Shows the new reminder at once, then saves it. If saving fails, the reminder goes back and says why.
   function saveNow(next: Reminder, run: () => Promise<void>) {
     setError("");
     start(async () => {
@@ -169,7 +162,6 @@ export function FollowUpCard({ emailId, pick, reminder, nextId, repliedAt }: Pro
             </div>
           </div>
         ) : (active || out) ? (
-          // While the slide-out plays, keep this view on screen even though the reminder has already changed.
           <div className={`tt-swap${out ? ` tt-out-${out}` : entered ? " tt-in" : ""}`} key={entered}>
             <p className="small muted">We&apos;ll remind you to follow up with {pick.name}.</p>
             <div className="fu-actions">

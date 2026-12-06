@@ -11,15 +11,10 @@ export type RankRow = {
   points: number;
   sent: number;
   leadEmails: number;
-  /** Their league step, from all-time points. */
   level: number;
   move: Move;
 };
 
-/**
- * The ranked list: one row per person, most points first. Ties share a place (two people on 1st both show 1st).
- * Your own row is "You", with a blue wash and a blue line. Each person keeps one colour for their avatar.
- */
 export function Ranking({
   rows,
   meId,
@@ -34,7 +29,6 @@ export function Ranking({
   showMoves: boolean;
   anyPoints: boolean;
   periodLabel: string;
-  /** The page's title for this race ("This week's race"), so the empty state names it the same way. */
   raceLabel: string;
   alone: boolean;
 }) {

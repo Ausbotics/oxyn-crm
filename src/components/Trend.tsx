@@ -7,19 +7,13 @@ import { ChartCard, ChartEmpty, Legend, OUTCOME } from "./charts";
 const DAYS = 30;
 type Day = { label: string; sent: number; leads: number };
 
-/**
- * Emails sent per day for the last 30 days, with the part that went to leads from the lead list filled in darker.
- * Days are the viewer's own days, so it is worked out in the browser.
- */
 export function Trend({
   sent,
   leads,
   title = "Last 30 days",
   note = "Emails sent each day, and how many of them went to leads",
 }: {
-  /** When each email was sent. */
   sent: string[];
-  /** When each email to a lead from the lead list was sent (a part of `sent`). */
   leads: string[];
   title?: string;
   note?: string;

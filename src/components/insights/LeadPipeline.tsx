@@ -4,12 +4,6 @@ import { FEW, rateText, type LeadPipeline as LeadPipelineData } from "@/lib/insi
 
 type Stage = { name: string; value: number; detail: string };
 
-/**
- * Of the leads taken from the list in the last 30 days: how many got emailed, and how many of those were followed up.
- * Three bars, each as long as its share of the leads taken, with every number also written out in words.
- * Under them, where the rest went (hold ran out, still holding, follow-up not due yet).
- * `who` is "you", a first name or "the team".
- */
 export function LeadPipeline({ data, who, openLeads, empty }: { data: LeadPipelineData; who: string; openLeads: number | null; empty: string }) {
   const { taken, contacted, followedUp, dueForFollowUp, lapsed, holding, notDueYet, closedNoFollowUp } = data;
   const note = `Leads ${who} took from the list in the last 30 days, and how far each one got`;
@@ -24,7 +18,6 @@ export function LeadPipeline({ data, who, openLeads, empty }: { data: LeadPipeli
 
   const contactedRate = rateText(contacted, taken);
   const followedRate = rateText(followedUp, dueForFollowUp);
-  // No "0 · 0%": a share only when some did lapse.
   const lapsedRate = lapsed > 0 && taken >= FEW ? rateText(lapsed, taken) : null;
 
   const stages: Stage[] = [

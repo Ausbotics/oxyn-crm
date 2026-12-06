@@ -4,7 +4,6 @@ import { STAGE_LABEL, type LeadRow } from "@/lib/leads";
 import { holdLeft } from "./lead-format";
 import { LockIcon } from "./LeadIcons";
 
-/** Where the lead stands: a small dot (or lock) and a short line under it. */
 export function LeadStatusCell({ r, meId, mine, due, who }: { r: LeadRow; meId: string; mine: boolean; due: LeadRow["followUp"]; who: string }) {
   return (
       <div className="lq-status">

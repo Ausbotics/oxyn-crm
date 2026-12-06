@@ -8,7 +8,6 @@ import { HomeLine, InsightsLine, LeadsLine, PlatformLine, ProfileLine, SettingsL
 type Item = { href: string; label: string; icon: ReactNode; active: boolean };
 type Group = { label?: string; items: Item[] };
 
-/** The pages, in two small groups: the daily work, then you and your workspace. Quiet line icons; the current page is a soft card. */
 export function Nav({ admin, superAdmin = false }: { admin: boolean; superAdmin?: boolean }) {
   const path = usePathname();
   const groups: Group[] = [
@@ -34,7 +33,7 @@ export function Nav({ admin, superAdmin = false }: { admin: boolean; superAdmin?
       ],
     },
   ];
-  let n = 1; // running position for the phone drawer's one-after-another entrance (0 is the Log button above)
+  let n = 1;
   return (
     <nav className="nav" aria-label="Main">
       {groups.map((g, gi) => (

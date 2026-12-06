@@ -6,19 +6,14 @@ import { markAllNoticesRead } from "@/app/notification-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 
 type Notices = {
-  /** Unread count, including changes that are still being saved. */
   count: number;
-  /** True while a "mark all as read" is being saved. */
   allRead: boolean;
-  /** One unread notice was just read or deleted. */
   dropOne: () => void;
-  /** Everything was just marked read. Must be called inside a transition. */
   markAll: () => void;
 };
 
 const NoticesContext = createContext<Notices | null>(null);
 
-/** Shares the unread count and "mark all" state between the page header, the chips and the rows. */
 export function NoticesProvider({ unread, children }: { unread: number; children: ReactNode }) {
   const [count, countChange] = useOptimistic(unread, (c: number, op: "one" | "all") => (op === "all" ? 0 : Math.max(0, c - 1)));
   const [allRead, markAllShown] = useOptimistic(false, (_before: boolean, next: true) => next);
@@ -40,7 +35,6 @@ export function useNotices(): Notices {
   return v;
 }
 
-/** The "Mark all as read" button. It goes away at once, and comes back with an error if the server says no. */
 export function MarkAllButton() {
   const { count, markAll } = useNotices();
   const [error, setError] = useState("");
@@ -71,7 +65,6 @@ export function MarkAllButton() {
   );
 }
 
-/** The "Unread" filter chip, with the live count. Same markup as the other chips. */
 export function UnreadChip({ to, on }: { to: string; on: boolean }) {
   const { count } = useNotices();
   return (

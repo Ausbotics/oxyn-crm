@@ -1,7 +1,6 @@
 import { LEAGUES, leagueFor } from "@/lib/game";
 import { LeagueBadge } from "./LeagueBadge";
 
-/** The eight leagues in a row: the ones you have passed in colour, yours marked, the ones ahead greyed. Links nowhere. */
 export function LeaguesCard({ level }: { level: number }) {
   const mine = leagueFor(level);
   return (

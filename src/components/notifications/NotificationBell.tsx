@@ -2,7 +2,6 @@ import { toItem } from "@/lib/notifications";
 import { getRepositories } from "@/server/repositories";
 import { BellMenu } from "./BellMenu";
 
-/** The bell in the side bar header: loads the unread count and latest notices, the dropdown itself is a client part. */
 export async function NotificationBell({ userId, orgId }: { userId: string; orgId: string }) {
   const { notifications, users } = await getRepositories();
   const [unread, rows, user] = await Promise.all([

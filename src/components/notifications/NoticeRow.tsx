@@ -8,10 +8,6 @@ import type { NoticeItem } from "@/lib/notifications";
 import { KindIcon } from "./KindIcon";
 import { useNotices } from "./NoticesContext";
 
-/**
- * One line on the Notifications page: opens its link, can be marked read or deleted straight away.
- * The change shows at once. If the server says no, the row goes back to how it was and says why.
- */
 export function NoticeRow({ n }: { n: NoticeItem }) {
   const { allRead, dropOne } = useNotices();
   const [read, showRead] = useOptimistic(n.read, (_before: boolean, next: boolean) => next);

@@ -2,7 +2,6 @@
 
 import { ROLE_LABEL, type Role } from "./member-types";
 
-/** "Make X an admin?" with Yes and Keep buttons, shown before someone is moved to a lower role. */
 export function RoleConfirm({ asking, role, isMe, name, onYes, onKeep }: { asking: Role; role: Role; isMe: boolean; name: string; onYes: () => void; onKeep: () => void }) {
   return (
     <div className="member-confirm" role="group" aria-label={`Confirm the role change for ${isMe ? "yourself" : name}`}>

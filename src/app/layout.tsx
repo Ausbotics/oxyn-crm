@@ -52,7 +52,6 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Light or dark when the person chose one (Account > Appearance), otherwise the device decides.
   const jar = await cookies();
   const theme = themeFrom(jar.get(THEME_COOKIE)?.value);
   const decided = parseConsent(jar.get(CONSENT_COOKIE)?.value) !== null;

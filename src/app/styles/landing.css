@@ -1,42 +1,22 @@
-/* The public landing page (/welcome). Everything is scoped under .landing and prefixed ld-.
-
-   It is the app's own look (a soft page, white hairline cards, pressable pieces with a darker edge
-   underneath) set in two sharp typefaces: Bricolage Grotesque for headings and big numbers, Geist for
-   reading text, buttons, labels and the pictures of the app. No rounded font anywhere on this page.
-
-   The rules this file keeps to:
-   - One 12-column grid (1200px, 24px gaps). Every section places its parts on it.
-   - One type scale (the --t-* sizes) and one spacing scale (the --s-* steps, 4px base). No other sizes
-     for text outside the pictures of the app, which use the app's own sizes.
-   - Colour is quiet everywhere except the league section, a full-width blue field, and the footer, a deeper one.
-   - Words never move. The pictures of the app carry small looping motions made in CSS only
-     (landing-motion.css), and nothing moves at all with reduced motion. */
-
 .landing {
-  /* Grid */
   --ld-max: 1200px;
   --ld-margin: clamp(16px, 5vw, 56px);
   --ld-gap: 24px;
 
-  /* Spacing scale */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
   --ld-section: clamp(64px, 7.5vw, 112px);
 
-  /* Type: headings in Bricolage (600, tightly tracked; 500 for small headings), everything else in Geist
-     (400 for reading, 500 for small labels). */
   --ld-display: var(--font-bricolage), "Helvetica Neue", Arial, sans-serif;
   --ld-text: var(--font-geist), -apple-system, "Segoe UI", sans-serif;
 
-  /* Type scale */
-  --t-display: clamp(2.125rem, 1.35rem + 3.3vw, 3.75rem); /* 34 to 60: the headline and the closing line */
-  --t-h2: clamp(1.75rem, 1.3rem + 1.9vw, 2.75rem);        /* 28 to 44: one sentence per section */
-  --t-h3: 1.375rem;                                      /* 22 */
-  --t-lead: clamp(1.125rem, 1.02rem + 0.45vw, 1.3125rem); /* 18 to 21 */
-  --t-body: 1.0625rem;                                   /* 17 */
-  --t-small: 0.9375rem;                                  /* 15 */
-  --t-micro: 0.8125rem;                                  /* 13 */
+  --t-display: clamp(2.125rem, 1.35rem + 3.3vw, 3.75rem);
+  --t-h2: clamp(1.75rem, 1.3rem + 1.9vw, 2.75rem);
+  --t-h3: 1.375rem;
+  --t-lead: clamp(1.125rem, 1.02rem + 0.45vw, 1.3125rem);
+  --t-body: 1.0625rem;
+  --t-small: 0.9375rem;
+  --t-micro: 0.8125rem;
 
-  /* Colour: the app's tokens, plus the few the page needs for itself */
   --ld-well: light-dark(#ebebe7, #0c0d0e);
   --ld-field: light-dark(#3b6bc0, #1d3a70);
   --ld-field-edge: light-dark(#2d5496, #14294f);
@@ -46,8 +26,6 @@
   --ld-shadow: 0 1px 2px light-dark(rgba(24, 24, 22, .05), rgba(0, 0, 0, .35));
   --ld-shadow-lift: 0 1px 2px light-dark(rgba(24, 24, 22, .05), rgba(0, 0, 0, .35)), 0 18px 36px -18px light-dark(rgba(24, 32, 56, .22), rgba(0, 0, 0, .7));
   --ld-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  /* A few of the app's text colours are a touch too light for small print on a public page (4.5:1 needed),
-     so the page darkens them for itself: the faintest ink, and green and orange words on their soft fills. */
   --a-ink-3: light-dark(#62676f, #9da3ab);
   --a-green-ink: light-dark(#1c7340, #7fd8a3);
   --a-orange-ink: light-dark(#a5540a, #ffb46b);
@@ -63,13 +41,11 @@
   text-rendering: optimizeLegibility;
   overflow-x: clip;
 }
-/* The page scrolls smoothly to a section and leaves room for the sticky header. */
 html:has(.landing) { scroll-padding-top: 88px; scrollbar-color: var(--rule-hover) transparent; }
 @media (prefers-reduced-motion: no-preference) {
   html:has(.landing) { scroll-behavior: smooth; }
 }
 
-/* Resets inside the page use :where() so they never outweigh a component's own spacing. */
 .landing :where(h1, h2, h3) { font-family: var(--ld-display); font-weight: 600; font-optical-sizing: auto; letter-spacing: -0.015em; color: inherit; margin: 0; }
 .landing :where(p, dl, dd, figure) { margin: 0; }
 .landing :where(ul, ol) { list-style: none; margin: 0; padding: 0; }
@@ -82,9 +58,6 @@ html:has(.landing) { scroll-padding-top: 88px; scrollbar-color: var(--rule-hover
 .ld-skip:focus { top: 12px; }
 .ld-section { padding-block: var(--ld-section); }
 
-/* ---------- Type ---------- */
-/* The headline is drawn a little narrower (the width axis) so it stays compact at its size. Narrower than 96,
-   or tracked tighter than this, and neighbouring letters touch ("ed", "ll", "ch"). */
 .ld-display { font-size: var(--t-display); line-height: 1.05; letter-spacing: -0.015em; font-variation-settings: "wdth" 96; }
 .ld-h2 { font-size: var(--t-h2); line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; }
 .landing .ld-h3 { font-family: var(--ld-display); font-weight: 500; font-size: var(--t-h3); line-height: 1.25; letter-spacing: -0.015em; }
@@ -93,17 +66,13 @@ html:has(.landing) { scroll-padding-top: 88px; scrollbar-color: var(--rule-hover
 .ld-fine, .ld-example { font-size: var(--t-micro); line-height: 1.5; letter-spacing: 0; color: var(--a-ink-3); }
 .ld-example { margin-top: var(--s-3); }
 
-/* ---------- Buttons and links ---------- */
 .landing .ld-btn { height: 52px; padding: 0 24px; border-radius: 14px; font-size: 16px; font-weight: 500; white-space: nowrap; }
 .ld-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
 .ld-textlink { font-size: 16px; font-weight: 500; color: var(--a-blue-ink); text-decoration: underline; text-decoration-color: var(--a-blue-line); text-decoration-thickness: 2px; text-underline-offset: 5px; padding: 6px 2px; }
 .ld-textlink:hover { text-decoration-color: currentColor; }
-/* The green button's white words need a slightly deeper green than the app's to read at this size. */
 .landing .a-c-green { --a-fill: var(--a-green-edge); --a-edge: #185f35; }
-/* A button drawn inside a picture of the app: it looks right, and is not something to press. */
 .landing .ld-fakebtn { cursor: default; pointer-events: none; }
 
-/* ---------- Header ---------- */
 .ld-header { position: sticky; top: 0; z-index: 40; background: var(--a-page); border-bottom: 1px solid var(--a-line); }
 .ld-header-in { display: flex; align-items: center; gap: var(--s-6); height: 68px; }
 .ld-logo { display: inline-flex; align-items: center; gap: 10px; font-family: var(--ld-display); font-weight: 600; letter-spacing: -0.03em; font-size: 24px; line-height: 1; color: var(--a-blue-ink); text-decoration: none; white-space: nowrap; }
@@ -134,9 +103,7 @@ html:has(.landing) { scroll-padding-top: 88px; scrollbar-color: var(--rule-hover
 .ld-menu-pop hr { width: 100%; border: 0; border-top: 1px solid var(--a-line-soft); margin: 6px 0; }
 .ld-menu[open] .ld-menu-pop { animation: ld-pop-in .18s var(--ld-ease); }
 
-/* ---------- Hero ---------- */
 .ld-hero { padding-top: clamp(40px, 6vw, 88px); }
-/* The hero's headline is the page's largest line (40 to 66px, so "And a league to keep score." stays one line on a laptop); the closing line keeps --t-display. */
 .ld-hero .ld-display { font-size: clamp(2.5rem, 1.6rem + 3.2vw, 4.125rem); line-height: 1.03; text-wrap: balance; }
 .ld-hero-top { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--ld-gap); align-items: end; }
 .ld-hero-top .ld-display { grid-column: 1 / span 8; }
@@ -146,7 +113,6 @@ html:has(.landing) { scroll-padding-top: 88px; scrollbar-color: var(--rule-hover
 .ld-hero-side .ld-lead, .ld-close-side .ld-lead { color: var(--a-ink); font-weight: 500; }
 
 .ld-film { margin-top: clamp(36px, 4.4vw, 64px); }
-/* The recording stands on the same soft well as the other pictures of the app on this page. */
 .ld-film-stage { background: var(--ld-well); border-radius: clamp(18px, 2.6vw, 32px); padding: clamp(8px, 1.2vw, 16px); }
 .ld-film-screen {
   border-radius: clamp(12px, 1.8vw, 20px); overflow: hidden; background: var(--a-card);
@@ -165,8 +131,6 @@ html:has(.landing) { scroll-padding-top: 88px; scrollbar-color: var(--rule-hover
 .ld-play:hover { color: var(--a-ink); }
 .ld-play:active { transform: translateY(2px); box-shadow: 0 0 0 var(--a-line); }
 
-/* ---------- Pictures of the app ---------- */
-/* A well: a tinted box a piece of the app sits in, so it reads as a cut-out of something bigger. */
 .ld-well { background: var(--ld-well); border-radius: 28px; padding: clamp(16px, 3.4vw, 44px); }
 .ld-appcard {
   background: var(--a-card); border: 1px solid var(--a-line); border-radius: 16px; box-shadow: var(--ld-shadow);
@@ -176,7 +140,6 @@ html:has(.landing) { scroll-padding-top: 88px; scrollbar-color: var(--rule-hover
 .ld-appcard-head h3 { font-family: var(--ld-text); font-size: 16.5px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
 .ld-appcard-head span { font-size: 13.5px; color: var(--a-ink-3); white-space: nowrap; }
 .landing .ld-tag, .landing .tag { letter-spacing: 0; }
-/* The landing page's own colours for its example pills, so they don't depend on the app's status list. */
 .landing .ld-tag.t-draft { color: var(--a-ink-3); background: transparent; border: 1px dashed var(--a-line); }
 .landing .ld-tag.t-sent { color: var(--ink-2); background: var(--grey-wash); }
 .landing .ld-tag.t-lead { color: var(--a-green-ink); background: var(--a-green-wash); }
@@ -184,29 +147,25 @@ html:has(.landing) { scroll-padding-top: 88px; scrollbar-color: var(--rule-hover
 .landing .tl-dot { margin: 0; flex: none; }
 .ld-plus { font-variant-numeric: tabular-nums; letter-spacing: 0; display: inline-block; padding: 1px 8px; border-radius: 8px; background: var(--a-green-edge); color: #fff; font-family: var(--ld-text); font-weight: 600; font-size: 14px; line-height: 1.5; }
 
-/* Avatars */
 .ld-av { display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 50%; font-family: var(--ld-text); font-weight: 600; line-height: 1; }
 .ld-h-blue { background: var(--g-blue-wash); color: var(--g-blue-ink); --av: var(--a-blue); }
 .ld-h-green { background: var(--g-green-wash); color: var(--g-green-ink); --av: var(--a-green-edge); }
-.ld-h-orange { background: var(--g-orange-wash); color: var(--g-orange-ink); --av: color-mix(in srgb, var(--a-orange-edge) 80%, black); } /* darkened so the white initial reads (5.4:1) */
+.ld-h-orange { background: var(--g-orange-wash); color: var(--g-orange-ink); --av: color-mix(in srgb, var(--a-orange-edge) 80%, black); }
 .ld-h-purple { background: var(--g-violet-wash); color: var(--g-violet-ink); --av: var(--a-purple); }
 .ld-h-pink { background: var(--g-magenta-wash); color: var(--g-magenta-ink); --av: var(--a-pink-edge); }
 .ld-h-teal { background: var(--g-teal-wash); color: var(--g-teal-ink); --av: var(--a-teal-edge); }
-.ld-h-gold { background: var(--g-sun-wash); color: var(--g-sun-ink); --av: color-mix(in srgb, var(--a-yellow-edge) 70%, black); } /* same: 5.1:1 */
+.ld-h-gold { background: var(--g-sun-wash); color: var(--g-sun-ink); --av: color-mix(in srgb, var(--a-yellow-edge) 70%, black); }
 .ld-h-red { background: var(--g-coral-wash); color: var(--g-coral-ink); --av: var(--a-red-edge); }
 .ld-av-solid { background: var(--av); color: #fff; }
 .ld-me .ld-av { background: var(--a-blue); color: #fff; }
 
-/* ---------- A white band: the lead list sits on one, straight after the hero ---------- */
 .ld-band { margin-top: var(--ld-section); background: var(--a-card); border-block: 1px solid var(--a-line); }
 .ld-band .ld-well { background: var(--a-page); }
 
-/* ---------- A section's sentence with its explanation beside it ---------- */
 .ld-split-head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--ld-gap); row-gap: var(--s-5); align-items: end; }
 .ld-split-head .ld-h2 { grid-column: 1 / span 7; }
 .ld-split-head .ld-lead { grid-column: 9 / -1; }
 
-/* ---------- Follow-ups ---------- */
 .ld-follow-in, .ld-leads-in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--ld-gap); row-gap: var(--s-7); align-items: center; }
 .ld-follow-fig { grid-column: 1 / span 7; }
 .ld-follow-copy { grid-column: 9 / -1; display: flex; flex-direction: column; gap: var(--s-5); }
@@ -244,7 +203,6 @@ u.ld-due-quiet { margin-left: 0; }
 .ld-slack-group li span { color: var(--a-ink-2); }
 .ld-slack-group u { color: var(--a-blue-ink); text-decoration: none; }
 
-/* ---------- The lead list ---------- */
 .ld-leads-copy { grid-column: 1 / span 6; display: flex; flex-direction: column; gap: var(--s-5); }
 .ld-leads-fig { grid-column: 7 / -1; }
 .ld-leads-copy .ld-lead, .ld-leads-copy .ld-body { max-width: 40ch; }
@@ -262,7 +220,6 @@ u.ld-due-quiet { margin-left: 0; }
 .ld-leadrow-done .ld-lead-text b { color: var(--a-ink-3); }
 .ld-inline-btn { border: 0; background: none; padding: 0; font: inherit; font-weight: 500; color: var(--a-blue-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-/* ---------- The league: the one bright field ---------- */
 .ld-field { padding-block: var(--ld-section); background: var(--ld-field); color: #fff; border-bottom: 8px solid var(--ld-field-edge); }
 .ld-field ::selection { background: #fff; color: var(--a-blue-edge); }
 .ld-field :focus-visible { outline-color: #fff; }
@@ -270,7 +227,6 @@ u.ld-due-quiet { margin-left: 0; }
 .ld-field-note { font-size: var(--t-small); line-height: 1.5; max-width: 44ch; }
 .ld-field .ld-appcard, .ld-score, .ld-ladder-tile { border: 0; box-shadow: 0 4px 0 var(--ld-piece-edge); }
 
-/* The rule and the streak on the left are spread to the height of the race on the right, so both columns end on one line. */
 .ld-game { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--ld-gap); row-gap: var(--s-7); margin-top: var(--s-7); align-items: stretch; }
 .ld-game-rules { grid-column: 1 / span 5; display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-7); }
 .ld-game-board { grid-column: 7 / -1; display: flex; flex-direction: column; gap: var(--s-7); }
@@ -303,7 +259,6 @@ u.ld-due-quiet { margin-left: 0; }
 .ld-race-foot { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--a-line-soft); font-size: 13.5px; color: var(--a-ink-2); }
 .ld-race-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--a-blue); }
 
-/* The leagues run across the bottom of the field: what they are on the left, the eight badges on the right. */
 .ld-ladder { margin-top: var(--s-8); padding-top: var(--s-6); border-top: 1px solid rgba(255, 255, 255, .22); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--ld-gap); row-gap: var(--s-5); align-items: center; }
 .ld-ladder-copy { grid-column: 1 / span 4; display: flex; flex-direction: column; gap: var(--s-2); }
 .ld-ladder ul { grid-column: 6 / -1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--s-2); }
@@ -311,7 +266,6 @@ u.ld-due-quiet { margin-left: 0; }
 .ld-ladder-tile { width: 100%; aspect-ratio: 1; max-width: 64px; display: grid; place-items: center; border-radius: 14px; background: var(--a-card); }
 .landing .ld-on-field { margin-top: var(--s-7); }
 
-/* ---------- The smaller things: a plain list ---------- */
 .ld-kit .ld-example { margin-top: var(--s-4); }
 .ld-kit-list { margin-top: var(--s-7); border-bottom: 1px solid var(--a-line); }
 .ld-kit-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--ld-gap); row-gap: var(--s-4); align-items: center; padding-block: var(--s-6); border-top: 1px solid var(--a-line); }
@@ -341,7 +295,59 @@ u.ld-due-quiet { margin-left: 0; }
 .ld-role-owner { background: var(--gold-wash); color: var(--gold-ink); }
 .ld-role-admin { background: var(--a-blue-wash); color: var(--a-blue-ink); }
 
-/* ---------- Questions ---------- */
+.ld-pricing { border-top: 1px solid var(--a-line); }
+.ld-pricing-head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--ld-gap); row-gap: var(--s-5); align-items: end; }
+.ld-pricing-head .ld-h2 { grid-column: 1 / span 7; max-width: 16ch; }
+.ld-pricing-side { grid-column: 8 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-5); }
+
+/* Monthly / yearly: two radios, so it works without JavaScript. */
+.ld-billing { display: inline-flex; margin: 0; padding: 4px; gap: 2px; border: 1px solid var(--a-line); border-radius: 14px; background: var(--a-sunken); }
+.ld-billing input { position: absolute; opacity: 0; pointer-events: none; }
+.ld-billing label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid transparent; font-size: 15px; font-weight: 500; color: var(--a-ink-2); cursor: pointer; transition: background-color .2s var(--ld-ease), color .2s var(--ld-ease), border-color .2s var(--ld-ease); }
+.ld-billing label:hover { color: var(--a-ink); }
+.ld-billing label span { font-size: 12.5px; font-weight: 500; color: var(--a-ink-3); }
+.ld-billing input:checked + label { background: var(--a-card); border-color: var(--a-line); color: var(--a-ink); box-shadow: var(--ld-shadow); }
+.ld-billing input:checked + label span { color: var(--a-green-ink); }
+.ld-billing input:focus-visible + label { outline: 3px solid var(--a-focus); outline-offset: 2px; }
+.ld-bill-y { display: none; }
+.ld-pricing:has(#ld-bill-yearly:checked) .ld-bill-m { display: none; }
+.ld-pricing:has(#ld-bill-yearly:checked) .ld-bill-y { display: inline; }
+
+/* Cards share rows, so prices, buttons and lists line up across plans. */
+.ld-plans { margin-top: var(--s-7); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--ld-gap); row-gap: 0; }
+.ld-plan {
+  grid-row: span 6; display: grid; grid-template-rows: subgrid; row-gap: var(--s-4);
+  padding: var(--s-6) var(--s-5) var(--s-5); border-radius: 20px; border: 1px solid var(--a-line); box-shadow: var(--ld-shadow);
+  /* A faint sheen from the top: the card reads as lit, not flat. */
+  background: linear-gradient(180deg, color-mix(in srgb, var(--a-sunken) 85%, var(--a-card)) 0%, var(--a-card) 45%);
+}
+.ld-plan-pick {
+  border-color: transparent; box-shadow: var(--ld-shadow-lift);
+  /* The recommended plan: a soft blue glow from the top, and an edge that fades from blue into the usual line. */
+  background:
+    radial-gradient(130% 70% at 50% -10%, color-mix(in srgb, var(--a-blue) 16%, var(--a-card)) 0%, color-mix(in srgb, var(--a-blue) 5%, var(--a-card)) 45%, var(--a-card) 75%) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--a-blue) 70%, var(--a-line)) 0%, color-mix(in srgb, var(--a-blue) 25%, var(--a-line)) 45%, var(--a-line) 100%) border-box;
+}
+.ld-plan-pick .ld-plan-tag { background: color-mix(in srgb, var(--a-blue) 10%, var(--a-card)); border-color: color-mix(in srgb, var(--a-blue) 30%, var(--a-line)); color: var(--a-blue-ink); }
+.ld-plan-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 30px; }
+.ld-plan-tag { font-size: 12.5px; font-weight: 500; letter-spacing: 0; line-height: 1; padding: 7px 10px; border-radius: 999px; background: var(--a-sunken); border: 1px solid var(--a-line); color: var(--a-ink-2); white-space: nowrap; }
+.ld-plan-blurb { font-size: var(--t-small); color: var(--a-ink-2); text-wrap: pretty; margin-top: calc(-1 * var(--s-2)); }
+.ld-plan-cost { display: flex; flex-direction: column; gap: 6px; padding-top: var(--s-2); }
+.ld-plan-price { display: flex; align-items: baseline; gap: var(--s-2); }
+.ld-plan-price b { font-family: var(--ld-display); font-size: clamp(2.5rem, 2rem + 1.2vw, 3.25rem); font-weight: 600; line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.ld-plan-price > span { font-size: var(--t-small); color: var(--a-ink-3); }
+.ld-plan-note { font-size: var(--t-micro); color: var(--a-ink-3); font-variant-numeric: tabular-nums; }
+.ld-plan-people { display: flex; flex-direction: column; gap: 2px; padding-block: var(--s-3); border-block: 1px solid var(--a-line-soft); font-size: var(--t-small); line-height: 1.4; }
+.ld-plan-people b { font-weight: 600; color: var(--a-ink); }
+.ld-plan-people span { color: var(--a-ink-2); text-wrap: pretty; }
+.landing .ld-plan-cta { width: 100%; justify-content: center; align-self: start; }
+.ld-plan-points { display: flex; flex-direction: column; gap: 10px; padding-top: var(--s-2); }
+.ld-plan-points li { display: flex; align-items: flex-start; gap: 10px; font-size: var(--t-small); color: var(--a-ink-2); line-height: 1.4; }
+.ld-plan-points li:first-child { color: var(--a-ink); font-weight: 500; }
+.ld-plan:first-child .ld-plan-points li:first-child { color: var(--a-ink-2); font-weight: 400; }
+.ld-plan-points svg { flex: none; margin-top: 3px; color: var(--a-ink-3); }
+.ld-pricing-fine { margin-top: var(--s-5); max-width: 70ch; }
+
 .ld-faq-in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--ld-gap); row-gap: var(--s-6); align-items: start; }
 .ld-faq-in > .ld-h2 { grid-column: 1 / span 4; position: sticky; top: 108px; }
 .ld-faq { grid-column: 6 / -1; border-bottom: 1px solid var(--a-line); }
@@ -355,17 +361,13 @@ u.ld-due-quiet { margin-left: 0; }
 .ld-faq-item > p { padding: 0 2px 26px; max-width: 62ch; color: var(--a-ink-2); text-wrap: pretty; }
 .ld-faq-item[open] > p { animation: ld-faq-in .3s var(--ld-ease); }
 
-/* ---------- The close and the footer ---------- */
 .ld-faq-sec + .ld-close { background: var(--a-card); border-top: 1px solid var(--a-line); }
-/* Bands that rise out of the page through a dotted horizon (DitherEdge). They sit above what comes before them. */
 .ld-rises { position: relative; z-index: 1; }
-/* The close leaves room under its words for the dotted ball rising behind the footer (DitherSun). */
 .ld-close { position: relative; padding-bottom: calc(var(--ld-section) + clamp(60px, 9.5vw, 136px) * .8); }
 .ld-close-in { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--ld-gap); row-gap: var(--s-6); align-items: end; }
 .ld-close-in .ld-display { grid-column: 1 / span 8; text-wrap: balance; }
 .ld-close-side { grid-column: 9 / -1; display: flex; flex-direction: column; gap: var(--s-5); padding-bottom: .4rem; }
 
-/* ---------- Footer: the second blue field, deeper than the league's, so the page settles at the bottom ---------- */
 .ld-footer {
   --ld-deep: light-dark(#23447d, #0f2142);
   --ld-deep-rule: light-dark(rgba(255, 255, 255, .18), rgba(255, 255, 255, .12));
@@ -396,7 +398,6 @@ u.ld-due-quiet { margin-left: 0; }
 .ld-footer-up:hover { background: rgba(255, 255, 255, .08); }
 .ld-footer-up:hover svg { transform: translateY(-2px); }
 
-/* ---------- The animated picture of the app (HeroVideo shows it only when the recording is missing) ---------- */
 .ld-num { font-family: var(--ld-text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ld-faint { color: var(--a-ink-3); font-size: 13.5px; font-weight: 400; }
 .ld-mock { container-type: inline-size; height: 100%; }
@@ -464,11 +465,9 @@ u.ld-due-quiet { margin-left: 0; }
 .ld-toast-text b { font-size: 14px; font-weight: 500; }
 .ld-toast-text span { font-size: 12.5px; color: var(--a-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* The picture of the app on narrow screens: no menu strip, one column, fewer words. */
 @container (max-width: 719px) {
   .ld-mock-in { grid-template-columns: minmax(0, 1fr); }
   .ld-mock-side { display: none; }
-  /* Room at the bottom for the notice, so it never covers your place in the league. */
   .ld-mock-main { margin: 0; border-radius: 0; box-shadow: none; padding: 16px 16px 92px; gap: 14px; }
   .ld-mock-stats { display: none; }
   .ld-mock-grid { grid-template-columns: minmax(0, 1fr); }
@@ -484,19 +483,14 @@ u.ld-due-quiet { margin-left: 0; }
 @keyframes ld-bump { 0% { transform: scale(1); } 35% { transform: scale(1.35) rotate(-8deg); } 70% { transform: scale(.95) rotate(4deg); } 100% { transform: scale(1); } }
 @keyframes ld-tick { 0% { transform: translateY(8px); opacity: 0; } 100% { transform: none; opacity: 1; } }
 
-/* ---------- Motion: one small moment per picture, the first time it is seen ---------- */
 @keyframes ld-pop-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
 @keyframes ld-faq-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes ld-stamp { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
 
-/* Everything below starts from the finished, fully visible picture. While a picture waits to be seen only an
-   accent is held back (never the content), so a page whose animation never fires still shows everything. */
 @media (prefers-reduced-motion: no-preference) {
-  /* The lead you just took. */
   .ld-lead-yours { animation: ld-stamp .4s var(--ld-ease) both; }
 }
 
-/* ---------- Narrower screens ---------- */
 @media (max-width: 1080px) {
   .ld-footer-say, .ld-footer-cols { grid-column: 1 / -1; }
   .ld-nav { display: none; }
@@ -511,6 +505,10 @@ u.ld-due-quiet { margin-left: 0; }
   .ld-follow-copy { order: -1; }
   .ld-faq-in > .ld-h2 { position: static; }
   .ld-close-side { max-width: 620px; }
+
+  .ld-pricing-head .ld-h2, .ld-pricing-side { grid-column: 1 / -1; }
+  .ld-plans { grid-template-columns: minmax(0, 1fr); row-gap: var(--s-5); max-width: 560px; }
+  .ld-plan { grid-row: auto; grid-template-rows: none; }
 
   .ld-kit-row dt { grid-column: 1 / -1; }
   .ld-kit-body { grid-column: 1 / span 7; }

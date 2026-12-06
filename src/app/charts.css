@@ -1,28 +1,19 @@
-/* Charts. One look for every chart in the app.
-   Marks (bars, slices, lines) wear --m-* or --series-* colours; words and numbers stay in ink.
-   Bars are thin with a rounded end, touching marks are separated by a 2px gap, grid lines are hairlines. */
-
-/* ---------- The card a chart sits in ---------- */
 .chart { padding: 18px var(--pad) 20px; display: flex; flex-direction: column; gap: 16px; }
 .chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; }
 .chart-head > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .chart-note { font-size: var(--fs-small); color: var(--ink-2); }
 .chart-aside { font-size: var(--fs-small); color: var(--ink-2); }
-/* Nothing to draw yet: one plain line where the chart would be. */
 .chart-empty { margin: 0; padding: 28px 0 20px; text-align: center; font-size: var(--fs-ui); color: var(--ink-2); text-wrap: balance; }
 .chart-foot { font-size: var(--fs-small); color: var(--ink-2); }
 .chart-foot b { color: var(--ink); font-weight: 500; }
 
-/* ---------- Legend: a dot, a name, sometimes a number ---------- */
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--fs-small); color: var(--ink-2); }
 .legend > span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .legend i { width: 11px; height: 11px; border-radius: 4px; flex-shrink: 0; background: var(--c, var(--m-waiting)); }
 .legend b { color: var(--ink); font-family: var(--font-game); font-weight: 500; font-variant-numeric: tabular-nums; }
 
-/* The line under a chart: first day on the left, "Today" on the right. */
 .chart-axis { display: flex; justify-content: space-between; font-size: var(--fs-micro); color: var(--ink-3); margin-top: -8px; }
 
-/* ---------- Donut: parts of a whole, with the list beside it ---------- */
 .donut-box { container-type: inline-size; }
 .donut { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 28px; align-items: center; }
 .donut-ring { position: relative; width: var(--size, 168px); height: var(--size, 168px); flex-shrink: 0; }
@@ -47,7 +38,6 @@
   .donut-list { width: 100%; }
 }
 
-/* ---------- One bar split into parts ---------- */
 .stackbar { display: flex; gap: 2px; height: 12px; border-radius: 6px; }
 .stackbar > span { min-width: 4px; background: var(--c); }
 .stackbar > span:first-child { border-radius: 6px 0 0 6px; }
@@ -58,8 +48,6 @@
 .stackbar > span:first-child::after { left: 0; transform: none; }
 .stackbar > span:last-child:not(:first-child)::after { left: auto; right: 0; transform: none; }
 
-/* ---------- Ranked bars: a name, a bar, a number ---------- */
-/* All rows share the same three columns (name, bar, number) so every bar has the same length to measure against. */
 .hbars { display: grid; grid-template-columns: var(--label-w, 132px) minmax(0, 1fr) auto; gap: 12px; }
 .hbar { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; font-size: var(--fs-ui); }
 .hbar > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -70,7 +58,6 @@
 .hbar .n { min-width: 76px; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: var(--fs-small); }
 .hbar .n b { color: var(--ink); font-family: var(--font-game); font-weight: 500; font-size: var(--fs-body); }
 
-/* ---------- Columns: one thin bar per hour or per day ---------- */
 .vbars { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; align-items: end; height: 124px; border-bottom: 1px solid var(--rule-strong); }
 .vbars > div { height: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .vbars > div:hover { background: linear-gradient(var(--hover), var(--hover)) center / 100% 100% no-repeat; border-radius: 4px 4px 0 0; }
@@ -82,7 +69,6 @@
 .vaxis { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; margin-top: -8px; font-size: var(--fs-micro); color: var(--ink-3); }
 .vaxis span { text-align: center; white-space: nowrap; overflow: visible; }
 
-/* ---------- Last 30 days: sent per day, with the part that went to leads filled in ---------- */
 .trend-bars { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 4px; align-items: end; height: 132px; border-bottom: 1px solid var(--rule-strong); }
 .trend-col { height: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .trend-col:hover { background: var(--hover); border-radius: 4px 4px 0 0; }
@@ -92,13 +78,11 @@
 .trend-col::after { transition: none; }
 .trend-col:nth-child(-n + 4)::after { left: 0; transform: none; }
 .trend-col:nth-last-child(-n + 4)::after { left: auto; right: 0; transform: none; }
-/* On a phone the 30 columns are narrow, so more of them line their tip up with the chart's edge. */
 @media (max-width: 480px) {
   .trend-col:nth-child(-n + 10)::after { left: 0; transform: none; }
   .trend-col:nth-last-child(-n + 10)::after { left: auto; right: 0; transform: none; }
 }
 
-/* ---------- Everyone at once: one line per person ---------- */
 .lines { position: relative; height: 190px; border-bottom: 1px solid var(--rule-strong); }
 .lines svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .lines polyline { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -108,7 +92,6 @@
 .lines-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rule-hover); pointer-events: none; }
 .lines-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--card); pointer-events: none; }
 
-/* ---------- The box that appears when you point at a chart with several lines ---------- */
 .chart-tip {
   position: absolute; z-index: 30; top: 6px; pointer-events: none; min-width: 168px;
   display: flex; flex-direction: column; gap: 7px; padding: 9px 11px 10px;
@@ -121,15 +104,12 @@
 .chart-tip .tip-none { opacity: 0.8; }
 .chart-tip dl { margin: 0; display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 5px 8px; align-items: center; }
 .chart-tip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-/* Long names wrap inside the box instead of being cut off. */
 .chart-tip dt { opacity: 0.88; max-width: 180px; white-space: normal; overflow-wrap: anywhere; }
 .chart-tip dd { margin: 0 0 0 10px; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
 
-/* ---------- Heatmap: day of the week down the side, hour of the day across ---------- */
 .heat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; align-items: center; font-size: var(--fs-micro); color: var(--ink-3); }
 .heat-row { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; }
 .heat-row > i { display: block; aspect-ratio: 1; min-height: 12px; max-height: 26px; width: 100%; border-radius: 5px; background: var(--grey-wash); }
-/* One hue, five steps: emails sent are blue, and the busier the hour the deeper the blue. */
 .heat-row > i[data-l="1"] { background: color-mix(in oklab, var(--g-blue) 34%, var(--g-blue-wash)); }
 .heat-row > i[data-l="2"] { background: color-mix(in oklab, var(--g-blue) 58%, var(--g-blue-wash)); }
 .heat-row > i[data-l="3"] { background: color-mix(in oklab, var(--g-blue) 80%, var(--g-blue-wash)); }

@@ -9,7 +9,6 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 type Racer = { id: string; name: string; hue: Hue; pts: number; me?: boolean };
 
-/** 0: before you send. 1: two emails sent, +2. 2: you pass Sam. Ends on the same scores as the league in ProductMock. */
 function board(step: number): Racer[] {
   const rows: Racer[] = [
     { id: "maya", name: "Maya Chen", hue: "orange", pts: 58 },
@@ -21,11 +20,6 @@ function board(step: number): Racer[] {
   return rows;
 }
 
-/**
- * This week's race, playing one small moment the first time you scroll to it: you send two emails, two
- * points land, and you move up a place. It then stays as it ended. With reduced motion (and before the page
- * has loaded) it simply shows a finished board.
- */
 export function LeagueRace() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.6 });
@@ -33,7 +27,6 @@ export function LeagueRace() {
   const [step, setStep] = useState(2);
   const [armed, setArmed] = useState(false);
 
-  // Only rewind to the start when the board is still below the fold, so nothing jumps in front of the reader.
   useEffect(() => {
     const el = ref.current;
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;

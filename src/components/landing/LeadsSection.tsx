@@ -1,6 +1,6 @@
+import { DitherLeads } from "./DitherLeads";
 import { LeadHold } from "./LeadHold";
 
-/** The shared lead list: the sentence, then a piece of the list you can press. */
 export function LeadsSection() {
   return (
     <section id="leads" className="ld-section ld-band" aria-labelledby="leads-title">
@@ -21,6 +21,7 @@ export function LeadsSection() {
         <div className="ld-leads-fig">
           <LeadHold />
         </div>
+        <DitherLeads />
       </div>
     </section>
   );

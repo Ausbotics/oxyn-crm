@@ -9,10 +9,9 @@ import type { LeadFormState } from "@/lib/leads";
 import { LeadFields, useLeadValues, type LeadSuggestions } from "./LeadFields";
 import { useLeadTools } from "./tools-context";
 
-/** "Add lead": a pop-up to type one lead in by hand. Pass earlier answers so the team spells things the same way. */
 export function AddLead({ className = "a-btn", suggestions, label = "Add lead" }: { className?: string; suggestions?: LeadSuggestions; label?: string }) {
   const [open, setOpen] = useState(false);
-  const tools = useLeadTools(); // inside the Leads page the pop-up lives in LeadToolsProvider
+  const tools = useLeadTools();
   return (
     <>
       <button type="button" className={`a-btn ${className.replace(/^a-btn\s*/, "")}`.trim()} onClick={() => (tools ? tools.open("add") : setOpen(true))}>
@@ -23,7 +22,6 @@ export function AddLead({ className = "a-btn", suggestions, label = "Add lead" }
   );
 }
 
-/** "Save and add another": off while the form is saving, so a double click can't add the same lead twice. */
 function AddAnotherButton({ againField }: { againField: React.RefObject<HTMLInputElement | null> }) {
   const { pending } = useFormStatus();
   return (
@@ -47,7 +45,7 @@ function AddAnotherButton({ againField }: { againField: React.RefObject<HTMLInpu
 export function AddDialog({ onClose, suggestions }: { onClose: () => void; suggestions?: LeadSuggestions }) {
   const [state, action] = useActionState<LeadFormState, FormData>(addLead, {});
   const { values, set, reset } = useLeadValues();
-  const [round, setRound] = useState(0); // a new number starts the form afresh (and puts the cursor in Email)
+  const [round, setRound] = useState(0);
   const [saved, setSaved] = useState("");
   const again = useRef(false);
   const againField = useRef<HTMLInputElement>(null);
@@ -59,7 +57,7 @@ export function AddDialog({ onClose, suggestions }: { onClose: () => void; sugge
     done.current = state.saved;
     if (!again.current) return onClose();
     setSaved(`Saved ${values.name.trim() || values.email.trim()}`);
-    reset(["source", "tags"]); // source and tags usually stay the same for a batch
+    reset(["source", "tags"]);
     setRound((n) => n + 1);
     setTimeout(() => body.current?.querySelector<HTMLInputElement>('input[type="email"]')?.focus(), 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps

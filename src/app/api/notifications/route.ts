@@ -6,7 +6,6 @@ import { NotificationService } from "@/server/services/notification.service";
 
 export const dynamic = "force-dynamic";
 
-/** The signed-in person's unread count and latest notices, for the bell. Only their own, in the current organization. */
 export async function GET() {
   const user = await getUser();
   if (!user) return NextResponse.json({ unread: 0, items: [] }, { status: 401, headers: { "cache-control": "no-store" } });

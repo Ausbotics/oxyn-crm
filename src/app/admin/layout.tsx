@@ -9,7 +9,6 @@ import "../styles/admin.css";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Platform · OxynCRM" };
 
-/** The platform console: its own plain frame, since the super admin may belong to no organization. */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const me = await requireSuperAdmin();
   return (

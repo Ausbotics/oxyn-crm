@@ -1,7 +1,6 @@
 import { POINTS_MAX, emailPointSteps, pointsForEmail, type EmailOutcome } from "@/lib/game";
 import { PointChip } from "./PointChip";
 
-/** The state mark in front of each step: a ringed tick in the step's colour when earned, a dashed grey ring when still to earn. */
 function StepMark({ earned }: { earned: boolean }) {
   return (
     <svg className={`gb-step-mark${earned ? " on" : ""}`} viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true" focusable="false">
@@ -11,12 +10,6 @@ function StepMark({ earned }: { earned: boolean }) {
   );
 }
 
-/**
- * "Points from this email": the two ways one email earns points, each either earned (a flat chip and a tick, neutral for
- * the send, coloured for a lead from the lead list) or still to earn (a dashed, quiet one), the total so far, and a
- * two-part bar (1 + 2) filled as far as it has got, each part in its own colour.
- * `owner` names whose points they are when an admin looks at someone else's email.
- */
 export function EmailPoints({ status, forLead, owner }: { status: EmailOutcome; forLead: boolean; owner?: string }) {
   const steps = emailPointSteps(status, forLead);
   const got = pointsForEmail(status, forLead);

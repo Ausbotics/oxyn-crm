@@ -3,15 +3,10 @@ import type { Repositories } from "@/server/repositories";
 import { asNotes, cleanTemplate, fillTemplate, MAX_TEMPLATES, type MergeField, type MergeValues, type TemplateRecord } from "@/lib/templates";
 import { isManager, type Ctx } from "./base";
 
-/** A template filled in for one person: ready to paste into Gmail, or to use as the notes of a logged email. */
 export type FilledTemplate = { subject: string; body: string; notes: string; missing: MergeField[] };
 
 export type TemplateResult = { ok: true; template: TemplateRecord } | { ok: false; error: string };
 
-/**
- * Saved email wording, shared by the whole organization. Anyone can add a template and use any of them;
- * the person who wrote one, and owners and admins, can change or delete it. Nothing is ever sent from here.
- */
 export class TemplateService {
   constructor(private readonly repos: Repositories) {}
 
@@ -42,7 +37,6 @@ export class TemplateService {
     return this.repos.templates.delete(ctx.orgId, id);
   }
 
-  /** Fills a template in for a lead of this organization (or for whatever details are given). Null when the template or lead isn't there. */
   async fill(ctx: Ctx, templateId: string, who: { leadId?: string | null; details?: MergeValues }): Promise<FilledTemplate | null> {
     const t = await this.repos.templates.find(ctx.orgId, templateId);
     if (!t) return null;

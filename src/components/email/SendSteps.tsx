@@ -1,18 +1,12 @@
 import type { ReactNode } from "react";
 
-/**
- * The two things to do before an email counts: write and send it in Gmail, then mark it sent here.
- * OxynCRM never sends anything itself, so the first step is simply read and the second is the button.
- */
 export function SendSteps({
   firstName,
   worth,
   sendForm,
 }: {
   firstName: string;
-  /** What pressing "I've sent it" earns, in one plain line. */
   worth?: string;
-  /** The "I've sent it" form (a server action), rendered in step 2. */
   sendForm: ReactNode;
 }) {
   return (

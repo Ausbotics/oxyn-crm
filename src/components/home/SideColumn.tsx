@@ -19,24 +19,18 @@ type Props = {
   facts: ServerFacts;
   times: string[];
   total: number;
-  /** Your sent emails that were for a lead from the lead list. */
   leadEmails: number;
   rows: WeekRow[];
   leadTimes: string[];
-  /** Reminders due now (the longest overdue first). */
   followUps: DueItem[];
-  /** When you wrote follow-ups for reminders that were due. */
   followUpTimes: string[];
 };
 
-/** The right-hand column of Home: your numbers, this week's race, today's goals and your week of streak days. */
 export function SideColumn({ meId, facts, times, total, leadEmails, rows, leadTimes, followUps, followUpTimes }: Props) {
   const game = useMyGame(facts, times);
   const now = useNow();
   const streak = game?.streak ?? 0;
-  // True when you have sends from before the 90 days of `times`, so earlier days and weeks aren't "before you started".
   const olderSends = facts.sent > times.length;
-  // Streak at risk: after 5 pm, nothing sent today, and a streak to lose. Decided once per visit, so it never loops.
   const sentToday = !!now && sendDays(times).has(dayKey(now));
   const [atRisk, setAtRisk] = useState(false);
   const decided = useRef(false);

@@ -8,7 +8,6 @@ import { ChoiceGroup } from "./Choices";
 import { dayOptions, goalOptions, remindOptions } from "./Onboarding";
 import type { Settings } from "./options";
 
-/** "Follow-ups & goals" in Settings: the same choices as setup, saved with one button. */
 export function SettingsForm({ initial, showName = true }: { initial: Settings; showName?: boolean }) {
   const [state, action] = useActionState<SettingsState, FormData>(saveSettings, {});
   const [remind, setRemind] = useState(initial.followUpAuto ? "yes" : "no");
@@ -38,7 +37,6 @@ export function SettingsForm({ initial, showName = true }: { initial: Settings; 
         {remind === "yes" && <input type="hidden" name="followUpAuto" value="on" />}
       </div>
 
-      {/* Kept in the form either way, so choosing "No" never loses the days you picked. */}
       <div className="st-group" hidden={remind !== "yes"}>
         <p className="st-label" id="st-days">After how many days?</p>
         <ChoiceGroup name="followUpDays" labelId="st-days" options={dayOptions} value={days} onChange={setDays} compact />

@@ -17,11 +17,6 @@ import { appearanceGuide, followUpSettingsGuide, replayGuidesGuide, settingsOver
 import { sharesOverview, stopSharingGuide, type SharesFlags } from "@/lib/tours/shares";
 import { activityGuide, changeRoleGuide, inviteGuide, orgSettingsGuide, pauseGuide, resetLinkGuide, slackGuide, teamOverview, type TeamFlags } from "@/lib/tours/team";
 
-/**
- * One small component per page: it builds that page's steps from the same flags the page already worked out,
- * starts the overview once, and shows the Guide button. The words live in src/lib/tours/<page>.ts.
- */
-
 export function HomeGuide({ seen, ...f }: { seen: boolean } & HomeFlags) {
   const tour = usePageTour("home", homeOverview(f), { seen });
   return (
@@ -52,8 +47,6 @@ export function EmailGuide({ seen, ...f }: { seen: boolean } & EmailFlags) {
   );
 }
 
-/** Must sit inside the Leads page's tools (it opens the Add and Import pop-ups through them). */
-/** The Leads page's "⋯" menu: Import CSV and any extra actions (admins: export, delete), then the guides. */
 export function LeadsGuide({ seen, actions, ...f }: { seen: boolean; actions?: ReactNode } & LeadsFlags) {
   const tools = useLeadTools();
   const tour = usePageTour("leads", leadsOverview(f), { seen });
@@ -145,7 +138,6 @@ export function SettingsGuide({ seen, ...f }: { seen: boolean } & SettingsFlags)
   );
 }
 
-/** Team is for owners and admins only, so every step here is for them. `owner` adds what only an owner can do. */
 export function TeamGuide({ seen, ...f }: { seen: boolean } & TeamFlags) {
   const tour = usePageTour("team", teamOverview(f), { seen });
   return (
@@ -164,7 +156,6 @@ export function TeamGuide({ seen, ...f }: { seen: boolean } & TeamFlags) {
   );
 }
 
-/** The platform console (super admin only). Only the overview starts by itself; the lists have a Guide button. */
 export function AdminGuide({ seen, page }: { seen: boolean; page: AdminPage }) {
   const overview = page === "home" ? adminOverview() : page === "orgs" ? orgsGuide() : usersGuide();
   const tour = usePageTour("admin", overview, { seen: page === "home" ? seen : true });

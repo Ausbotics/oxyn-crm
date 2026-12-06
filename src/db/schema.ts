@@ -18,7 +18,6 @@ import {
 } from "drizzle-orm/pg-core";
 
 import {
-  EVENT_KINDS,
   FOLLOW_UP_RULES,
   INTERACTION_CHANNELS,
   LEAD_STAGES,
@@ -28,17 +27,10 @@ import {
   type NotifyPrefs,
 } from "@/domain/types";
 
-// The shared vocabulary lives in src/domain/types.ts; re-exported so older imports keep working.
 export * from "@/domain/types";
 
-// Every time is saved as "timestamp with time zone": Postgres keeps it as an exact moment in UTC.
-// Each person's browser turns it into their own local time (components/When.tsx).
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 const list = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(","));
-
-/* ------------------------------------------------------------------ */
-/* People and sign-in (the tables Better Auth reads and writes)        */
-/* ------------------------------------------------------------------ */
 
 export const users = pgTable(
   "users",
@@ -50,23 +42,18 @@ export const users = pgTable(
     image: text("image"),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
-    // Platform role (Better Auth admin plugin).
     role: text("role", { enum: PLATFORM_ROLES }).notNull().default("user"),
     banned: boolean("banned").default(false),
     banReason: text("ban_reason"),
     banExpires: ts("ban_expires"),
-    // Paused by their organization's admin. A paused person can't sign in.
     active: boolean("active").notNull().default(true),
-    // The sender's internet address, so their own clicks on their links are not counted.
     lastIp: text("last_ip"),
     lastIpAt: ts("last_ip_at"),
-    // Set once the person has finished the first-time setup. Null means "show it".
     onboardedAt: ts("onboarded_at"),
     followUpAuto: boolean("follow_up_auto").notNull().default(true),
     followUpDays: integer("follow_up_days").notNull().default(3),
-    followUpIf: text("follow_up_if", { enum: FOLLOW_UP_RULES }).notNull().default("not_opened"),
+    followUpIf: text("follow_up_if", { enum: FOLLOW_UP_RULES }).notNull().default("always"),
     dailyGoal: integer("daily_goal").notNull().default(3),
-    // Guided tours this person has already seen (keys from src/lib/tours/keys.ts).
     seenGuides: text("seen_guides").array().notNull().default(sql`'{}'::text[]`),
     notifyPrefs: jsonb("notify_prefs").$type<NotifyPrefs>().notNull().default(sql`'{}'::jsonb`),
   },
@@ -112,7 +99,6 @@ export const authAccounts = pgTable(
     accessTokenExpiresAt: ts("access_token_expires_at"),
     refreshTokenExpiresAt: ts("refresh_token_expires_at"),
     scope: text("scope"),
-    // Password hash (bcrypt) for email + password sign-in.
     password: text("password"),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
@@ -133,10 +119,6 @@ export const authVerifications = pgTable(
   (t) => [index("auth_verifications_identifier_idx").on(t.identifier)],
 );
 
-/* ------------------------------------------------------------------ */
-/* Organizations (tenants)                                             */
-/* ------------------------------------------------------------------ */
-
 export const organizations = pgTable("organizations", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -144,14 +126,15 @@ export const organizations = pgTable("organizations", {
   logo: text("logo"),
   metadata: text("metadata"),
   createdAt: ts("created_at").notNull().defaultNow(),
-  // Per-organization settings.
   slackWebhookUrl: text("slack_webhook_url"),
-  // Weekly targets everyone starts with; a person's own numbers (on members) replace them.
   goalActivities: integer("goal_activities"),
   goalMeetings: integer("goal_meetings"),
   timezone: text("timezone").notNull().default("Asia/Kolkata"),
-  // A paused organization can't be used by its members (set by the platform super admin).
+  lastWeeklySummaryWeek: text("last_weekly_summary_week"),
+  lastMorningPostOn: text("last_morning_post_on"),
   suspendedAt: ts("suspended_at"),
+  // The free trial of the top plan. New organizations (and existing ones on the day plans launched) get 7 days.
+  trialEndsAt: ts("trial_ends_at").default(sql`now() + interval '7 days'`),
 });
 
 export const members = pgTable(
@@ -166,12 +149,11 @@ export const members = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     role: text("role").notNull().default("member"),
     createdAt: ts("created_at").notNull().defaultNow(),
-    // Paused in THIS organization by its owner/admin (they can still use their other organizations).
     pausedAt: ts("paused_at"),
-    // This person's own Slack link in this organization (their personal morning message). Only they set it.
     slackWebhookUrl: text("slack_webhook_url"),
     goalActivities: integer("goal_activities"),
     goalMeetings: integer("goal_meetings"),
+    lastPersonalSlackOn: text("last_personal_slack_on"),
   },
   (t) => [unique("members_org_user_key").on(t.organizationId, t.userId), index("members_user_idx").on(t.userId)],
 );
@@ -196,10 +178,6 @@ export const invitations = pgTable(
   (t) => [index("invitations_org_idx").on(t.organizationId, t.status), index("invitations_email_idx").on(sql`lower(${t.email})`)],
 );
 
-/* ------------------------------------------------------------------ */
-/* Tracked emails                                                      */
-/* ------------------------------------------------------------------ */
-
 export const emails = pgTable(
   "emails",
   {
@@ -217,21 +195,13 @@ export const emails = pgTable(
     status: text("status", { enum: STATUSES }).notNull().default("draft"),
     createdAt: ts("created_at").notNull().defaultNow(),
     sentAt: ts("sent_at"),
-    firstOpenAt: ts("first_open_at"),
-    lastOpenAt: ts("last_open_at"),
-    openCount: integer("open_count").notNull().default(0),
-    maybeCount: integer("maybe_count").notNull().default(0),
-    clickCount: integer("click_count").notNull().default(0),
     shareToken: text("share_token"),
-    // Private notes the sender keeps about this email (markdown). Never shown on a shared link.
     notes: text("notes"),
-    // Follow-ups. thread_id is the first email of a chain (null = this one is the first); step is its place in the chain.
     threadId: text("thread_id"),
     step: integer("step").notNull().default(1),
     followUpAt: ts("follow_up_at"),
     followUpIf: text("follow_up_if", { enum: FOLLOW_UP_RULES }),
     followUpDoneAt: ts("follow_up_done_at"),
-    // When the sender said the person replied (set by hand; the app never reads Gmail). A reply ends the reminders.
     repliedAt: ts("replied_at"),
   },
   (t) => [
@@ -244,6 +214,9 @@ export const emails = pgTable(
     check("emails_follow_up_if_check", sql`${t.followUpIf} in (${list(FOLLOW_UP_RULES)})`),
     index("emails_follow_up_idx").on(t.ownerId, t.followUpAt).where(sql`${t.followUpAt} is not null and ${t.followUpDoneAt} is null`),
     index("emails_thread_idx").on(t.threadId),
+    index("emails_org_recipient_idx").on(t.orgId, sql`lower(${t.recipientEmail})`),
+    index("emails_org_sent_idx").on(t.orgId, t.sentAt),
+    index("emails_org_replied_idx").on(t.orgId, t.repliedAt).where(sql`${t.repliedAt} is not null`),
   ],
 );
 
@@ -260,48 +233,6 @@ export const links = pgTable(
   (t) => [unique("links_email_id_position_key").on(t.emailId, t.position)],
 );
 
-export const openEvents = pgTable(
-  "open_events",
-  {
-    id: bigserial("id", { mode: "number" }).primaryKey(),
-    emailId: text("email_id")
-      .notNull()
-      .references(() => emails.id, { onDelete: "cascade" }),
-    at: ts("at").notNull().defaultNow(),
-    userAgent: text("user_agent"),
-    kind: text("kind", { enum: EVENT_KINDS }).notNull(),
-    reason: text("reason"),
-  },
-  (t) => [
-    check("open_events_kind_check", sql`${t.kind} in (${list(EVENT_KINDS)})`),
-    index("open_events_email_kind_idx").on(t.emailId, t.kind, t.at),
-  ],
-);
-
-export const clickEvents = pgTable(
-  "click_events",
-  {
-    id: bigserial("id", { mode: "number" }).primaryKey(),
-    emailId: text("email_id")
-      .notNull()
-      .references(() => emails.id, { onDelete: "cascade" }),
-    linkId: integer("link_id").references(() => links.id, { onDelete: "set null" }),
-    at: ts("at").notNull().defaultNow(),
-    userAgent: text("user_agent"),
-    kind: text("kind", { enum: EVENT_KINDS }).notNull(),
-    reason: text("reason"),
-  },
-  (t) => [
-    check("click_events_kind_check", sql`${t.kind} in (${list(EVENT_KINDS)})`),
-    index("click_events_email_kind_idx").on(t.emailId, t.kind, t.at),
-    index("click_events_link_idx").on(t.linkId, t.kind),
-  ],
-);
-
-/**
- * Each organization's shared list of people to email. One person at a time can "hold" a lead
- * (they made a tracked email for it), and it becomes "contacted" once that email is marked as sent.
- */
 export const leads = pgTable(
   "leads",
   {
@@ -327,29 +258,40 @@ export const leads = pgTable(
     heldAt: ts("held_at"),
     emailId: text("email_id").references(() => emails.id, { onDelete: "set null" }),
     contactedAt: ts("contacted_at"),
-    // Where the lead stands after the first email (replied, interested, meeting, won, lost). Null until set.
     stage: text("stage", { enum: LEAD_STAGES }),
     stageAt: ts("stage_at"),
-    // What the deal is worth (whole currency units) and when it is expected to close.
     dealValue: integer("deal_value"),
     closeOn: date("close_on", { mode: "string" }),
   },
   (t) => [
     check("leads_deal_value_check", sql`${t.dealValue} is null or ${t.dealValue} >= 0`),
     check("leads_stage_check", sql`${t.stage} is null or ${t.stage} in (${list(LEAD_STAGES)})`),
-    // The same address can't be in one organization's list twice, whatever its capital letters.
     uniqueIndex("leads_org_email_key").on(t.orgId, sql`lower(${t.email})`),
     check("leads_contacted_needs_hold", sql`${t.contactedAt} is null or ${t.heldAt} is not null`),
     index("leads_state_idx").on(t.orgId, t.contactedAt, t.heldAt),
     index("leads_recent_idx").on(t.orgId, sql`${t.createdAt} desc`),
     index("leads_email_id_idx").on(t.emailId),
+    index("leads_org_stage_idx").on(t.orgId, t.stage, t.stageAt).where(sql`${t.stageAt} is not null`),
   ],
 );
 
-/**
- * Everything else that happens with a lead besides logged emails: a LinkedIn message, a call, WhatsApp, a meeting,
- * an informal chat. Written by hand; it also keeps a lead from counting as "gone quiet".
- */
+export const leadStageEvents = pgTable(
+  "lead_stage_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    leadId: text("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    fromStage: text("from_stage"),
+    toStage: text("to_stage"),
+    at: ts("at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("lead_stage_events_org_time_idx").on(t.orgId, t.at),
+    index("lead_stage_events_lead_idx").on(t.leadId, t.at),
+  ],
+);
+
 export const leadInteractions = pgTable(
   "lead_interactions",
   {
@@ -361,22 +303,20 @@ export const leadInteractions = pgTable(
     note: text("note").notNull().default(""),
     happenedAt: ts("happened_at").notNull().defaultNow(),
     createdAt: ts("created_at").notNull().defaultNow(),
-    // "Remind me to follow up on this": the day (start of day), and when it was finished.
     remindAt: ts("remind_at"),
     reminderDoneAt: ts("reminder_done_at"),
+    requestId: text("request_id"),
   },
   (t) => [
     check("lead_interactions_channel_check", sql`${t.channel} in (${list(INTERACTION_CHANNELS)})`),
     index("lead_interactions_lead_idx").on(t.orgId, t.leadId, sql`${t.happenedAt} desc`),
+    index("lead_interactions_org_time_idx").on(t.orgId, sql`${t.happenedAt} desc`),
+    index("lead_interactions_org_user_idx").on(t.orgId, t.userId, t.happenedAt),
+    uniqueIndex("lead_interactions_request_key").on(t.orgId, t.requestId).where(sql`${t.requestId} is not null`),
     index("lead_interactions_remind_idx").on(t.userId, t.remindAt).where(sql`${t.remindAt} is not null and ${t.reminderDoneAt} is null`),
   ],
 );
 
-/**
- * A campaign: a push over a stretch of days with targets for kinds of activity (50 emails, 30 LinkedIn messages,
- * 5 meetings). Progress is counted from the emails sent and touchpoints logged in that stretch, optionally only on
- * leads with one tag.
- */
 export const campaigns = pgTable(
   "campaigns",
   {
@@ -398,7 +338,6 @@ export const campaignTargets = pgTable(
   {
     id: text("id").primaryKey(),
     campaignId: text("campaign_id").notNull().references(() => campaigns.id, { onDelete: "cascade" }),
-    // "email" or one of the touchpoint channels.
     kind: text("kind").notNull(),
     target: integer("target").notNull(),
   },
@@ -408,10 +347,6 @@ export const campaignTargets = pgTable(
   ],
 );
 
-/**
- * Saved email wording the whole organization can use. `subject` and `body` may hold merge fields such as
- * {{first_name}} or {{company}} (see src/lib/templates.ts). Nothing is sent from here.
- */
 export const emailTemplates = pgTable(
   "email_templates",
   {
@@ -429,10 +364,6 @@ export const emailTemplates = pgTable(
   (t) => [index("email_templates_org_idx").on(t.orgId, t.name)],
 );
 
-/* ------------------------------------------------------------------ */
-/* Notifications, sharing, activity log                                */
-/* ------------------------------------------------------------------ */
-
 export const notifications = pgTable(
   "notifications",
   {
@@ -441,7 +372,6 @@ export const notifications = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    // e.g. "open", "click", "follow_up", "lead", "team", "share", "system"
     kind: text("kind").notNull(),
     title: text("title").notNull(),
     body: text("body"),
@@ -455,10 +385,6 @@ export const notifications = pgTable(
   ],
 );
 
-/**
- * A share: either a public read-only link (token) or a share with one teammate (recipientUserId).
- * kind says what is shared; targetId is that thing's id (email id, lead id, or null for org-wide reports).
- */
 export const shares = pgTable(
   "shares",
   {
@@ -503,14 +429,10 @@ export const auditLogs = pgTable(
   (t) => [index("audit_logs_org_recent_idx").on(t.orgId, sql`${t.createdAt} desc`)],
 );
 
-/* ------------------------------------------------------------------ */
-/* Payments (provider-neutral records; Dodo Payments fills them)       */
-/* ------------------------------------------------------------------ */
-
 export const payCustomers = pgTable(
   "pay_customers",
   {
-    id: text("id").primaryKey(), // the provider's customer id
+    id: text("id").primaryKey(),
     orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
     provider: text("provider").notNull(),
     email: text("email").notNull(),
@@ -523,7 +445,7 @@ export const payCustomers = pgTable(
 export const payPayments = pgTable(
   "pay_payments",
   {
-    id: text("id").primaryKey(), // the provider's payment id
+    id: text("id").primaryKey(),
     orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
     provider: text("provider").notNull(),
     customerId: text("customer_id"),
@@ -535,6 +457,7 @@ export const payPayments = pgTable(
     actionUrl: text("action_url"),
     metadata: jsonb("metadata").$type<Record<string, string>>().notNull().default({}),
     createdAt: ts("created_at").notNull().defaultNow(),
+    providerUpdatedAt: ts("provider_updated_at"),
   },
   (t) => [index("pay_payments_org_idx").on(t.orgId, sql`${t.createdAt} desc`)],
 );
@@ -565,14 +488,16 @@ export const paySubscriptions = pgTable(
     status: text("status").notNull(),
     currentPeriodEnd: ts("current_period_end"),
     cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    // Users bought on top of the ones the plan includes (the "Extra user" add-on quantity).
+    extraUsers: integer("extra_users").notNull().default(0),
     updatedAt: ts("updated_at").notNull().defaultNow(),
+    providerUpdatedAt: ts("provider_updated_at"),
   },
   (t) => [index("pay_subscriptions_org_idx").on(t.orgId)],
 );
 
-/** Webhook events already acted on, so a provider that sends one twice only changes things once. */
 export const payWebhookEvents = pgTable("pay_webhook_events", {
   eventId: text("event_id").primaryKey(),
   provider: text("provider").notNull(),
   processedAt: ts("processed_at").notNull().defaultNow(),
-});
+}, (t) => [index("pay_webhook_events_processed_idx").on(t.processedAt)]);

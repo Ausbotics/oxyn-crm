@@ -20,7 +20,6 @@ import { ArrivalMoments } from "@/components/touch/ArrivalMoments";
 export default async function EmailPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireUser();
   const { id } = await params;
-  // Only an email of this organization, and only the sender's own, an admin's, or one shared with this person (read-only).
   const data = await (await service(EmailService)).detail(ctxOf(me), id);
   if (!data) notFound();
   const { email, readOnly } = data;
@@ -32,8 +31,6 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
   const displayName = email.recipientName || email.recipientEmail;
   const firstName = email.recipientName?.split(" ")[0] || "";
 
-  // The pieces below are all built here, on the server. EmailDetail decides which ones to
-  // show, so it can flip between "sent" and "not sent" the moment a button is pressed.
   const notes = email.notes && !readOnly ? (
     <section className="card" aria-labelledby="notes-heading" data-tour="email-notes">
       <div className="card-head">
@@ -44,7 +41,6 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
     </section>
   ) : null;
 
-  // Follow-ups: the card is for the sender, on a sent email. The chain shows to anyone who can see the email.
   const next = data.chain.find((c) => c.step === email.step + 1) ?? null;
   const followCard =
     isMine && sent ? (

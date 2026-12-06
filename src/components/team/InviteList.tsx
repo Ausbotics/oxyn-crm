@@ -15,13 +15,11 @@ export type PendingInvite = {
   link: string;
   expiresAt: string;
   expired: boolean;
-  /** "3 days left", "Expired 2 days ago" */
   when: string;
 };
 
 const ROLE_LABEL = { owner: "Owner", admin: "Admin", member: "Member" } as const;
 
-/** Invites nobody has used yet: copy the link again, make a new link, or cancel. */
 export function InviteList({ invites }: { invites: PendingInvite[] }) {
   const [gone, hide] = useOptimistic<string[], string>([], (list, id) => [...list, id]);
   const shown = invites.filter((i) => !gone.includes(i.id));

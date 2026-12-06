@@ -5,13 +5,11 @@ import { inviteMember, type InviteState } from "@/app/team-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { InviteNotice } from "./InviteNotice";
 
-/** Invite by email and role. The answer is a link to copy and send. */
 export function InviteForm({ canInviteOwner }: { canInviteOwner: boolean }) {
   const [state, action] = useActionState<InviteState, FormData>(inviteMember, {});
   const [hidden, setHidden] = useState<number | undefined>(undefined);
   const [formKey, setFormKey] = useState(0);
 
-  // A new link: clear the form for the next person.
   useEffect(() => {
     if (state.link) setFormKey((k) => k + 1);
   }, [state.link, state.at]);

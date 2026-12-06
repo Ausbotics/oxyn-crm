@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 
-/** Shown when a page couldn't load (usually the database was slow for a moment). */
 export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error("[tracker] page could not load", error);

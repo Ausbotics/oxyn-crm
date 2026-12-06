@@ -5,10 +5,6 @@ import type { FollowUpPick } from "@/lib/follow-up-time";
 import type { LeadPick } from "@/lib/leads";
 import { openTrackEmail } from "./events";
 
-/**
- * Any button that opens the "Log an email" form. Pass `lead` to start from a lead on the team list,
- * or `followUp` to write the next email in a chain (same person, address fixed).
- */
 export function TrackButton({
   className = "btn btn-primary",
   children,
@@ -20,7 +16,6 @@ export function TrackButton({
   children: ReactNode;
   lead?: LeadPick;
   followUp?: FollowUpPick;
-  /** Where a guide can point (data-tour). */
   tour?: string;
 }) {
   return (

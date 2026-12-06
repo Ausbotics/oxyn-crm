@@ -4,7 +4,6 @@ import { useState } from "react";
 import { saveConsent } from "@/lib/client/consent";
 import type { Consent } from "@/lib/consent";
 
-/** The same choices as the banner, on the /cookies page, so they can be changed any time. */
 export function ConsentControls({ initial }: { initial: Consent | null }) {
   const [prefs, setPrefs] = useState(initial?.preferences ?? false);
   const [analytics, setAnalytics] = useState(initial?.analytics ?? false);

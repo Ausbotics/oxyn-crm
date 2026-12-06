@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { DitherSun } from "./DitherSun";
 
-/** The close: one last line, and the one action. Behind it, the hero's dotted ball rises over the footer. */
 export function Closing() {
   return (
     <section className="ld-section ld-close" aria-labelledby="close-title">

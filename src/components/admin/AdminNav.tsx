@@ -10,7 +10,6 @@ const ITEMS = [
   { href: "/admin/activity", label: "Activity" },
 ];
 
-/** The platform console's sections. */
 export function AdminNav() {
   const path = usePathname();
   return (

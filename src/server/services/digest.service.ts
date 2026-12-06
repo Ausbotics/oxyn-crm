@@ -1,29 +1,35 @@
 import "server-only";
 import { startOfDayAgoIn, startOfDayIn, startOfMonthIn } from "@/lib/org-time";
+import type { Pipeline } from "@/lib/deals";
 import type { DigestExtra } from "@/lib/slack";
 import type { Repositories } from "@/server/repositories";
 
-/**
- * A lead counts as gone quiet when it was emailed this many days ago and nothing has happened since. The morning digest
- * names the ones that crossed this line since the day before (so the same list isn't repeated every morning)
- * and says how many are quiet in all.
- */
 export const COLD_AFTER_DAYS = 7;
 const COLD_SHOWN = 5;
 const DAY = 86_400_000;
 
-/**
- * The extras of the morning digest, for one organization: leads that went quiet and how yesterday went
- * (yesterday is the organization's own calendar day). The follow-ups due come from SlackDeliveryService.dueByPerson.
- * Read-only, and only ever one organization's numbers.
- */
+export type DigestTeamParts = {
+  names: Map<string, string>;
+  yesterday: DigestExtra["yesterday"];
+  pipeline: Pipeline;
+};
+
 export class DigestService {
   constructor(private readonly repos: Repositories) {}
 
   async extras(orgId: string, timeZone: string, now: Date = new Date(), only?: { heldBy: string }): Promise<DigestExtra> {
-    const [team, cold, counts, pipeline] = await Promise.all([
+    const [team, cold] = await Promise.all([this.teamParts(orgId, timeZone, now), this.coldRows(orgId, now, only?.heldBy)]);
+    return { cold: shapeCold(cold, team.names, now), pipeline: team.pipeline, yesterday: team.yesterday };
+  }
+
+  async forPerson(orgId: string, team: DigestTeamParts, heldBy: string, now: Date = new Date()): Promise<DigestExtra> {
+    const cold = await this.coldRows(orgId, now, heldBy);
+    return { cold: shapeCold(cold, team.names, now), pipeline: team.pipeline, yesterday: team.yesterday, pipelineLabel: "Team pipeline" };
+  }
+
+  async teamParts(orgId: string, timeZone: string, now: Date = new Date()): Promise<DigestTeamParts> {
+    const [team, counts, pipeline] = await Promise.all([
       this.repos.members.listActive(orgId),
-      this.repos.leads.cold(orgId, { before: new Date(now.getTime() - COLD_AFTER_DAYS * DAY), since: new Date(now.getTime() - (COLD_AFTER_DAYS + 1) * DAY), limit: COLD_SHOWN, heldBy: only?.heldBy }),
       this.repos.stats.countsByOwner(orgId, new Date(startOfDayAgoIn(now.getTime(), 1, timeZone)), new Date(startOfDayIn(now.getTime(), timeZone))),
       this.repos.leads.pipeline(orgId, new Date(startOfMonthIn(now.getTime(), timeZone))),
     ]);
@@ -32,24 +38,27 @@ export class DigestService {
       .filter((c) => names.has(c.ownerId) && c.sent > 0)
       .map((c) => ({ name: names.get(c.ownerId)!, sent: c.sent }))
       .sort((a, b) => b.sent - a.sent || a.name.localeCompare(b.name));
-    return {
-      cold: {
-        total: cold.total,
-        fresh: cold.fresh,
-        afterDays: COLD_AFTER_DAYS,
-        shown: cold.rows.map((l) => ({
-          id: l.id,
-          label: l.name?.trim() || l.email,
-          company: l.company ?? null,
-          days: Math.max(COLD_AFTER_DAYS, Math.floor((now.getTime() - (l.contactedAt?.getTime() ?? now.getTime())) / DAY)),
-          by: l.heldBy ? (names.get(l.heldBy) ?? null) : null,
-        })),
-      },
-      pipeline,
-      yesterday: rows.length ? { total: rows.reduce((n, r) => n + r.sent, 0), rows } : null,
-    };
+    return { names, pipeline, yesterday: rows.length ? { total: rows.reduce((n, r) => n + r.sent, 0), rows } : null };
+  }
+
+  private coldRows(orgId: string, now: Date, heldBy?: string) {
+    return this.repos.leads.cold(orgId, { before: new Date(now.getTime() - COLD_AFTER_DAYS * DAY), since: new Date(now.getTime() - (COLD_AFTER_DAYS + 1) * DAY), limit: COLD_SHOWN, heldBy });
   }
 }
 
-/** True when the digest has nothing to say besides the follow-ups. */
+function shapeCold(cold: Awaited<ReturnType<Repositories["leads"]["cold"]>>, names: Map<string, string>, now: Date): NonNullable<DigestExtra["cold"]> {
+  return {
+    total: cold.total,
+    fresh: cold.fresh,
+    afterDays: COLD_AFTER_DAYS,
+    shown: cold.rows.map((l) => ({
+      id: l.id,
+      label: l.name?.trim() || l.email,
+      company: l.company ?? null,
+      days: Math.max(COLD_AFTER_DAYS, Math.floor((now.getTime() - (l.contactedAt?.getTime() ?? now.getTime())) / DAY)),
+      by: l.heldBy ? (names.get(l.heldBy) ?? null) : null,
+    })),
+  };
+}
+
 export const digestIsEmpty = (e: DigestExtra): boolean => !(e.cold && e.cold.fresh > 0) && !(e.yesterday && e.yesterday.total > 0);

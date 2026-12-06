@@ -1,15 +1,83 @@
-/** Counts over a stretch of time, for goals, the Monday summary and exports. Every method takes the organization id. */
-export type PersonActivity = { userId: string; activities: number; meetings: number };
-export type DealTotals = { won: number; wonValue: number; reachedMeeting: number };
-export type ExportActivity = { at: Date; kind: string; person: string | null; leadEmail: string; leadName: string | null; note: string; followUp: boolean; replied: boolean };
+import type { LeadStage, LeadState } from "@/lib/leads";
+
+export type PersonActivity = {
+  userId: string;
+  activities: number;
+  meetings: number;
+};
+export type DealTotals = {
+  won: number;
+  wonValue: number;
+  reachedMeeting: number;
+};
+export type ExportActivity = {
+  at: Date;
+  kind: string;
+  person: string | null;
+  leadEmail: string;
+  leadName: string | null;
+  note: string;
+  followUp: boolean;
+  replied: boolean;
+};
+export type ExportLead = {
+  email: string;
+  name: string | null;
+  company: string | null;
+  city: string | null;
+  state: LeadState;
+  country: string | null;
+  industry: string | null;
+  source: string | null;
+  tags: string | null;
+  stage: LeadStage | null;
+  dealValue: number | null;
+  closeOn: string | null;
+  activities: number;
+  contactedAt: Date | null;
+  notes: string | null;
+  createdAt: Date;
+};
+export type ExportPayment = {
+  id: string;
+  createdAt: Date;
+  status: string;
+  amountMinor: number;
+  currency: string;
+  refundedMinor: number;
+  description: string | null;
+};
+
+export type ExportCursor = { at: string; id: string };
+export type ExportPage<T> = { rows: T[]; next: ExportCursor | null };
 
 export interface ReportRepository {
-  /** Per person between `from` and `to`: emails sent plus touchpoints logged (activities) and meetings logged. */
-  perPerson(orgId: string, from: Date, to: Date): Promise<PersonActivity[]>;
-  /** Emails that got a marked reply between `from` and `to`. */
+  perPerson(
+    orgId: string,
+    from: Date,
+    to: Date,
+    userId?: string,
+  ): Promise<PersonActivity[]>;
   replies(orgId: string, from: Date, to: Date): Promise<number>;
-  /** Leads that moved to Won (with their deal value) or to Meeting between `from` and `to`. */
   deals(orgId: string, from: Date, to: Date): Promise<DealTotals>;
-  /** Everything logged on leads (emails sent and touchpoints), newest first. */
-  activities(orgId: string, limit: number): Promise<ExportActivity[]>;
+  exportLeads(
+    orgId: string,
+    after: ExportCursor | null,
+    limit: number,
+  ): Promise<ExportPage<ExportLead>>;
+  exportEmails(
+    orgId: string,
+    after: ExportCursor | null,
+    limit: number,
+  ): Promise<ExportPage<ExportActivity>>;
+  exportTouchpoints(
+    orgId: string,
+    after: ExportCursor | null,
+    limit: number,
+  ): Promise<ExportPage<ExportActivity>>;
+  exportPayments(
+    orgId: string,
+    after: ExportCursor | null,
+    limit: number,
+  ): Promise<ExportPage<ExportPayment>>;
 }

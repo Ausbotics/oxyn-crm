@@ -39,7 +39,6 @@ export function LeadCard({ calm }: { calm: boolean }) {
   );
 }
 
-/** Bigger moments: leaderboard climb, medal, daily goals, lead claimed. */
 export function MoreMoments({ calm }: { calm: boolean }) {
   return (
     <>

@@ -2,7 +2,6 @@
 
 import { CopyTextButton } from "@/components/Copy";
 
-/** Shown after making an invite link: the link to send, ready to copy. The app never sends email itself. */
 export function InviteNotice({ email, url, onHide }: { email: string; url: string; onHide?: () => void }) {
   return (
     <section className="notice notice-info invite-notice" role="status" aria-label="Invite link" data-tour="invite-notice">

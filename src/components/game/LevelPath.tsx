@@ -7,13 +7,6 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 
 type Stop = { n: number; state: LevelMarkState; size: "lg" | "xl" };
 
-/**
- * A short path of levels around yours: the prize just behind you, the one you are on, the next, and the one after.
- * On Level 1 nothing is behind you, so two later levels follow instead (there are always four).
- * Each prize has its name under it. The line between stops is solid (in the colour of your prize) where you have been,
- * part-filled towards the next level, and dashed beyond.
- * `total` is only used to say where you stand; without it, it is worked out.
- */
 export function LevelPath({ level, total }: { level: Level; total?: number }) {
   const n = level.level;
   const have = total ?? level.to - level.toGo;

@@ -3,12 +3,6 @@
 import type { ReactNode } from "react";
 import { Announce, Obj, useAfter, withReplay } from "./parts";
 
-/**
- * The compact corner card (about 0.6 seconds): slides in from the bottom right while its badge pops.
- * Use it when a full moment is too much. `placement="stage"` keeps it inside its parent (for the showroom).
- * `onDone` runs after `stayMs`, so the page can remove it. Change `play` to slide it in again;
- * pass `onReplay` to make the badge a Play again button.
- */
 function CelebrateToastInner({
   badge,
   title,

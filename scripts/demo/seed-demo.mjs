@@ -1,18 +1,15 @@
-// Seeds the "Northwind Studio" demo organization into the local openrate_dev database ONLY.
-// Needs the app running on BASE (default http://localhost:3118) so people are made through Better Auth.
-// Safe to run again: the demo organization's data is deleted and rebuilt.
 import pg from "pg";
 import { randomBytes } from "node:crypto";
 
 const BASE = process.env.DEMO_BASE || "http://localhost:3118";
-const DB = "postgres://ashish@localhost:5432/openrate_dev?sslmode=disable";
+const DB = "postgres://ashish@localhost:5432/oxyn_dev?sslmode=disable";
 const PASSWORD = "northwind-demo-2026";
 const SLUG = "northwind-demo";
 
 const client = new pg.Client({ connectionString: DB });
 await client.connect();
 const who = (await client.query("select current_database() d")).rows[0].d;
-if (who !== "openrate_dev") throw new Error("Refusing to run: connected to " + who);
+if (who !== "oxyn_dev") throw new Error("Refusing to run: connected to " + who);
 const q = (s, p) => client.query(s, p);
 const id = (n = 10) => randomBytes(n).toString("hex").slice(0, n);
 
@@ -34,10 +31,8 @@ async function api(path, body, jar) {
   return { ok: res.ok, status: res.status, json: await res.json().catch(() => null) };
 }
 
-// 1. Remove the old demo organization (everything under it goes with it).
 await q("delete from organizations where slug = $1", [SLUG]);
 
-// 2. People, through the real sign-up (skipped when they already exist), then signed in.
 const jars = {};
 for (const p of PEOPLE) {
   jars[p.email] = {};
@@ -50,7 +45,6 @@ const uid = {};
 for (const p of PEOPLE) uid[p.email] = (await q("select id from users where email=$1", [p.email])).rows[0].id;
 await q("delete from notifications where user_id = any($1)", [Object.values(uid)]);
 
-// 3. The organization, created by the owner; the others join as members.
 const owner = PEOPLE[0];
 const org = await api("/organization/create", { name: "Northwind Studio", slug: SLUG }, jars[owner.email]);
 if (!org.ok) throw new Error("org create failed " + JSON.stringify(org.json));
@@ -64,7 +58,6 @@ for (const p of PEOPLE) {
 }
 console.log("org", orgId);
 
-// 4. Logged emails over about three weeks (all marked sent; a few drafts come with the held leads below).
 const NOW = new Date();
 const FIRST = ["Elena", "Marcus", "Sofia", "Jonas", "Amara", "Leo", "Nadia", "Oskar", "Hana", "Ravi", "Clara", "Mateo", "Ines", "Felix", "Yuki", "Bruno", "Alma", "Idris", "Greta", "Kofi", "Lucia", "Anders", "Mei", "Tariq", "Noor", "Viktor", "Esme", "Dario", "Freya", "Hugo"];
 const LAST = ["Hartmann", "Delacroix", "Nakamura", "Bianchi", "Osei", "Kowalski", "Marlowe", "Vargas", "Lindgren", "Haddad", "Sorensen", "Petrov", "Moreau", "Adeyemi", "Castillo", "Fischer", "Tanaka", "Rossi", "Novak", "Quinn"];
@@ -77,7 +70,6 @@ const pad = (n) => String(n).padStart(2, "0");
 
 const isoDayOffset = (d) => { const x = new Date(NOW); x.setDate(x.getDate() - d); return x; };
 const atHour = (base, h, m = 0) => { const x = new Date(base); x.setHours(0, 0, 0, 0); x.setTime(x.getTime() + (h * 60 + m) * 60000); return x; };
-// Local (Asia/Kolkata-ish, the machine's zone) hours are what the app shows, so use the machine's local day starts.
 
 const used = new Set();
 const mk = () => {
@@ -97,7 +89,7 @@ for (const p of PEOPLE) {
     const wk = day.getDay();
     const weekend = wk === 0 || wk === 6;
     if (weekend && !(d === 0 && p.role === "owner")) continue;
-    if (p.role !== "owner" && rnd() < 0.08) continue; // teammates skip a few days; the owner keeps a streak
+    if (p.role !== "owner" && rnd() < 0.08) continue;
     const n = weekend ? 2 : perDay[0] + Math.floor(rnd() * (perDay[1] - perDay[0] + 1));
     for (let i = 0; i < n; i++) {
       const r = mk();
@@ -107,14 +99,12 @@ for (const p of PEOPLE) {
     }
   }
 }
-// A handful of the owner's older emails have a follow-up due today.
 const mine = emails.filter((e) => e.ownerEmail === owner.email && e.age >= 3 && e.age <= 8);
 for (const e of mine.slice(0, 4)) e.followDue = new Date(NOW.getTime() - (1 + rnd() * 4) * 3600000);
 while (emails.filter((e) => e.followDue).length < 4) {
   const e = emails.find((x) => x.ownerEmail === owner.email && x.age >= 3 && x.age <= 9 && !x.followDue);
   e.followDue = new Date(NOW.getTime() - (1 + rnd() * 4) * 3600000);
 }
-// The email shown in the demo: the owner's, a few days back, to a lead from the shared list (see the leads below).
 const star = emails.find((e) => e.ownerEmail === owner.email && e.age >= 1 && e.age <= 3 && !e.followDue);
 star.name = "Elena Hartmann"; star.email = "elena.hartmann@brightwave.example"; star.company = "Brightwave";
 star.label = "Proposal for the spring campaign";
@@ -131,9 +121,6 @@ for (const e of emails) {
   eid[e.id] = e;
 }
 
-// A short follow-up chain on the demo email's thread is skipped on purpose (keeps the page calm).
-
-// 5. Leads: about 15, some held (draft email) and some contacted (sent email).
 const LEADS = [];
 const leadNames = ["Ada Whitfield", "Boris Lemaire", "Camille Duarte", "Dev Malhotra", "Esther Nilsson", "Farid Karimi", "Gwen Abbott", "Hiro Matsuda", "Isla McKenna", "Jules Archer", "Kira Voss", "Lars Engström", "Mila Santos", "Niko Laurent", "Opal Hayes"];
 const leadCo = ["Juniper Labs", "Copperfield", "Maple & Main", "Skyline Print", "Northgate Foods", "Blue Harbor", "Atlas Goods", "Wildflower Co", "Granite Peak", "Sundial Studio", "Kettle & Co", "Meridian Works", "Thistle Design", "Lantern House", "Foxglove"];
@@ -143,7 +130,6 @@ for (let i = 0; i < 15; i++) {
   const [first, last] = leadNames[i].split(" ");
   LEADS.push({ id: id(12), email: `${first}.${last}@${leadCo[i].toLowerCase().replace(/[^a-z]/g, "")}.example`.toLowerCase(), name: leadNames[i], company: leadCo[i], title: pick(titles), industry: pick(inds), city: pick(["Lisbon", "Austin", "Leeds", "Toronto", "Berlin"]), by: uid[owner.email], created: isoDayOffset(10 - (i % 8)) });
 }
-// Contacted: leads 0-3, linked to real sent emails of teammates, plus Elena (the demo email). Held: leads 4-6, linked to new drafts.
 const sentPool = emails.filter((e) => !e.keep && e.age >= 1).slice(40, 60);
 for (let i = 0; i < 4; i++) {
   const e = sentPool[i]; const L = LEADS[i];
@@ -168,7 +154,6 @@ for (let i = 7; i < 15; i++) {
     [L.id, orgId, L.email, L.name, L.company, L.title, L.industry, L.city, L.by, L.created]);
 }
 
-// 6. Notifications for the owner, and a teammate share.
 const ownerId = uid[owner.email];
 const notes = [
   ["lead", "Elena Hartmann is contacted", "Brightwave · locked for you on the lead list", "/leads", 14, false],

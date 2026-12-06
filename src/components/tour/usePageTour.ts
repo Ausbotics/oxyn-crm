@@ -7,7 +7,6 @@ import { markGuideSeen } from "@/app/guide-actions";
 import type { GuideKey } from "@/lib/tours/keys";
 import type { TourStep } from "./types";
 
-/** Only one tour on screen at a time, across the whole app. */
 let active: Driver | null = null;
 
 const sel = (anchor: string) => `[data-tour="${anchor}"]`;
@@ -32,7 +31,6 @@ function waitFor(anchor: string, ms = 1500): Promise<void> {
 
 function play(steps: TourStep[], onEnd?: () => void) {
   if (active) return;
-  // Steps whose anchor isn't on screen (phone vs desktop variants) are dropped, unless they prepare their own surface.
   const usable = steps.filter((s) => !s.anchor || s.prepare || visible(s.anchor));
   if (!usable.length) return;
 
@@ -52,7 +50,7 @@ function play(steps: TourStep[], onEnd?: () => void) {
     stagePadding: 6,
     stageRadius: 14,
     smoothScroll: true,
-    popoverClass: "ot-tour",
+    popoverClass: "oxyn-tour",
     steps: usable.map(toDrive),
     onNextClick: async (_el, _step, { driver: drv }) => {
       const next = usable[(drv.getActiveIndex() ?? 0) + 1];
@@ -85,13 +83,6 @@ function play(steps: TourStep[], onEnd?: () => void) {
   } else d.drive();
 }
 
-/**
- * The page's guide.
- * - `start()` plays the overview. It starts by itself once per person when `ready` is true and
- *   the person hasn't seen `key` yet (`seen` comes from the server: user.seenGuides). Done, close,
- *   Esc and clicking outside all mark it seen.
- * - `run(steps)` plays a task guide on demand. It never starts by itself and never marks anything seen.
- */
 export function usePageTour(key: GuideKey, overview: TourStep[], opts: { ready?: boolean; seen: boolean }) {
   const ready = opts.ready ?? true;
   const seenRef = useRef(opts.seen);
@@ -111,7 +102,6 @@ export function usePageTour(key: GuideKey, overview: TourStep[], opts: { ready?:
 
   useEffect(() => {
     if (!ready || seenRef.current) return;
-    // Let the page settle (fonts, first paint) before the spotlight appears.
     const t = window.setTimeout(start, 700);
     return () => window.clearTimeout(t);
   }, [ready, start]);

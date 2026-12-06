@@ -1,7 +1,5 @@
 "use server";
 
-/** The platform console's buttons. Each one checks the super admin twice: here and in PlatformService. */
-
 import { revalidatePath } from "next/cache";
 import { requireSuperAdmin } from "@/lib/auth";
 import { service } from "@/server/services/base";
@@ -16,7 +14,7 @@ async function run(what: string, fn: (p: PlatformService, actor: { id: string; n
     await fn(await service(PlatformService), { id: me.id, name: me.name });
   } catch (err) {
     if (err instanceof TeamError) return { error: err.message };
-    console.error(`[openrate] platform: ${what}`, err);
+    console.error(`[oxyn] platform: ${what}`, err);
     return { error: "Something went wrong just now. Please try again." };
   }
   revalidatePath("/admin", "layout");
@@ -44,7 +42,6 @@ export async function deleteUserForever(userId: string): Promise<Result> {
   return run("delete user", (p, a) => p.deleteUser(a, userId));
 }
 
-/** Before "Open as owner": checks, notes it in the activity list, and says whose eyes to borrow. */
 export async function prepareOpenAsOwner(orgId: string): Promise<Result & { userId?: string }> {
   const me = await requireSuperAdmin();
   try {
@@ -52,12 +49,11 @@ export async function prepareOpenAsOwner(orgId: string): Promise<Result & { user
     return { userId: owner.userId };
   } catch (err) {
     if (err instanceof TeamError) return { error: err.message };
-    console.error("[openrate] platform: open as owner", err);
+    console.error("[oxyn] platform: open as owner", err);
     return { error: "Something went wrong just now. Please try again." };
   }
 }
 
-/** Before "View as": checks and notes it in the activity list. */
 export async function prepareViewAs(userId: string): Promise<Result> {
   const me = await requireSuperAdmin();
   try {
@@ -65,12 +61,11 @@ export async function prepareViewAs(userId: string): Promise<Result> {
     return {};
   } catch (err) {
     if (err instanceof TeamError) return { error: err.message };
-    console.error("[openrate] platform: view as", err);
+    console.error("[oxyn] platform: view as", err);
     return { error: "Something went wrong just now. Please try again." };
   }
 }
 
-/** A password reset link for any person (shown to the platform admin to pass on; nothing is emailed). */
 export async function makeResetLinkForUser(userId: string): Promise<Result & { url?: string; expiresAt?: string }> {
   const me = await requireSuperAdmin();
   try {
@@ -78,7 +73,7 @@ export async function makeResetLinkForUser(userId: string): Promise<Result & { u
     return { url: link.url, expiresAt: link.expiresAt.toISOString() };
   } catch (err) {
     if (err instanceof TeamError) return { error: err.message };
-    console.error("[openrate] platform: reset link", err);
+    console.error("[oxyn] platform: reset link", err);
     return { error: "Something went wrong just now. Please try again." };
   }
 }

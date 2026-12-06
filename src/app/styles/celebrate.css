@@ -1,8 +1,3 @@
-/* Celebrations: short, springy, flat. Level up, new prize, points, streak and the small corner card.
-   No glows, no gradients. Every motion is a CSS keyframe. Calm mode (the .cel-calm class, or the device's
-   "reduce motion" setting) removes all movement: plain fades only, and sparkles and shadows are hidden. */
-
-/* One set of easing curves for every celebration (this file, celebrate-moments.css and celebrate-small.css). */
 :root {
   --cel-spring: cubic-bezier(.34, 1.56, .64, 1);
   --cel-out: cubic-bezier(.22, 1, .36, 1);
@@ -17,7 +12,6 @@
 .cel-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @keyframes cel-fade { from { opacity: 0; } to { opacity: 1; } }
 
-/* ---------- The page ---------- */
 .cel-page { display: flex; flex-direction: column; gap: 24px; max-width: 880px; margin: 0 auto; min-width: 0; }
 .cel-head { display: flex; flex-direction: column; gap: 6px; }
 .cel-lead, .cel-desc, .cel-timing, .cel-sub { margin: 0; color: var(--a-ink-3); font-size: 14px; line-height: 1.5; }
@@ -45,7 +39,6 @@
 @media (min-width: 761px) { .cel-stage { height: 380px; min-height: 0; } }
 @media (max-width: 760px) { .cel-grid { grid-template-columns: minmax(0, 1fr); } }
 
-/* ---------- The main object: tap it to play again ---------- */
 .cel-objwrap { position: relative; display: inline-block; transition: transform 200ms var(--cel-out), filter 200ms var(--cel-out); }
 .cel-obj-block { display: block; width: 100%; }
 .cel-obj { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 14px; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -55,26 +48,21 @@
 }
 .cel-objwrap-on:active { transform: none; filter: none; transition-duration: 50ms; }
 
-/* A soft flat ellipse under things that drop, bounce or swing. Each one has its own keyframes. */
 .cel-shadow { position: absolute; left: 50%; bottom: -4px; width: 64px; height: 9px; margin-left: -32px; border-radius: 50%; background: var(--cel-shadow); pointer-events: none; transform-origin: 50% 50%; }
 .cel-badge-wrap .cel-shadow { bottom: 0; }
 .cel-prize-wrap .cel-shadow { bottom: -8px; width: 78px; margin-left: -39px; }
 
-/* People avatars, like the app's: a coloured circle with an initial. */
 .cel-av { width: 32px; height: 32px; font-size: 14px; }
 
-/* Counting numbers: the last step gives one small 1.08 tick. */
 .cel-count { display: inline-block; }
 .cel-landed { animation: cel-land 220ms var(--cel-out) both; }
 @keyframes cel-land { 0% { transform: scale(1); } 40% { transform: scale(1.08); } 100% { transform: scale(1); } }
 
-/* ---------- Level up and new prize ---------- */
 .cel-level { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; width: 100%; max-width: 280px; }
 .cel-badge-wrap { position: relative; width: 110px; height: 124px; display: grid; place-items: center; margin-bottom: 4px; }
 .cel-prize-wrap { width: 112px; height: 112px; }
 .cel-pop, .cel-flip { display: block; transform-origin: 50% 100%; }
 
-/* The shield drops in, lands with a small squash (about 80ms), then settles. */
 .cel-pop { animation: cel-pop 640ms var(--cel-out) both; }
 .cel-pop-small { display: block; transform-origin: 50% 100%; animation: cel-pop 520ms var(--cel-out) 180ms both; }
 @keyframes cel-pop {
@@ -109,11 +97,9 @@
   71% { transform: scale(1.2, 1.05); }
   100% { transform: scale(1); opacity: 1; }
 }
-/* A thin lighter line along the top edge of the stamp (and the shield, in LevelMark). */
 .cel-rim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cel-rim path { stroke: color-mix(in srgb, var(--hue, var(--a-blue)) 45%, #fff); }
 
-/* Rays: ten rounded bars, each a little different in length, thickness and delay, that fly out once and fade. */
 .cel-burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
 .cel-ray { position: absolute; left: calc(var(--w, 6px) / -2); top: -9px; width: var(--w, 6px); height: var(--len, 16px); border-radius: var(--w, 6px); background: var(--ray, var(--a-yellow)); opacity: 0; animation: cel-ray 700ms var(--cel-out) both; }
 @keyframes cel-ray {
@@ -121,7 +107,6 @@
   25% { opacity: 1; }
   100% { opacity: 0; transform: rotate(var(--r)) translateY(-84px) scaleY(1); }
 }
-/* Then four tiny four-point sparkles twinkle once, one after another. */
 .cel-spark { position: absolute; color: var(--ray, var(--a-yellow)); opacity: 0; animation: cel-twinkle 560ms var(--cel-out) both; }
 @keyframes cel-twinkle {
   0% { opacity: 0; transform: scale(0) rotate(-20deg); }
@@ -129,13 +114,11 @@
   100% { opacity: 0; transform: scale(0) rotate(20deg); }
 }
 
-/* One light sweep across the shield: a flat pale band, clipped to the shape. */
 .cel-sweep { transform-origin: 0 0; transform: translateX(-60px) skewX(-18deg); animation: cel-sweep 520ms var(--cel-out) both; }
 @keyframes cel-sweep { from { transform: translateX(-60px) skewX(-18deg); } to { transform: translateX(130px) skewX(-18deg); } }
 
 .cel-level-label { margin: 0; font-size: 26px; color: var(--a-ink); line-height: 1.1; }
 
-/* The bar fills to the top, flashes to a paler yellow, then starts the new level. A flat lighter band runs along its top. */
 .cel-bar { width: 100%; height: 14px; border-radius: 7px; background: var(--a-track); overflow: hidden; }
 .cel-bar-fill { position: relative; display: block; height: 100%; border-radius: 7px; overflow: hidden; background: var(--a-yellow); width: var(--to, 10%); animation: cel-bar 900ms var(--cel-out) 500ms both; }
 .cel-bar-fill::after, .mo-fill::after { content: ""; position: absolute; left: 4px; right: 4px; top: 2px; height: 30%; border-radius: 2px; background: rgba(255, 255, 255, .38); }
@@ -150,12 +133,10 @@
 .cel-line { margin: 0; opacity: 0; animation: cel-rise 360ms var(--cel-out) both; }
 .cel-keep { margin-top: 4px; opacity: 0; animation: cel-rise-btn 360ms var(--cel-spring) both; }
 @keyframes cel-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-/* No end transform here, so pressing the button (it dips 2px) is not held down by the animation. */
 @keyframes cel-rise-btn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
 .cel-keep, .sm-root .a-btn { transition: transform 260ms var(--cel-spring), box-shadow 260ms var(--cel-spring), background-color 150ms var(--cel-out); }
 .cel-keep:active, .sm-root .a-btn:active { transition-duration: 40ms; }
 
-/* ---------- Points ---------- */
 .cel-points { display: flex; flex-direction: column; align-items: center; gap: 22px; width: 100%; max-width: 280px; }
 .cel-row { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--a-line); background: var(--a-card); box-shadow: var(--a-shadow); box-sizing: border-box; }
 .cel-row-text { display: flex; flex-direction: column; min-width: 0; flex: 1; font-size: 13px; color: var(--a-ink-3); }
@@ -170,7 +151,6 @@
 .cel-total { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 52px; line-height: 1; color: var(--a-ink); }
 .cel-total-unit { font-size: 16px; color: var(--a-ink-3); font-family: var(--font-game); }
 
-/* ---------- Streak ---------- */
 .cel-streak { display: flex; flex-direction: column; align-items: center; gap: 22px; width: 100%; max-width: 300px; }
 .cel-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; text-align: center; }
 .cel-days li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--a-grey-ink); }
@@ -185,14 +165,12 @@
   35% { background: var(--a-orange); transform: scale(1.18); }
   100% { background: var(--a-orange); transform: scale(1); }
 }
-/* The flame pops in, wiggles once, then flickers once more, softly. */
 .cel-flame { transform-origin: 50% 90%; }
 .cel-days .cel-today .cel-flame { opacity: 0; animation: cel-flame-in 200ms var(--cel-out) 300ms both, cel-wiggle 520ms var(--cel-out) 520ms, cel-flicker 460ms var(--cel-out) 1060ms; }
 @keyframes cel-flame-in { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
 @keyframes cel-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 55% { transform: rotate(12deg); } 80% { transform: rotate(-5deg); } }
 @keyframes cel-flicker { 0%, 100% { transform: none; } 35% { transform: rotate(2.5deg) scale(.96, 1.06); } 70% { transform: rotate(-1.5deg) scale(1.02, .98); } }
 
-/* ---------- The small card ---------- */
 .cel-toast { display: flex; align-items: flex-start; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 14px; border: 1px solid var(--a-line); background: var(--a-card); box-shadow: 0 6px 18px rgba(24, 24, 22, .10); box-sizing: border-box; width: min(340px, calc(100% - 4px)); animation: cel-slide 520ms var(--cel-out) both; }
 .cel-toast-corner { position: fixed; right: 20px; bottom: 20px; z-index: 60; }
 .cel-toast-stage { position: absolute; right: 12px; bottom: 12px; }
@@ -202,7 +180,6 @@
 .cel-toast-text b { font-size: 15px; color: var(--a-ink); }
 .cel-toast-x.btn { width: 30px; height: 30px; padding: 0; color: var(--a-ink-3); margin: -4px 0 0; flex-shrink: 0; }
 
-/* ---------- Calm mode: every motion becomes a plain fade; sparkles, shadows and tilts are hidden ---------- */
 .cel-calm .cel-ray, .cel-calm .cel-sweep, .cel-calm .cel-burst, .cel-calm .cel-spark,
 .cel-calm .cel-shadow, .mo-calm .cel-shadow, .sm-calm .cel-shadow { display: none; }
 .cel-calm .cel-pop, .cel-calm .cel-pop-small, .cel-calm .cel-flip, .cel-calm .cel-line, .cel-calm .cel-keep, .cel-calm .cel-toast,

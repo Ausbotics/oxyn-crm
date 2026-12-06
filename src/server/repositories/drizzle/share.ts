@@ -94,11 +94,9 @@ export class DrizzleShareRepository implements ShareRepository {
     await this.db.update(shares).set({ views: sql`${shares.views} + 1`, lastViewedAt: new Date() }).where(eq(shares.id, id));
   }
 
-  /** Shares with the plain-words name of the thing and the people involved. */
   private async withLabels(orgId: string, rows: ShareRecord[]): Promise<ShareListItem[]> {
     if (!rows.length) return [];
     const userIds = [...new Set(rows.flatMap((r) => [r.createdBy, r.recipientUserId].filter((x): x is string => Boolean(x))))];
-    // One lookup per kind of thing that appears in these rows (kinds with a fixed name need none).
     const labelOf = new Map<ShareKind, Map<string, string>>();
     await Promise.all(
       (Object.keys(SHARE_KIND_STORES) as ShareKind[]).map(async (kind) => {
@@ -178,7 +176,6 @@ export class DrizzleShareRepository implements ShareRepository {
   }
 
   async emailData(orgId: string, emailId: string): Promise<EmailShareData | null> {
-    // Only these fields are read. No IP addresses, browsers, link token, notes or owner details.
     const [email] = await this.db
       .select({
         recipientEmail: emails.recipientEmail,

@@ -11,13 +11,11 @@ function when(iso: string | null) {
   return `Works until ${d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
-/** The "Link anyone can open" part: copy, make a new link, or stop sharing. */
 export function ShareLinkPanel({ ops, state, base }: { ops: ShareOps; state: ShareState; base: string }) {
   const { kind, targetId, busy, setBusy, setError, setNote, reload } = ops;
   const [expiry, setExpiry] = useState("never");
   const [copied, setCopied] = useState(false);
   const [, start] = useTransition();
-  // Stop sharing switches the link off at once. If the server says no, the link comes back.
   const [shown, switchOff] = useOptimistic<ShareState, ShareState>(state, (_before, next) => next);
   const field = useRef<HTMLInputElement>(null);
 
@@ -73,7 +71,6 @@ export function ShareLinkPanel({ ops, state, base }: { ops: ShareOps; state: Sha
           await reload();
         }
       } catch {
-        // The link comes back (the optimistic change is dropped), so say it is still on.
         setError("Couldn't stop sharing just now. The link is still on. Please try again.");
       } finally {
         setBusy(null);

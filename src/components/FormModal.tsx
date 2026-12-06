@@ -3,11 +3,6 @@
 import { useEffect, useId, useRef, type FormEvent, type ReactNode } from "react";
 import { SubmitButton } from "./SubmitButton";
 
-/**
- * The shell for a create or edit form: a title, a body that scrolls on its own, and
- * Cancel + the one main button pinned at the bottom so they are always in view.
- * It owns the <form>, so don't put another form or more action buttons inside.
- */
 export function FormModal({
   open,
   onClose,
@@ -30,18 +25,15 @@ export function FormModal({
   action: (form: FormData) => void;
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
   submitLabel: string;
-  /** Keeps the main button off, e.g. until a "type the name to confirm" box matches. */
   submitDisabled?: boolean;
   pendingText: string;
   error?: string;
-  /** One quiet line in the footer, after "* Required". */
   note?: string;
   size?: "md" | "full";
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  // Did the press that led to this click start on the dimmed area? Dragging out of a field and letting go there must not close the form.
   const pressedOnBackdrop = useRef(false);
 
   useEffect(() => {
@@ -61,7 +53,6 @@ export function FormModal({
         pressedOnBackdrop.current = e.target === ref.current;
       }}
       onClick={(e) => {
-        // a click on the dimmed area around the form: the press and the release both have to be there
         if (e.target === ref.current && pressedOnBackdrop.current) onClose();
         pressedOnBackdrop.current = false;
       }}
@@ -97,7 +88,6 @@ export function FormModal({
   );
 }
 
-/** A group of fields about one decision, with a short title and one line saying why. */
 export function FormSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
     <section className="form-section">
@@ -110,7 +100,6 @@ export function FormSection({ title, description, children }: { title: string; d
   );
 }
 
-/** Two or three short, related fields side by side (one per line on a phone). */
 export function FormRow({ columns = 2, children }: { columns?: 2 | 3; children: ReactNode }) {
   return <div className={`form-row form-row-${columns}`}>{children}</div>;
 }

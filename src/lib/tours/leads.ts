@@ -3,13 +3,10 @@ import { LEAD_HOLD_DAYS } from "@/lib/leads";
 import { closeDialogs } from "./helpers";
 
 export type LeadsFlags = {
-  /** Owner or admin: can export, delete and unlock. */
   admin: boolean;
-  /** The organization has no leads yet (the start-here card shows instead of the list). */
   fresh: boolean;
 };
 
-/** Opens or closes the Add and Import pop-ups through the page's own tools. */
 export type LeadTools = { open: (tool: "add" | "import" | null) => void } | null;
 
 export function leadsOverview(f: LeadsFlags): TourStep[] {
@@ -65,7 +62,6 @@ export function leadsOverview(f: LeadsFlags): TourStep[] {
   return steps;
 }
 
-/** Task: add one lead by hand. */
 export function addLeadGuide(tools: LeadTools, f: LeadsFlags): TourStep[] {
   const open = () => tools?.open("add");
   return [
@@ -78,7 +74,6 @@ export function addLeadGuide(tools: LeadTools, f: LeadsFlags): TourStep[] {
   ];
 }
 
-/** Task: import many leads from a CSV. */
 export function importLeadsGuide(tools: LeadTools, f: LeadsFlags): TourStep[] {
   const open = () => tools?.open("import");
   return [
@@ -91,7 +86,6 @@ export function importLeadsGuide(tools: LeadTools, f: LeadsFlags): TourStep[] {
   ];
 }
 
-/** Task: claim a lead and email it. */
 export function emailLeadGuide(): TourStep[] {
   return [
     { anchor: "leads-search", title: "Find someone to write to", description: "Search, or use the tabs and filters. Leads that are free to email are in the <b>Open</b> tab.", side: "bottom", prepare: closeDialogs },
@@ -101,7 +95,6 @@ export function emailLeadGuide(): TourStep[] {
   ];
 }
 
-/** Task: find the right leads. */
 export function findLeadsGuide(f: LeadsFlags): TourStep[] {
   return [
     { anchor: "leads-tabs", title: "Start with a tab", description: "<b>All</b>, <b>Open</b>, <b>Held</b>, <b>Contacted</b> or <b>Mine</b>. The totals above the tabs show how many are in each.", side: "bottom", prepare: closeDialogs },
@@ -111,7 +104,6 @@ export function findLeadsGuide(f: LeadsFlags): TourStep[] {
   ];
 }
 
-/** Task (admins): unlock, export, delete. */
 export function leadsAdminGuide(): TourStep[] {
   return [
     { anchor: "leads-unlock", title: "Unlock a lead", description: "Contacted leads stay locked so nobody emails the same person twice. <b>Unlock</b> makes one open again. You press it twice to confirm.", side: "left", prepare: closeDialogs },
@@ -122,7 +114,6 @@ export function leadsAdminGuide(): TourStep[] {
   ];
 }
 
-/** Task: share a lead. */
 export function shareLeadGuide(): TourStep[] {
   return [
     { anchor: "leads-row-tools", title: "Share a lead", description: "<b>Share</b> on a lead's line sends it to a teammate, who finds it under <b>Shared</b>, then <b>Shared with me</b>. The pencil next to it edits the lead.", side: "left", prepare: closeDialogs },

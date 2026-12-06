@@ -13,14 +13,10 @@ import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { LeadsSection } from "@/components/landing/LeadsSection";
 import { LeagueSection } from "@/components/landing/LeagueSection";
+import { PricingSection } from "@/components/landing/PricingSection";
 import "../styles/landing.css";
 import "../styles/landing-motion.css";
 
-/*
- * The landing page's own type; the app keeps its own. Bricolage Grotesque for headings and big numbers
- * (with its optical-size and width axes, so large type can be drawn a little narrower), Geist for reading
- * text, buttons, labels and the pictures of the app.
- */
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap", axes: ["opsz", "wdth"] });
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
 
@@ -31,7 +27,6 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  // The app's pages are hidden from search engines (root layout); the public landing page is not.
   robots: { index: true, follow: true },
   ...(process.env.APP_URL ? { metadataBase: new URL(process.env.APP_URL) } : {}),
   alternates: { canonical: "/" },
@@ -45,13 +40,11 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
-/** Which recorded hero files exist in public/landing. Until the demo is recorded, the animated picture shows. */
 function heroMedia(): HeroMedia {
   const has = (f: string) => fs.existsSync(path.join(process.cwd(), "public", "landing", f));
   return { mp4: has("hero-demo.mp4"), webm: has("hero-demo.webm"), poster: has("hero-poster.png") };
 }
 
-/** The questions as structured data, so search results can show them. */
 function faqJsonLd(): string {
   return JSON.stringify({
     "@context": "https://schema.org",
@@ -60,11 +53,6 @@ function faqJsonLd(): string {
   }).replace(/</g, "\\u003c");
 }
 
-/**
- * The public landing page. Signed-out visitors to "/" see it too (src/middleware.ts rewrites them here).
- * One idea per section: the headline, the lead list, follow-ups, the league, the smaller things,
- * questions, and the close.
- */
 export default function WelcomePage() {
   return (
     <div className={`landing ${bricolage.variable} ${geist.variable}`} id="top">
@@ -78,6 +66,7 @@ export default function WelcomePage() {
         <FollowUpSection />
         <LeagueSection />
         <KitSection />
+        <PricingSection />
         <Faq />
         <Closing />
       </main>

@@ -6,8 +6,6 @@ import { CAMPAIGN_KINDS } from "@/lib/campaigns";
 import { ctxOf, service } from "@/server/services/base";
 import { CampaignService } from "@/server/services/campaign.service";
 
-/* Campaigns. Anyone sees progress; making and archiving is checked in CampaignService (owner or admin). */
-
 export type CampaignFormState = { error?: string; saved?: number };
 
 export async function createCampaign(_prev: CampaignFormState, form: FormData): Promise<CampaignFormState> {

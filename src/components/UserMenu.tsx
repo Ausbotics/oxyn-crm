@@ -12,10 +12,8 @@ import { THEME_COOKIE, THEME_OPTIONS, type Theme } from "@/lib/theme";
 import { Avatar } from "./ui";
 import { SubmitButton } from "./SubmitButton";
 
-/** A person's level, as the menu shows it. */
 export type MenuLevel = Level;
 
-/** Your name and level at the bottom of the menu. Click it for your level, light/dark and signing out. */
 export function UserMenu({
   name,
   email,
@@ -29,21 +27,18 @@ export function UserMenu({
   admin: boolean;
   theme: Theme;
   level: MenuLevel;
-  /** The platform admin also gets a way into the platform console. */
   superAdmin?: boolean;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const labelId = useId();
   const [theme, setThemeState] = useState<Theme>(startTheme);
 
-  // Light, dark or "match my device" changes at once in the browser. The choice is saved in a cookie
-  // so the server draws the next page the same way. No trip to the server (or the database) is needed.
   const pickTheme = (next: Theme) => {
     setThemeState(next);
     const root = document.documentElement;
     if (next === "system") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", next);
-    if (!hasConsentClient("preferences")) return; // not allowed to remember: it still changes for now
+    if (!hasConsentClient("preferences")) return;
     const secure = window.location.protocol === "https:" ? "; secure" : "";
     document.cookie =
       next === "system"
@@ -51,7 +46,6 @@ export function UserMenu({
         : `${THEME_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax${secure}`;
   };
 
-  // Close when clicking anywhere else, or pressing Escape.
   useEffect(() => {
     const outside = (e: PointerEvent) => {
       if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false;
@@ -95,7 +89,6 @@ export function UserMenu({
             <span style={{ width: `${pctDone}%` }} />
           </span>
         </span>
-        {/* On a phone the words are tucked away; the prize stays beside your initials. */}
         <span className="me-prize">
           <LeagueBadge level={level.level} size={22} showTier={false} decorative />
         </span>
@@ -149,7 +142,6 @@ export function UserMenu({
           ))}
         </div>
         <hr />
-        {/* Signs out through Better Auth (the action calls its sign-out), then to the sign-in page. */}
         <form action={logout}>
           <SubmitButton className="pop-item" pendingText="Signing out…">
             Sign out

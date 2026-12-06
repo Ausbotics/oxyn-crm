@@ -1,8 +1,4 @@
-/* The organization switcher at the top of the side bar, and the "viewing as" bar.
-   Open side bar: a tile with the first letter, the name and your role. Folded: just the tile,
-   with the name as a hover note and the menu opening beside it. */
 .org-switch { position: relative; margin-top: 12px; min-width: 0; }
-/* A quiet row (no box): the tile, the name over your role, and a small up/down chevron. */
 .org-switch > summary {
   list-style: none; display: flex; align-items: center; gap: 9px; min-width: 0;
   padding: 5px 8px 5px 6px; border: 0; border-radius: 9px; background: transparent;
@@ -11,10 +7,8 @@
 .org-switch > summary::-webkit-details-marker { display: none; }
 .org-switch > summary:hover, .org-switch[open] > summary { background: var(--side-hover, var(--a-sunken)); }
 .org-switch > summary:focus-visible { outline-offset: -2px; border-radius: 9px; }
-/* The name is a hover note only when folded. */
 .org-switch > summary[data-tip]::after { display: none; }
 
-/* The letter is the hue's own -ink on its -wash (5:1 or better in both themes), ringed in the bright hue. */
 .org-tile {
   width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 7px;
   background: var(--org-wash, var(--g-blue-wash)); color: var(--org-ink, var(--g-blue-ink));
@@ -58,7 +52,6 @@
   border: 1.5px dashed var(--a-sel-line); font-size: 17px; line-height: 1;
 }
 
-/* Folded side bar (desktop only; the phone drawer always shows the full switcher). */
 @media (min-width: 961px) {
   .shell[data-side="closed"] .org-switch { width: 36px; margin-top: 12px; }
   .shell[data-side="closed"] .org-switch > summary { justify-content: center; padding: 5px; }
@@ -74,8 +67,6 @@
   .org-switch { margin: 14px 4px 0; }
 }
 
-/* ---------- "You are viewing as …" (platform admin opened the app as someone) ----------
-   A pill floating at the bottom of the screen, so it never moves the page around. */
 .viewing-as {
   position: fixed; z-index: 70; bottom: 16px; left: 50%; transform: translateX(-50%);
   width: max-content; max-width: calc(100vw - 32px);

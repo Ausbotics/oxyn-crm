@@ -21,7 +21,6 @@ export function percent(part: number, whole: number): string {
   return `${Math.round((part / whole) * 100)}%`;
 }
 
-/** A short, human name for the app or device behind a user agent. */
 export function deviceName(ua: string | null | undefined): string {
   if (!ua) return "Unknown device";
   if (/Outlook|ms-office|Microsoft Office/i.test(ua)) return "Outlook";
@@ -45,13 +44,8 @@ export function normaliseUrl(raw: string): string | null {
   }
 }
 
-/** The longest address that can exist (RFC 5321). */
 export const MAX_EMAIL_LENGTH = 254;
 
-/**
- * Looks like name@site.tld. The length is checked first on purpose: the pattern is slow (it backtracks) on a very
- * long string of dots, so a 1 MB "address" typed into a form or put in a CSV cell could keep the server busy for minutes.
- */
 export function isEmail(s: string): boolean {
   return s.length <= MAX_EMAIL_LENGTH && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 }

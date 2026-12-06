@@ -5,17 +5,11 @@ import { useEffect, useState } from "react";
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const two = (n: number) => String(n).padStart(2, "0");
 
-/** The darkest square is the busiest hour; the others are shaded against it in four steps. */
 function level(v: number, max: number): number {
   if (!v) return 0;
   return Math.min(4, Math.max(1, Math.ceil((v / max) * 4)));
 }
 
-/**
- * When things happen (for example emails sent): a square for every hour of every weekday, darker = more.
- * Hours and days are the viewer's own, so this is worked out in the browser.
- * Put <HeatKey /> in the card's `aside` to explain the shading.
- */
 export function Heatmap({ times, noun = "email" }: { times: string[]; noun?: string }) {
   const [grid, setGrid] = useState<number[][] | null>(null);
 

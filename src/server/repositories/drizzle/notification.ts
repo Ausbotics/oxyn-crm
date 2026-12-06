@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { Db } from "@/db";
 import { notifications } from "@/db/schema";
 import { newId } from "@/lib/ids";
@@ -21,9 +21,8 @@ const asRecord = (r: { kind: string } & Omit<NotificationRecord, "kind">): Notif
 export class DrizzleNotificationRepository implements NotificationRepository {
   constructor(private readonly db: Db) {}
 
-  /** This person's notices (from this organization, plus platform notices). Old "click" notices are never shown. */
   private scope(userId: string, orgId?: string | null) {
-    const shown = and(eq(notifications.userId, userId), ne(notifications.kind, "click"));
+    const shown = eq(notifications.userId, userId);
     return orgId ? and(shown, or(eq(notifications.orgId, orgId), isNull(notifications.orgId))) : shown;
   }
 

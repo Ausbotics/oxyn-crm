@@ -10,7 +10,6 @@ export function profileOverview(): TourStep[] {
   ];
 }
 
-/** Task: find out how to level up. */
 export function levelUpGuide(): TourStep[] {
   return [
     { anchor: "profile-hero", title: "Your level", description: "The bar shows how far you are to the next level. Every email you send earns a point, and two more when it is to a lead from the shared list.", side: "bottom" },

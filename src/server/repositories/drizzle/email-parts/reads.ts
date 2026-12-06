@@ -7,12 +7,9 @@ import { forLeadSql, storedStatuses } from "./shared";
 export class DrizzleEmailReads implements EmailReads {
   constructor(private readonly db: Db) {}
 
-  /* ---------- Reading ---------- */
-
   async detail(orgId: string, id: string): Promise<EmailDetailRecord | null> {
     const db = this.db;
 
-    // The whole chain: its first email, and every email that points at it.
     const root = db
       .select({ r: sql<string>`coalesce(${emails.threadId}, ${emails.id})` })
       .from(emails)

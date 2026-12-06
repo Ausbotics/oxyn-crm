@@ -1,25 +1,13 @@
 import {
-  asCustomerId, asPaymentId, asRefundId, asSubscriptionId,
+  asCustomerId, asPaymentId, asRefundId, pendingSubscriptionId,
   type CreateCustomerInput, type CreatePaymentInput, type Customer, type Money, type Payment, type PaymentId, type Plan, type PlanId, type Refund,
-  type RefundInput, type StartSubscriptionInput, type Subscription, type SubscriptionId,
+  type ChangeSubscriptionInput, type RefundInput, type StartSubscriptionInput, type Subscription, type SubscriptionId,
 } from "../contracts";
 import { PaymentError, PaymentGateway, SubscriptionGateway } from "../gateway";
-import { DodoClient, obj, text } from "./client";
+import { DodoClient } from "./client";
+import { obj, text } from "./utils";
 import { currencyOf, refundStatus, toPayment, toPlan, toSubscription } from "./map";
 
-/**
- * Dodo Payments, one-off payments.
- *
- * How Dodo differs from the contract, and what this does about it:
- *  - Dodo charges for products, not free amounts. A one-off payment is a checkout for one "pay what you want" product
- *    (`productId`, made in the Dodo dashboard), with the amount we choose. The person pays at `actionUrl`.
- *  - The payment gets its real id only once paid. Until then `createPayment` returns the checkout session's id with
- *    status "requires_action"; the signed webhook (payment.succeeded) brings the real id and the store renames it.
- *  - Dodo has no hold-then-capture and no cancel for a payment, so `capture` and `cancel` say so.
- *  - A refund is by product ("items"), so a partial refund names the same product.
- *  - Every payment and subscription carries `org_id` in its metadata; reading one that belongs to another
- *    organization answers "not found".
- */
 export class DodoPaymentGateway extends PaymentGateway {
   readonly provider = "dodo";
 
@@ -58,14 +46,13 @@ export class DodoPaymentGateway extends PaymentGateway {
       description: input.description ?? null,
       actionUrl: text(r.checkout_url),
       createdAt: new Date(),
-      metadata: { ...input.metadata, org_id: input.orgId },
+      metadata: { ...input.metadata, org_id: input.orgId, idempotency_key: input.idempotencyKey },
     };
   }
 
   protected async doGetPayment(orgId: string, id: PaymentId): Promise<Payment | null> {
     try {
       const r = await this.api.request("GET", `/payments/${encodeURIComponent(id)}`);
-      // Someone else's payment answers "not found", exactly like a missing one.
       if (obj(r.metadata).org_id !== orgId) return null;
       return toPayment(r, orgId);
     } catch (err) {
@@ -102,7 +89,6 @@ export class DodoPaymentGateway extends PaymentGateway {
   }
 }
 
-/** Dodo Payments, recurring plans (a plan is a recurring product). */
 export class DodoSubscriptionGateway extends SubscriptionGateway {
   readonly provider = "dodo";
 
@@ -113,7 +99,6 @@ export class DodoSubscriptionGateway extends SubscriptionGateway {
     super();
   }
 
-  /** Plans are paid by a customer too, and a setup with no one-off product still needs to make one. */
   async createCustomer(input: CreateCustomerInput): Promise<Customer> {
     const r = await this.api.request("POST", "/customers", { name: input.name?.trim() || input.email, email: input.email, metadata: { org_id: input.orgId } });
     const id = text(r.customer_id);
@@ -122,7 +107,7 @@ export class DodoSubscriptionGateway extends SubscriptionGateway {
   }
 
   async listPlans(): Promise<Plan[]> {
-    const r = await this.api.request("GET", "/products?recurring=true&page_size=100");
+    const r = await this.api.request("GET", "/products?recurring=true&page_size=100", undefined, { timeoutMs: 8_000 });
     return (Array.isArray(r.items) ? r.items : []).map(obj).map(toPlan);
   }
 
@@ -135,18 +120,18 @@ export class DodoSubscriptionGateway extends SubscriptionGateway {
     }
   }
 
-  /** Dodo makes the subscription once the first payment goes through, so this returns "incomplete" with the page to pay at. */
   async start(input: StartSubscriptionInput): Promise<Subscription> {
+    const pendingId = pendingSubscriptionId(input.idempotencyKey);
     const r = await this.api.request("POST", "/checkouts", {
-      product_cart: [{ product_id: input.planId, quantity: 1 }],
+      product_cart: [{ product_id: input.planId, quantity: 1, ...(input.addons?.length ? { addons: input.addons.map((a) => ({ addon_id: a.addonId, quantity: a.quantity })) } : {}) }],
       customer: { customer_id: input.customerId },
       ...(this.opts.returnUrl ? { return_url: this.opts.returnUrl } : {}),
       ...(input.trialDays ? { subscription_data: { trial_period_days: input.trialDays } } : {}),
-      metadata: { org_id: input.orgId, idempotency_key: input.idempotencyKey },
+      metadata: { org_id: input.orgId, idempotency_key: input.idempotencyKey, pending_subscription_id: pendingId },
     });
     const session = text(r.session_id);
     if (!session) throw new PaymentError("provider_error", "Dodo Payments didn't return a checkout.");
-    return { orgId: input.orgId, id: asSubscriptionId(session), customerId: input.customerId, planId: input.planId, status: "incomplete", currentPeriodEnd: null, cancelAtPeriodEnd: false, actionUrl: text(r.checkout_url) };
+    return { orgId: input.orgId, id: pendingId, customerId: input.customerId, planId: input.planId, status: "incomplete", currentPeriodEnd: null, cancelAtPeriodEnd: false, actionUrl: text(r.checkout_url) };
   }
 
   async get(orgId: string, id: SubscriptionId): Promise<Subscription | null> {
@@ -159,9 +144,19 @@ export class DodoSubscriptionGateway extends SubscriptionGateway {
     }
   }
 
-  async changePlan(orgId: string, id: SubscriptionId, planId: PlanId): Promise<Subscription> {
+  async changePlan(orgId: string, id: SubscriptionId, input: ChangeSubscriptionInput): Promise<Subscription> {
     await this.require(orgId, id);
-    await this.api.request("POST", `/subscriptions/${encodeURIComponent(id)}/change-plan`, { product_id: planId, quantity: 1, proration_billing_mode: "prorated_immediately" });
+    await this.api.request("POST", `/subscriptions/${encodeURIComponent(id)}/change-plan`, {
+      product_id: input.planId,
+      quantity: 1,
+      // Dodo removes any add-on this list leaves out, so it always carries the full set.
+      addons: input.addons.map((a) => ({ addon_id: a.addonId, quantity: a.quantity })),
+      // Now: charge (or credit) the difference for the rest of the period and keep the billing date.
+      // Later: change nothing until the next billing date, with no charge or refund now.
+      ...(input.when === "now"
+        ? { proration_billing_mode: "prorated_immediately_keep_cycle", effective_at: "immediately" }
+        : { proration_billing_mode: "do_not_bill", effective_at: "next_billing_date" }),
+    });
     return this.require(orgId, id);
   }
 

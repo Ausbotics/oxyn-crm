@@ -11,7 +11,9 @@ import { GoalsForm } from "@/components/team/GoalsForm";
 import { GoalService } from "@/server/services/goal.service";
 import { OrgSettings } from "@/components/team/OrgSettings";
 import { When } from "@/components/When";
-import { Empty, Notice, PageHead, Stat, Stats } from "@/components/ui";
+import { Empty, Notice, PageHead, Stat, Stats, UpgradeNote } from "@/components/ui";
+import { PlanService } from "@/server/plans/plan.service";
+import { planNeeded } from "@/server/plans/plans";
 import { TeamGuide } from "@/components/tour/PageGuides";
 import { requireAdmin } from "@/lib/auth";
 import { isSlackNotice } from "@/lib/slack";
@@ -176,7 +178,7 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
     (await service(SlackDeliveryService)).webhookFor(me.orgId),
   ]);
   const slackOn = Boolean(webhook);
-  const goals = await (await service(GoalService)).settings(ctxOf(me));
+  const [goals, plan] = await Promise.all([(await service(GoalService)).settings(ctxOf(me)), (await service(PlanService)).of(me.orgId)]);
   return (
     <div className="org-area">
       <OrgSettings org={org} timeZones={timeZones()} />
@@ -186,7 +188,11 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
             <h2>Weekly goals</h2>
           </div>
           <div className="card-pad">
-            <GoalsForm org={goals.org} people={goals.people} />
+            {plan.has("goals") ? (
+              <GoalsForm org={goals.org} people={goals.people} />
+            ) : (
+              <UpgradeNote manager>{planNeeded("goals")} Set a weekly target for emails, calls and meetings, for everyone or per person.</UpgradeNote>
+            )}
           </div>
         </section>
       )}
@@ -196,10 +202,13 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
         </div>
         <div className="card-pad stack-sm">
           <p className="small muted">Spreadsheet files (CSV) for backups, or before someone leaves. Each download is logged.</p>
+          {!plan.has("leadCsv") && <UpgradeNote manager>{planNeeded("leadCsv")} Activities and payments can be downloaded on any plan.</UpgradeNote>}
           <div className="slack-actions">
-            <a className="a-btn a-btn-ghost a-btn-sm" href="/api/export/leads" download>
-              Leads
-            </a>
+            {plan.has("leadCsv") && (
+              <a className="a-btn a-btn-ghost a-btn-sm" href="/api/export/leads" download>
+                Leads
+              </a>
+            )}
             <a className="a-btn a-btn-ghost a-btn-sm" href="/api/export/activities" download>
               Activities
             </a>
@@ -215,12 +224,16 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
           <span className={`slack-status${slackOn ? " is-on" : ""}`}>{slackOn ? "Connected" : "Not set up yet"}</span>
         </div>
         <div className="card-pad stack-sm">
+          {plan.has("slackMorning") ? (
           <p className="small muted">
             {slackOn
               ? "Every morning, one message in your team channel lists the follow-ups that are due, and on Mondays owners and admins get last week's summary. Send a test to check it reaches the right channel."
               : "Paste your Slack link in the form above and save. Then send a test message to check it reaches your channel."}
           </p>
-          {slackOn && (
+          ) : (
+            <UpgradeNote manager>{planNeeded("slackMorning")} In-app reminders keep working on every plan.</UpgradeNote>
+          )}
+          {slackOn && plan.has("slackMorning") && (
             <div className="slack-actions" data-tour="org-slack-test">
               <form action={sendSlackTest}>
                 <SubmitButton className="a-btn a-btn-ghost a-btn-sm" pendingText="Sending…">

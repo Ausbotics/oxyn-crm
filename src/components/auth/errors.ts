@@ -1,4 +1,3 @@
-/** Better Auth's answers, in plain words. Used by the sign-in, sign-up and invite screens (browser side). */
 export type AuthProblem = { code?: string; message?: string; status?: number } | null | undefined;
 
 const WORDS: Record<string, string> = {

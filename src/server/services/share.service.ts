@@ -10,10 +10,8 @@ export type { PublicPage } from "./share-kinds";
 
 export type Expiry = "never" | "7" | "30";
 
-/** What a person sees in the Share menu. */
 export type ShareState = {
   link: { id: string; path: string; expiresAt: string | null; views: number } | null;
-  /** The older link (emails.share_token), if the email still has one. */
   legacyPath: string | null;
   mates: { id: string; name: string }[];
   canPublic: boolean;
@@ -21,16 +19,13 @@ export type ShareState = {
 
 export type Result<T = unknown> = ({ ok: true } & T) | { ok: false; message: string };
 
-/** Where each kind of thing lives in the app (for notices and "open it"). */
 export const hrefFor = (kind: ShareKind, targetId: string | null): string => SHARE_KIND_RULES[kind].href(targetId);
 
-/** What sharing needs from storage (includes what the notice sender needs). */
 export type ShareRepos = RepoSlice<"shares" | "members" | "organizations" | "audit" | "users" | "notifications">;
 
 export class ShareService {
   constructor(private readonly repos: ShareRepos) {}
 
-  /** Whether a teammate shared this thing with the signed-in person (lets a member open a teammate's email read-only). */
   async isSharedWithMe(ctx: Ctx, kind: ShareKind, targetId: string): Promise<boolean> {
     return this.repos.shares.isSharedWith(ctx.orgId, ctx.userId, kind, targetId);
   }
@@ -69,7 +64,6 @@ export class ShareService {
     };
   }
 
-  /** Makes a public link (replaces this person's earlier link for the same thing). Returns the path. */
   async createLink(ctx: Ctx, kind: ShareKind, targetId: string | null | undefined, expiry: Expiry): Promise<Result<{ path: string }>> {
     if (!isPublicKind(kind)) return { ok: false, message: "This can only be shared with a teammate." };
     const tid = this.target(kind, targetId);
@@ -111,7 +105,6 @@ export class ShareService {
     return { ok: true, name: mate.name };
   }
 
-  /** Turns off every public link for this thing that the person may turn off (an admin may turn off anyone's). */
   async stopSharing(ctx: Ctx, kind: ShareKind, targetId: string | null | undefined): Promise<Result> {
     const tid = this.target(kind, targetId);
     const auth = await this.authorize(ctx, kind, tid);
@@ -126,7 +119,6 @@ export class ShareService {
     return { ok: true };
   }
 
-  /** Switches one share off from the Shared page (its maker or an admin). */
   async revoke(ctx: Ctx, shareId: string): Promise<Result> {
     const s = await this.repos.shares.find(ctx.orgId, shareId);
     if (!s || (s.createdBy !== ctx.userId && !isTeamAdmin(ctx))) return { ok: false, message: "We couldn't find that share." };
@@ -143,16 +135,9 @@ export class ShareService {
     return this.repos.shares.listForRecipient(ctx.orgId, ctx.userId, 200);
   }
 
-  /**
-   * What a visitor with this link may see, or null when the link is wrong, turned off or has run out.
-   * `viewerId` is the signed-in person, if any: their own looks are not counted.
-   * `countView: false` is for link-preview robots and virus scanners, so they don't count as someone looking.
-   * A paused organization's links stop working too (the platform switched that organization off).
-   */
   async openPublic(token: string, viewerId?: string | null, opts: { countView?: boolean } = {}): Promise<PublicPage | null> {
     const share = await this.repos.shares.findByToken(token);
     if (share) return this.openShare(share, viewerId, opts.countView !== false);
-    // The older per-email links keep working.
     const legacy = await this.repos.shares.findEmailByLegacyToken(token);
     if (!legacy || !(await this.orgIsActive(legacy.orgId))) return null;
     const data = await this.repos.shares.emailData(legacy.orgId, legacy.id);
@@ -168,7 +153,6 @@ export class ShareService {
     if (share.revokedAt || (share.expiresAt && share.expiresAt.getTime() <= Date.now())) return null;
     const load = SHARE_KIND_RULES[share.kind].loadPublic;
     if (!load || !(await this.orgIsActive(share.orgId))) return null;
-    // A link dies with its maker's place in the organization: removed or paused people can't keep data public.
     const maker = await this.repos.members.find(share.orgId, share.createdBy);
     if (!maker?.active) return null;
     const page = await load(this.repos, share);

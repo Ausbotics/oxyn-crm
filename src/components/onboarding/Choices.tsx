@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 
 export type Option = { value: string; title: string; sub?: string; tag?: string; icon?: ReactNode };
 
-/** Big tappable cards. Real radio buttons underneath, so arrow keys move between cards and screen readers hear a group. */
 export function ChoiceGroup({
   name,
   labelId,
@@ -54,7 +53,6 @@ export const EnvelopesIcon = () => (
   <svg {...svg}><rect x="3" y="8" width="14" height="10" rx="2.5" /><path d="m4 10 6 4.5 6-4.5" /><path d="M8 5h11a2 2 0 0 1 2 2v7" /></svg>
 );
 
-/** A little row of flames: more lit flames for a bigger daily goal. */
 export function FlameScale({ lit }: { lit: 1 | 2 | 3 | 4 }) {
   return (
     <svg viewBox="0 0 40 16" width="40" height="16" focusable="false" aria-hidden="true">
@@ -67,7 +65,6 @@ export function FlameScale({ lit }: { lit: 1 | 2 | 3 | 4 }) {
   );
 }
 
-/** A tiny picture of the app, in light or dark, for the "how it looks" cards. */
 export function LookPreview({ mode }: { mode: "light" | "dark" | "system" }) {
   const half = (m: "light" | "dark") => (
     <g className={`ob-pv-${m}`}>

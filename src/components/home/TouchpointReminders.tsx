@@ -2,7 +2,6 @@ import { finishTouchpointReminder, snoozeTouchpointReminder } from "@/app/lead-a
 import { SubmitButton } from "@/components/SubmitButton";
 import { CHANNEL_LABEL, type DueTouchpoint } from "@/lib/interactions";
 
-/** Reminders you set on a LinkedIn message, call or chat that have come due. */
 export function TouchpointReminders({ items }: { items: DueTouchpoint[] }) {
   if (items.length === 0) return null;
   return (
@@ -14,7 +13,7 @@ export function TouchpointReminders({ items }: { items: DueTouchpoint[] }) {
         <span className="a-cap a-muted-text">{items.length} due</span>
       </div>
       <ul className="tp-list">
-        {items.slice(0, 8).map((t) => (
+        {items.slice(0, 8).map((t) => ({ ...t, note: t.note.replace(/\s+/g, " ") })).map((t) => (
           <li key={t.id}>
             <div>
               <strong>{t.name || t.email}</strong>

@@ -1,6 +1,5 @@
 import { Skeleton, SkeletonListCard, SkeletonPage, SkeletonTabs } from "@/components/Skeleton";
 
-/** The Leads page's shape while it loads: header, green hero, four totals, tabs and search, filter pills, the list. */
 export default function Loading() {
   return (
     <SkeletonPage label="Loading leads">

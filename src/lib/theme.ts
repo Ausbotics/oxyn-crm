@@ -1,4 +1,4 @@
-export const THEME_COOKIE = "ot_theme";
+export const THEME_COOKIE = "oxyn_theme";
 
 export const THEME_OPTIONS = [
   { value: "light", label: "Light", hint: "Always light" },
@@ -8,7 +8,6 @@ export const THEME_OPTIONS = [
 
 export type Theme = (typeof THEME_OPTIONS)[number]["value"];
 
-/** Anything but an explicit light or dark choice means "follow the device". */
 export function themeFrom(value: string | undefined): Theme {
   return value === "light" || value === "dark" ? value : "system";
 }

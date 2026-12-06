@@ -1,27 +1,19 @@
-/* Shared button behaviour: focus, press, saving, unavailable, and "click again to confirm". */
-
-/* Keyboard focus: one clear ring outside the button, same in light and dark. */
 .btn:focus-visible { outline: 2px solid var(--a-focus); outline-offset: 2px; }
 .btn:active:not(:disabled) { box-shadow: inset 0 1px 2px var(--shadow); }
 
-/* Unavailable: faded and not clickable. Filled buttons keep their colour, just paler. */
 .btn:disabled { cursor: not-allowed; opacity: 0.5; }
 .btn:disabled:hover { background: var(--card); border-color: var(--rule-strong); }
 .btn-primary:disabled:hover { background: var(--accent); border-color: var(--accent); }
 .btn-quiet:disabled:hover { background: transparent; border-color: transparent; color: var(--ink-2); }
 
-/* Saving: still looks like itself, with a small spinner and a "…ing" label. */
 .btn[aria-busy="true"], .btn[aria-busy="true"]:hover { cursor: progress; opacity: 0.85; }
 
-/* Asked once, waiting for the second click: a soft red so it reads as "are you sure?". */
 .btn[data-armed], .btn[data-armed]:hover { color: var(--red-ink); background: var(--red-wash); border-color: var(--red-line); }
 
-/* Keeps the button the same width while it swaps to its "…ing" label. */
 .sbtn-stack { display: inline-grid; justify-items: center; }
 .sbtn-stack > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
 .sbtn-hidden { visibility: hidden; }
 
-/* Small spinner. Quiet, one ring, inherits the button text colour. */
 .spin {
   display: inline-block; width: 13px; height: 13px; flex-shrink: 0;
   margin-right: 8px; border-radius: 50%;

@@ -19,7 +19,6 @@ type Props = {
   live: LiveState;
 };
 
-/** Plays the real celebrations, every time the moment happens. Mounted once in the app layout. Detection is in `useLiveCelebrations`, the kinds in `CELEBRATION_KINDS`. */
 export function LiveCelebrations(props: Props) {
   const { level } = props;
   const { overlay, toasts, chip, calm, closeOverlay, closeToast, bump, clearChip } = useLiveCelebrations(props);

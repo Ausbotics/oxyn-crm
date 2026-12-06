@@ -1,13 +1,4 @@
-/* OxynCRM — the game look (see styles/arcade.css for the building blocks).
-   One accent (ink blue) for actions; status colours only ever mean status.
-
-   This file holds what every screen shares: colours, type, and the common building
-   blocks (buttons, cards, tables, tags, forms). Each area has its own file in ./styles:
-   shell.css (menu), auth.css (sign-in), modal.css (pop-up forms), results.css, insights.css,
-   email.css, team.css. Charts live in charts.css. */
 :root {
-  /* Follows the device's light/dark setting. The menu under your name can force one
-     (<html data-theme="light|dark">). light-dark(light value, dark value) picks per scheme. */
   color-scheme: light dark;
   --paper: light-dark(#f4f4f4, #111111);
   --paper-2: light-dark(#f9f9f9, #161616);
@@ -20,7 +11,6 @@
   --rule-hover: light-dark(#cfcfcf, #424242);
   --hover: light-dark(#f3f3f3, #252525);
 
-  /* Blue is the one accent. --blue is blue used as text or a mark, --accent is a filled button. */
   --blue: light-dark(#2c5aa0, #93c5fd);
   --accent: light-dark(#2c5aa0, #3b6bc0);
   --accent-deep: light-dark(#234a86, #4a7ad0);
@@ -40,7 +30,6 @@
   --red-line: light-dark(#efcfcc, #5a2c2a);
   --red-ink: light-dark(#8a2f28, #f2a8a1);
   --grey-wash: light-dark(#f0f0f0, #262626);
-  /* Place marks on the leaderboard: 1st, 2nd and 3rd. */
   --gold: light-dark(#d99a00, #ffc93d);
   --gold-wash: light-dark(#fff4d1, #3a2d0c);
   --gold-line: light-dark(#f5cf5c, #7a5c12);
@@ -54,8 +43,6 @@
   --bronze-line: light-dark(#eeb48b, #7a4626);
   --bronze-ink: light-dark(#8a3e0f, #ffc9a3);
 
-  /* The game's colours: bright, one hue per level prize and per stamp. Only game pieces wear these.
-     --g-<hue> is the mark (fills, strokes, bars), -wash a soft fill behind it, -ink text or a glyph on the wash. */
   --g-coral: light-dark(#f2544b, #ff7a70);   --g-coral-wash: light-dark(#ffe9e7, #3a1b19);   --g-coral-ink: light-dark(#b3261e, #ffb4ae);
   --g-orange: light-dark(#f7801e, #ff9d4d);  --g-orange-wash: light-dark(#ffefdf, #3a2414);  --g-orange-ink: light-dark(#a84a00, #ffc597);
   --g-sun: light-dark(#f5b700, #ffcf3d);     --g-sun-wash: light-dark(#fff6d6, #352b0e);     --g-sun-ink: light-dark(#7d5900, #ffe08a);
@@ -69,16 +56,10 @@
   --g-magenta: light-dark(#e5409a, #ff74bd); --g-magenta-wash: light-dark(#fde6f2, #3a1a2c); --g-magenta-ink: light-dark(#a81a68, #ffb3da);
   --g-rose: light-dark(#f43f5e, #ff7088);    --g-rose-wash: light-dark(#fee7eb, #3a1a21);    --g-rose-ink: light-dark(#b3163a, #ffb1bf);
 
-  /* Chart marks (bars, slices, lines). Charts are drawn in hues of blue only (2026-12-02):
-     sky through blue to indigo, never the game's other colours. Text never wears these: labels stay in ink.
-     --m-* say what happened to an email. */
   --m-real: var(--g-blue);
-  --m-clicked: var(--g-indigo);
   --m-maybe: color-mix(in oklab, var(--g-sky) 55%, var(--g-sky-wash));
   --m-waiting: light-dark(#c8c8c8, #4b4b4b);
   --m-draft: light-dark(#e5e5e5, #313131);
-  /* --series-* tell things apart (people). Always used in this order, never cycled.
-     Neighbours step through sky, blue and indigo and change lightness so lines stay apart; each is at least 3:1 on a card. */
   --series-1: light-dark(#2f62e0, #6f9bff);
   --series-2: light-dark(#1a8fd0, #3aa9f0);
   --series-3: light-dark(#4b3fc6, #a99cff);
@@ -96,25 +77,21 @@
   --radius: 12px;
   --radius-sm: 6px;
 
-  /* Type sizes. Use these instead of new numbers. */
-  --fs-micro: 12.5px; /* counts in tabs, chart axes, small badges */
-  --fs-small: 13.5px; /* secondary lines, hints, notes under things */
-  --fs-ui: 14.5px; /* buttons, menu, labels, lists */
-  --fs-body: 15.5px; /* tables and reading text */
-  --fs-title: 16.5px; /* the title of a card */
+  --fs-micro: 12.5px;
+  --fs-small: 13.5px;
+  --fs-ui: 14.5px;
+  --fs-body: 15.5px;
+  --fs-title: 16.5px;
 
-  /* Spacing. --pad is the inset of every card, so edges line up down the page. */
   --pad: 24px;
-  --gap: 24px; /* between cards */
-  --gap-page: 28px; /* between the big blocks of a page */
+  --gap: 24px;
+  --gap-page: 28px;
 
-  /* The app's type is Satoshi everywhere. The landing page (/welcome) sets its own fonts in landing.css. */
-  --font-head: "Satoshi", -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --font-body: "Satoshi", -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --font-game: "Satoshi", -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-head: "Satoshi", sans-serif;
+  --font-body: "Satoshi", sans-serif;
+  --font-game: "Satoshi", sans-serif;
 }
 
-/* Satoshi by Indian Type Foundry (Fontshare, OFL-style FFL licence in public/fonts/satoshi). Variable 300–900. */
 @font-face {
   font-family: "Satoshi";
   src: url("/fonts/satoshi/Satoshi-Variable.woff2") format("woff2");
@@ -153,10 +130,7 @@ p { margin: 0; }
 :focus-visible { outline: 2px solid var(--a-focus); outline-offset: 2px; border-radius: 4px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
-/* ---------- Tooltips: add data-tip="..." to anything ---------- */
 [data-tip] { position: relative; }
-/* The tooltip only exists while you point at (or tab to) the thing, so it shows at once
-   and never takes up room on the page when hidden. */
 [data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); }
 [data-tip]::after {
   position: absolute; z-index: 30; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
@@ -164,11 +138,9 @@ p { margin: 0; }
   font-variant-numeric: tabular-nums; letter-spacing: 0; white-space: nowrap; padding: 6px 9px; border-radius: 6px;
   pointer-events: none;
 }
-/* Near an edge, line the tooltip up with that edge so it stays on screen. */
 td:first-child [data-tip]::after, [data-tip].tip-left::after { left: 0; transform: none; }
 .fact [data-tip]::after, .tl-item button[data-tip]::after, [data-tip].tip-right::after { left: auto; right: 0; transform: none; }
 
-/* ---------- The page ---------- */
 .main {
   width: 100%; max-width: 1120px; margin: 0 auto;
   padding: 40px 36px 80px;
@@ -178,7 +150,6 @@ td:first-child [data-tip]::after, [data-tip].tip-left::after { left: 0; transfor
 .page-head .titles { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .page-head .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .page-head .titles p { font-size: var(--fs-body); max-width: 70ch; }
-/* A long word with no spaces (an email address) wraps instead of running off a phone screen. */
 .page-head .title-row h1, .page-head .titles p { min-width: 0; overflow-wrap: anywhere; }
 .crumb { font-size: var(--fs-small); color: var(--ink-2); text-decoration: none; display: inline-flex; gap: 6px; align-items: center; align-self: flex-start; }
 .crumb::before { content: ""; width: 6px; height: 6px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); margin-left: 2px; }
@@ -186,9 +157,6 @@ td:first-child [data-tip]::after, [data-tip].tip-left::after { left: 0; transfor
 .stack { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 .stack-sm { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-/* ---------- Buttons ----------
-   Pressable: a 2px border and a darker 4px edge underneath that shrinks when pressed.
-   Words are small capitals. .btn is the white one, .btn-primary the blue one, .btn-quiet is flat. */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 40px; padding: 0 16px; border-radius: 12px;
@@ -212,7 +180,6 @@ td:first-child [data-tip]::after, [data-tip].tip-left::after { left: 0; transfor
 .btn.done { color: var(--a-green-ink); border-color: var(--a-green); background: var(--a-green-wash); box-shadow: 0 4px 0 var(--a-green); }
 .inline-form { display: inline; margin: 0; }
 
-/* ---------- Forms ---------- */
 .form { display: flex; flex-direction: column; gap: 18px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: var(--fs-small); font-weight: 600; color: var(--a-ink-2); }
@@ -232,20 +199,17 @@ textarea.input { height: auto; min-height: 96px; padding: 9px 14px; resize: vert
 .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .req { color: var(--red); }
 
-/* Rendered markdown (notes) */
 .md { display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
 .md-pad { padding: 18px var(--pad) 20px; }
 .md h3 { font-size: 17px; } .md h4 { font-size: 15.5px; } .md h5 { font-size: 14.5px; font-weight: 500; margin: 0; }
 .md ul, .md ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; }
 .md a { color: var(--a-ink); text-decoration: underline; text-decoration-color: var(--a-sel-line); }
 .md a:hover { text-decoration-color: currentColor; }
-.md code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; background: var(--grey-wash); padding: 1px 5px; border-radius: 4px; }
+.md code { font-family: var(--font-body); font-size: 0.9em; background: var(--grey-wash); padding: 1px 5px; border-radius: 4px; }
 .md blockquote { margin: 0; padding-left: 14px; border-left: 2px solid var(--rule-strong); color: var(--ink-2); }
 
-/* ---------- Surfaces ---------- */
 .card { background: var(--a-card); border: 1px solid var(--a-line); border-radius: 16px; box-shadow: none; min-width: 0; }
 .card-pad { padding: var(--pad); }
-/* The top line of a card: its title on the left, a quiet note or a control on the right. */
 .card-head { padding: 16px var(--pad); border-bottom: 1px solid var(--a-line-soft); display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
 .card-head h2, .card-title { font-family: var(--font-game); font-size: var(--fs-title); font-weight: 500; letter-spacing: 0; line-height: 1.25; }
 .card-head .aside { font-size: var(--fs-small); color: var(--ink-3); }
@@ -254,9 +218,12 @@ textarea.input { height: auto; min-height: 96px; padding: 9px 14px; resize: vert
 .notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; border-radius: 14px; font-size: var(--fs-ui); border: 2px solid; }
 .notice-ok { background: var(--green-wash); border-color: var(--green-line); color: var(--green-ink); }
 .notice-error { background: var(--red-wash); border-color: var(--red-line); color: var(--red-ink); }
+.upgrade-note { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--a-line); background: var(--a-sunken); color: var(--ink-2); font-size: var(--fs-small); }
+.upgrade-note svg { flex: none; color: var(--ink-3); }
+.upgrade-note p { margin: 0; flex: 1 1 240px; min-width: 0; }
+.upgrade-note-who { font-size: 12.5px; color: var(--ink-3); }
 .notice-info { background: var(--a-sel-wash); border-color: var(--a-sel-line); color: var(--a-ink); }
 
-/* ---------- Status tags: rounded pills with a soft fill ---------- */
 .tag {
   display: inline-flex; align-items: center; gap: 7px;
   font-size: 13.5px; font-weight: 600; line-height: 1;
@@ -267,13 +234,11 @@ textarea.input { height: auto; min-height: 96px; padding: 9px 14px; resize: vert
 .t-none { color: var(--a-ink-2); background: var(--a-grey); }
 .t-click { color: var(--g-indigo-ink); background: var(--g-indigo-wash); }
 
-/* Small labels beside a name: Admin, Paused, Invite sent */
 .pill { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--a-grey); color: var(--a-ink-2); white-space: nowrap; }
 .pill-admin { background: var(--a-sel-wash); color: var(--a-sel-ink); }
 .pill-paused { background: var(--red-wash); color: var(--red-ink); }
 .pill-pending { background: var(--amber-wash); color: var(--a-yellow-ink); }
 
-/* ---------- Avatars ---------- */
 .avatar {
   width: 32px; height: 32px; border-radius: 50%;
   display: grid; place-items: center; flex-shrink: 0;
@@ -282,7 +247,6 @@ textarea.input { height: auto; min-height: 96px; padding: 9px 14px; resize: vert
 }
 .avatar-admin { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
-/* ---------- Numbers strip: a row of headline numbers in one card ---------- */
 .stats { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); background: var(--a-card); border: 1px solid var(--a-line); border-radius: 16px; overflow: hidden; }
 .stat { padding: 20px var(--pad); border-right: 1px solid var(--a-line-soft); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .stat:last-child { border-right: 0; }
@@ -290,7 +254,6 @@ textarea.input { height: auto; min-height: 96px; padding: 9px 14px; resize: vert
 .stat .v { font-family: var(--font-game); font-size: 34px; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .stat .sub { font-size: var(--fs-small); color: var(--ink-2); font-variant-numeric: tabular-nums; min-height: 1.5em; }
 
-/* ---------- Person picker (admin) ---------- */
 .people { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .people .lbl { font-size: 14px; color: var(--ink-2); margin-right: 4px; }
 .person-chip {
@@ -304,14 +267,12 @@ textarea.input { height: auto; min-height: 96px; padding: 9px 14px; resize: vert
 .person-chip:hover { border-color: var(--rule-hover); color: var(--ink); }
 .person-chip[aria-current="true"] { border-color: var(--a-sel-line); background: var(--a-sel-wash); color: var(--a-sel-ink); font-weight: 600; }
 
-/* ---------- Switches made of words: Light / Dark / Auto, Write / Preview ---------- */
 .segmented { display: inline-flex; background: var(--a-sunken); border: 1px solid var(--a-line); border-radius: 12px; padding: 3px; gap: 2px; flex-wrap: wrap; }
 .segmented a, .segmented button { text-decoration: none; border: 2px solid transparent; background: transparent; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--a-ink-2); padding: 6px 12px; border-radius: 9px; white-space: nowrap; }
 .segmented a:hover, .segmented button:hover { color: var(--a-ink); }
 .segmented a[aria-current="true"], .segmented button[aria-pressed="true"], .segmented button[aria-selected="true"] { background: var(--a-sel-wash); border-color: var(--a-sel-line); color: var(--a-sel-ink); box-shadow: none; }
 .segmented .count { color: var(--ink-2); margin-left: 4px; font-variant-numeric: tabular-nums; }
 
-/* ---------- Tables ---------- */
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: var(--fs-body); }
 th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--a-line-soft); vertical-align: middle; }
@@ -329,26 +290,22 @@ tbody tr:hover { background: var(--a-sunken); }
 .row-link { text-decoration: none; }
 .row-link:hover b { text-decoration: underline; text-decoration-color: var(--rule-hover); }
 
-/* ---------- Empty state ---------- */
 .empty { padding: 56px var(--pad); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .empty h2 { font-family: var(--font-game); font-size: 20px; }
 .empty p { max-width: 44ch; color: var(--ink-2); font-size: var(--fs-ui); }
 .empty-sm { padding: 36px var(--pad); }
 
-/* ---------- Facts: a list of "label ......... value" lines ---------- */
 .facts { display: flex; flex-direction: column; margin: 0; }
 .fact { display: flex; justify-content: space-between; gap: 16px; padding: 11px var(--pad); border-bottom: 1px solid var(--a-line-soft); font-size: var(--fs-ui); }
 .fact:last-child { border-bottom: 0; }
 .fact dt { color: var(--ink-2); }
 .fact dd { margin: 0; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
 
-/* ---------- Activity list: what happened, newest first ---------- */
 .timeline { list-style: none; margin: 0; padding: 0; }
 .tl-item { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 14px; padding: 14px var(--pad); border-bottom: 1px solid var(--a-line-soft); align-items: start; }
 .tl-item:last-child { border-bottom: 0; }
 .tl-dot { width: 10px; height: 10px; border-radius: 50%; margin: 6px 0 0 5px; background: var(--ink-3); }
 .tl-dot.real { background: var(--m-real); }
-.tl-dot.click { background: var(--m-clicked); }
 .tl-dot.maybe { background: var(--m-maybe); }
 .tl-dot.ignored { background: transparent; border: 1.5px solid var(--rule-hover); }
 .tl-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -356,14 +313,12 @@ tbody tr:hover { background: var(--a-sunken); }
 .tl-main span { font-size: var(--fs-small); color: var(--ink-3); overflow-wrap: anywhere; }
 .tl-item.ignored .tl-main b { color: var(--ink-3); font-weight: 400; }
 
-/* A line of text to copy (an invite link) */
 .code-line {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px;
+  font-family: var(--font-body); font-size: 12.5px;
   background: var(--grey-wash); border-radius: var(--radius-sm); padding: 10px 12px;
   overflow-wrap: anywhere; color: var(--ink);
 }
 
-/* ---------- Smaller screens ---------- */
 @media (max-width: 960px) {
   :root { --pad: 16px; --gap: 16px; --gap-page: 20px; }
   .main { padding: 24px 20px 64px; }
@@ -376,7 +331,6 @@ tbody tr:hover { background: var(--a-sunken); }
   .stat:nth-last-child(-n + 2):nth-child(2n + 1), .stat:nth-last-child(-n + 2):nth-child(2n + 1) ~ .stat { border-bottom: 0; }
   .stat .v { font-size: 28px; }
   .row-2 { grid-template-columns: 1fr; }
-  /* 16px stops phones zooming in when a box is tapped. */
   .input, textarea.input { font-size: 16px; }
   .people { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }
   .people > * { flex-shrink: 0; }

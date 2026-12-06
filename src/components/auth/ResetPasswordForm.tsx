@@ -6,7 +6,6 @@ import { authClient } from "@/lib/client/auth-client";
 import { authErrorText } from "./errors";
 import { PasswordField } from "./PasswordField";
 
-/** New password twice, then back to sign in with a note that it worked. */
 export function ResetPasswordForm({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

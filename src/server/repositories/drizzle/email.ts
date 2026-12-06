@@ -7,16 +7,6 @@ import { DrizzleEmailLifecycle } from "./email-parts/lifecycle";
 import { DrizzleEmailReads } from "./email-parts/reads";
 import { DrizzleEmailTracking } from "./email-parts/tracking";
 
-/**
- * The email repository, built from small query modules (each has one job and its own interface):
- *  compose    - saving a new email / follow-up and claiming its lead
- *  lifecycle  - sent, not sent, delete
- *  follow-ups - reminders and what is due
- *  replies    - "they replied" (ends the chain's reminders)
- *  tracking   - old links in emails sent earlier: forwarding only, nothing recorded
- *  reads      - the email page and the results lists
- * Every tenant method takes the organization id; see ../contracts/email.ts.
- */
 export class DrizzleEmailRepository implements EmailRepository {
   private readonly composer: DrizzleEmailCompose;
   private readonly lifecycle: DrizzleEmailLifecycle;

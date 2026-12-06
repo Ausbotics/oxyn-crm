@@ -18,7 +18,6 @@ function Bar({ label, done, target }: { label: string; done: number; target: num
   );
 }
 
-/** Home: this week's goal set by the owner (activities and meetings), with progress so far. */
 export function WeeklyGoalCard({ data }: { data: GoalProgress }) {
   const left = Math.max(0, Math.ceil((data.weekEnd.getTime() - Date.now()) / 86_400_000));
   return (

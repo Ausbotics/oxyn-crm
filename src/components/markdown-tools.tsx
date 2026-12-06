@@ -28,7 +28,6 @@ const TOOLS: Tool[][] = [
 
 export const ALL_TOOLS = TOOLS.flat();
 
-/** The toolbar buttons, grouped. */
 export function MarkdownToolbar({ label, controls, onFormat }: { label: string; controls: string; onFormat: (f: Format) => void }) {
   return (
     <div className="md-tools" role="toolbar" aria-label={`Format ${label.toLowerCase()}`} aria-controls={controls}>
@@ -43,7 +42,6 @@ export function MarkdownToolbar({ label, controls, onFormat }: { label: string; 
                 className="md-tool"
                 aria-label={tip}
                 title={tip}
-                // Keep the selection in the text box while clicking a button.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onFormat(t.format)}
               >

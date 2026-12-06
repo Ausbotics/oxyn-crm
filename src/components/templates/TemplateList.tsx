@@ -8,7 +8,6 @@ import { TemplateEditor } from "./TemplateEditor";
 
 export type TemplateItem = { id: string; name: string; subject: string; body: string; mine: boolean; canChange: boolean };
 
-/** The team's templates. Each can be copied as it is (merge fields left in), edited or deleted. */
 export function TemplateList({ items }: { items: TemplateItem[] }) {
   const [editing, setEditing] = useState<string | null>(null);
   return (

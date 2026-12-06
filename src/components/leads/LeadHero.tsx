@@ -4,7 +4,6 @@ import { nf } from "./lead-format";
 
 export const WEEKLY_GOAL = 5;
 
-/** The green banner: open quests, and (once there are leads) this week's goal bar. */
 export function LeadHero({ open, doneThisWeek, showGoal }: { open: number; doneThisWeek: number; showGoal: boolean }) {
   const goalPct = Math.min(100, Math.round((doneThisWeek / WEEKLY_GOAL) * 100));
   const shown = Math.min(doneThisWeek, WEEKLY_GOAL);
@@ -40,7 +39,6 @@ export function LeadHero({ open, doneThisWeek, showGoal }: { open: number; doneT
             >
               <span className="a-bar-fill" style={{ width: `${goalPct}%` }} />
             </div>
-            {/* Beside the bar, not on it: a count laid over the bar sits half on green and half on grey, and no one colour reads on both. */}
             <span className="lq-goal-count" aria-hidden="true">
               {shown} / {WEEKLY_GOAL}
             </span>

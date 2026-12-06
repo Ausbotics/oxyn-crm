@@ -5,22 +5,12 @@ import { FEW, FOLLOW_UP_ORDER, neededFollowUp, rateText, type PersonFollowThroug
 
 const reminders = (n: number) => (n === 1 ? "reminder" : "reminders");
 
-/** The outcomes a person's bar is split into: reminders closed as "no follow-up needed" are left out of the share. */
 const SHOWN = FOLLOW_UP_ORDER.filter((k) => k !== "closed");
 
-/**
- * Admin only: who follows up on their reminders and who lets them slide.
- * Each bar splits the reminders that needed a follow-up by what happened and is always the full width, so it compares
- * shares, not volumes. Reminders closed as "no follow-up needed" are a decision, not a miss: they are counted beside
- * the bar, not in it. The count behind every share sits beside it, and people with fewer than FEW are listed apart
- * (shown as "3 of 4", faded bar), because a share of a handful says more about luck than habit.
- * `rows` come already sorted from followThroughByPerson().
- */
 export function FollowThroughByPerson({ rows, meId }: { rows: PersonFollowThrough[]; meId: string }) {
   const any = rows.some((r) => r.tally.due > 0);
   const enough = rows.filter((r) => neededFollowUp(r.tally) >= FEW);
   const few = rows.filter((r) => r.tally.due > 0 && neededFollowUp(r.tally) < FEW);
-  // Nothing counted yet: either reminders only came due in the last 2 days (still inside their on-time window), or none did.
   const justDue = rows.filter((r) => r.tally.due === 0 && r.tally.recent > 0);
   const none = rows.filter((r) => r.tally.due === 0 && r.tally.recent === 0);
   const names = (list: PersonFollowThrough[]) => list.map((r) => (r.id === meId ? "you" : r.name)).join(", ");
@@ -29,7 +19,6 @@ export function FollowThroughByPerson({ rows, meId }: { rows: PersonFollowThroug
     const { onTime, late, closed } = r.tally;
     const needed = neededFollowUp(r.tally);
     const followed = onTime + late;
-    // rateText, not a bare percent: it never rounds 199 of 200 up to "100%". Null below FEW, so few rows show "x of y".
     const share = rateText(followed, needed);
     const closedWords = closed > 0 ? `, ${closed} closed as not needed` : "";
     return (

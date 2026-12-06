@@ -13,7 +13,6 @@ test.describe("one organization never sees another's data", () => {
     await sql("insert into leads (id, email, name, org_id, added_by) values ($1,$2,'B Lead Person',$3,$4)", [uniq("l"), bLead, b.orgId, b.id]);
     await sql("insert into notifications (id, org_id, user_id, kind, title) values ($1,$2,$3,'system',$4)", [uniq("n"), b.orgId, b.id, bNotice]);
 
-    // Org B logs an email, marks it sent and makes a public link.
     const bs = await openAs(browser, b);
     await logEmail(bs.page, bRecipient, "# B private subject\nB body");
     await bs.page.getByRole("button", { name: "I've sent it" }).click();
@@ -33,7 +32,6 @@ test.describe("one organization never sees another's data", () => {
       const text = await bodyText(as.page);
       for (const s of secrets) expect(text, `${path} shows "${s}"`).not.toContain(s);
     }
-    // The bell's own list too.
     await as.page.goto("/");
     await as.page.getByRole("button", { name: /^Notifications/ }).locator("visible=true").first().click();
     await expect(as.page.getByRole("dialog", { name: "Notifications" })).not.toContainText(bNotice);

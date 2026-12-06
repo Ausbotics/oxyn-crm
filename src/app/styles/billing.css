@@ -1,0 +1,93 @@
+/* Billing: your plan, the plans, and payments. Neutral chrome; blue only on the primary button. */
+
+.bill { display: flex; flex-direction: column; gap: 18px; }
+.bill-pad { padding: 18px var(--pad) var(--pad); display: flex; flex-direction: column; gap: 14px; }
+.bill-gap { margin: 0; }
+.bill-muted { margin: 0; font-size: var(--fs-small); color: var(--ink-3); }
+.bill-error { margin: 0; font-size: var(--fs-small); color: var(--red-ink); }
+.bill-num { font-variant-numeric: tabular-nums; }
+.bill-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; background: var(--a-sunken); border: 1px solid var(--a-line); font-size: 12px; font-weight: 600; color: var(--a-ink-2); white-space: nowrap; }
+
+/* Trial banner */
+.bill-trial { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 16px 20px; border-radius: 16px; border: 1px solid var(--a-sel-line); background: linear-gradient(100deg, var(--a-sel-wash), var(--a-card) 70%); }
+.bill-trial-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 340px; }
+.bill-trial-text b { font-size: var(--fs-ui); font-weight: 600; color: var(--a-ink); }
+.bill-trial-text span { font-size: var(--fs-small); color: var(--ink-2); max-width: 70ch; }
+.bill-trial-soon { border-color: var(--a-orange-line, var(--a-sel-line)); background: linear-gradient(100deg, var(--a-orange-wash, var(--a-sel-wash)), var(--a-card) 70%); }
+
+/* Your plan */
+.bill-now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px 32px; align-items: center; padding: 20px var(--pad); }
+.bill-now-plan { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bill-now-name { margin: 0; font-family: var(--font-game); font-size: 26px; font-weight: 600; line-height: 1.1; color: var(--a-ink); }
+.bill-now-meters { display: flex; flex-direction: column; gap: 14px; }
+.bill-meter { display: flex; flex-direction: column; gap: 6px; }
+.bill-meter-text { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-small); color: var(--ink-2); }
+.bill-meter-text b { font-weight: 600; color: var(--a-ink); font-variant-numeric: tabular-nums; }
+.bill-meter-track { height: 8px; border-radius: 999px; background: var(--a-sunken); border: 1px solid var(--a-line-soft); overflow: hidden; }
+.bill-meter-track i { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--a-ink) 55%, var(--a-card)); transition: width .4s cubic-bezier(0.16, 1, 0.3, 1); }
+.bill-meter-full i { background: var(--a-orange, #e08a2c); }
+.bill-now-manage { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; padding: 18px var(--pad) var(--pad); border-top: 1px solid var(--a-line-soft); }
+.bill-users { flex: 1 1 360px; min-width: 0; }
+.bill-users .field { max-width: 560px; }
+.bill-users-row { display: flex; align-items: center; gap: 10px; }
+.bill-users-row .input { width: 110px; font-variant-numeric: tabular-nums; }
+.bill-users-unit { font-size: var(--fs-small); color: var(--ink-2); }
+.bill-cancel { margin: 0; }
+.bill-cancel-btn { font-size: var(--fs-small); color: var(--ink-3); font-weight: 500; }
+.bill-cancel-btn:hover { color: var(--red-ink); }
+.bill-cancel-btn[data-armed] { color: var(--red-ink); font-weight: 600; }
+
+/* Plans */
+.bill-picker { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.bill-plans { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; row-gap: 0; }
+.bill-plan {
+  grid-row: span 5; display: grid; grid-template-rows: subgrid; row-gap: 14px;
+  padding: 20px; border-radius: 16px; border: 1px solid var(--a-line);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--a-sunken) 85%, var(--a-card)) 0%, var(--a-card) 45%);
+}
+.bill-plan-pick {
+  border-color: transparent;
+  background:
+    radial-gradient(130% 70% at 50% -10%, color-mix(in srgb, var(--a-blue) 12%, var(--a-card)) 0%, color-mix(in srgb, var(--a-blue) 4%, var(--a-card)) 45%, var(--a-card) 75%) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--a-blue) 60%, var(--a-line)) 0%, color-mix(in srgb, var(--a-blue) 20%, var(--a-line)) 45%, var(--a-line) 100%) border-box;
+}
+.bill-plan-current { border-color: var(--a-sel-line); box-shadow: 0 0 0 1px var(--a-sel-line); }
+.bill-plan-pick.bill-plan-current { box-shadow: 0 0 0 1px color-mix(in srgb, var(--a-blue) 40%, var(--a-line)); }
+.bill-plan-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; }
+.bill-plan-top h3 { margin: 0; font-family: var(--font-game); font-size: 18px; font-weight: 600; }
+.bill-price { margin: 0; display: flex; align-items: baseline; gap: 6px; }
+.bill-price b { font-family: var(--font-game); font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--a-ink); }
+.bill-price span { font-size: var(--fs-small); color: var(--ink-3); }
+.bill-people { margin: 0; display: flex; flex-direction: column; gap: 2px; padding-block: 10px; border-block: 1px solid var(--a-line-soft); font-size: var(--fs-small); line-height: 1.4; }
+.bill-people b { font-weight: 600; color: var(--a-ink); }
+.bill-people span { color: var(--ink-2); }
+.bill-plan-cta { display: flex; flex-direction: column; justify-content: center; min-height: 44px; }
+.bill-plan-cta .a-btn, .bill-plan-action { width: 100%; }
+.bill-plan-action { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.bill-plan-action .a-btn { width: 100%; justify-content: center; }
+.bill-plan-cta .a-btn[disabled] { opacity: .65; cursor: default; }
+.bill-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.bill-points li { display: flex; align-items: flex-start; gap: 8px; font-size: var(--fs-small); color: var(--ink-2); line-height: 1.4; }
+.bill-points li:first-child { color: var(--a-ink); font-weight: 500; }
+.bill-plan:first-child .bill-points li:first-child { color: var(--ink-2); font-weight: 400; }
+.bill-points svg { flex: none; margin-top: 2px; color: var(--ink-3); }
+
+/* One-off payment and payments list */
+.bill-form { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.bill-form-row { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 12px 16px; width: 100%; max-width: 640px; }
+.bill-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.bill-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--a-line-soft); font-size: var(--fs-small); }
+.bill-list li:first-child { border-top: 0; padding-top: 0; }
+
+@media (max-width: 900px) {
+  .bill-plans { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
+  .bill-plan { grid-row: auto; grid-template-rows: none; }
+  .bill-now { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .bill-form-row { grid-template-columns: minmax(0, 1fr); }
+  .bill-now-manage { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bill-meter-track i { transition: none; }
+}

@@ -1,10 +1,5 @@
 import type { ReactNode } from "react";
 
-/*
- * Quiet line icons for the side menu: one stroke weight, drawn in the text colour, on a 24 x 24 grid.
- * (The flat two-colour drawings in ShellIcons stay for the landing page mock and other playful spots.)
- */
-
 function Line({ children }: { children: ReactNode }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" focusable="false" aria-hidden="true">
