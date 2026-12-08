@@ -1,6 +1,6 @@
 import "server-only";
 import type { MemberRecord } from "@/server/repositories/contracts/core";
-import type { SentEmailRecord } from "@/server/repositories/contracts/stats";
+import type { OwnerTotalsRecord } from "@/server/repositories/contracts/stats";
 import { levelFor, points, rank, type Level, type StampFacts } from "@/lib/game";
 import type { WeekRow } from "@/lib/goals";
 import { startOfDayAgoIn, startOfWeekIn, weekKeyIn } from "@/lib/org-time";
@@ -129,13 +129,16 @@ export class GameService {
   }
 
   async board(who: Who, window: { since: Date; before: Date; now: number }): Promise<Board> {
-    const [people, rows] = await Promise.all([this.team(who.orgId), this.repos.stats.sentEmails(who.orgId, { limit: 100000 })]);
+    const since90 = new Date(window.now - 90 * DAY);
+    const [people, totals, recentRows] = await Promise.all([
+      this.team(who.orgId),
+      this.repos.stats.ownerTotals(who.orgId, { since: window.since, before: window.before, since30: new Date(window.now - 30 * DAY) }),
+      this.repos.stats.sentEmails(who.orgId, { since: since90, limit: 20000 }),
+    ]);
+    const by = new Map(totals.map((t) => [t.ownerId, t]));
     const onBoard = new Set(people.map((p) => p.id));
-    const { totals, recent } = addUp(
-      rows.filter((r) => onBoard.has(r.ownerId)),
-      window,
-    );
-    return { people, totals: people.map((p) => totals.get(p.id) ?? emptyTotals(p.id)), recent };
+    const recent = recentRows.filter((r) => onBoard.has(r.ownerId)).map((r) => ({ owner: r.ownerId, at: r.sentAt, forLead: r.forLead }));
+    return { people, totals: people.map((p) => toBoardTotals(p.id, by.get(p.id))), recent };
   }
 
   async leaderboardView(who: Who, period: { days: number | null }, now: number = Date.now()): Promise<LeaderboardView> {
@@ -161,30 +164,17 @@ export class GameService {
   }
 }
 
-function addUp(rows: SentEmailRecord[], { since, before, now }: { since: Date; before: Date; now: number }) {
-  const since30 = now - 30 * DAY;
-  const since90 = now - 90 * DAY;
-  const totals = new Map<string, BoardTotals>();
-  const recent: Board["recent"] = [];
-  for (const e of rows) {
-    const t = totals.get(e.ownerId) ?? emptyTotals(e.ownerId);
-    totals.set(e.ownerId, t);
-    const at = e.sentAt.getTime();
-    const lead = e.forLead;
-    t.allSent++;
-    if (lead) t.allLeadEmails++;
-    if (at >= since30) {
-      t.sent30++;
-      if (lead) t.leadEmails30++;
-    }
-    if (at >= since.getTime()) {
-      t.sent++;
-      if (lead) t.leadEmails++;
-    } else if (at >= before.getTime()) {
-      t.beforeSent++;
-      if (lead) t.beforeLeadEmails++;
-    }
-    if (at >= since90) recent.push({ owner: e.ownerId, at: e.sentAt, forLead: lead });
-  }
-  return { totals, recent };
+function toBoardTotals(owner: string, t: OwnerTotalsRecord | undefined): BoardTotals {
+  if (!t) return emptyTotals(owner);
+  return {
+    owner,
+    sent: t.sent,
+    leadEmails: t.leadEmails,
+    beforeSent: t.beforeSent,
+    beforeLeadEmails: t.beforeLeadEmails,
+    sent30: t.sent30,
+    leadEmails30: t.leadEmails30,
+    allSent: t.allSent,
+    allLeadEmails: t.allLeadEmails,
+  };
 }

@@ -2,7 +2,7 @@ import { and, desc, eq, gt, gte, isNotNull, isNull, lt, sql, type SQL } from "dr
 import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { emails, leadInteractions, leads, organizations } from "@/db/schema";
-import type { FollowThroughRecord, OwnerCountsRecord, OwnerSummaryRecord, SentEmailRecord, StatsRepository } from "../contracts/stats";
+import type { FollowThroughRecord, OwnerCountsRecord, OwnerTotalsRecord, OwnerSummaryRecord, SentEmailRecord, StatsRepository } from "../contracts/stats";
 import { forLeadSql } from "./email-parts/shared";
 import { followUpDue } from "./shared/follow-up-due";
 
@@ -99,6 +99,78 @@ export class DrizzleStatsRepository implements StatsRepository {
       .groupBy(leadInteractions.userId, leadInteractions.leadId, localDay(zone));
     const rows = await unionAll(mails, touches).orderBy(sql`2 desc`).limit(limit);
     return rows.map((r) => ({ ownerId: r.ownerId, sentAt: new Date(r.sentAt!), forLead: Boolean(r.forLead), followUp: r.step > 1 }));
+  }
+
+  async ownerTotals(orgId: string, at: { since: Date; before: Date; since30: Date }): Promise<OwnerTotalsRecord[]> {
+    const zone = await this.zone(orgId);
+    const sentAt = emails.sentAt;
+    const followUp = sql`${emails.step} > 1`;
+    const days = this.db
+      .select({ ownerId: sql<string>`${leadInteractions.userId}`.as("owner_id"), at: sql<Date>`min(${leadInteractions.happenedAt})`.as("at") })
+      .from(leadInteractions)
+      .where(and(eq(leadInteractions.orgId, orgId), isNotNull(leadInteractions.userId)))
+      .groupBy(leadInteractions.userId, leadInteractions.leadId, localDay(zone))
+      .as("days");
+    const mails = this.db
+      .select({
+        ownerId: sql<string>`${emails.ownerId}`.as("m_owner"),
+        allSent: sql<number>`count(*)::int`.as("all_sent"),
+        allLeadEmails: n(forLeadSql).as("all_lead"),
+        allFollowUps: n(followUp).as("all_fu"),
+        sent30: n(gte(sentAt, at.since30)!).as("sent30"),
+        leadEmails30: n(sql`${gte(sentAt, at.since30)} and ${forLeadSql}`).as("lead30"),
+        followUps30: n(sql`${gte(sentAt, at.since30)} and ${followUp}`).as("fu30"),
+        sent: n(gte(sentAt, at.since)!).as("win_sent"),
+        leadEmails: n(sql`${gte(sentAt, at.since)} and ${forLeadSql}`).as("win_lead"),
+        beforeSent: n(sql`${sentAt} < ${at.since} and ${sentAt} >= ${at.before}`).as("before_sent"),
+        beforeLeadEmails: n(sql`${sentAt} < ${at.since} and ${sentAt} >= ${at.before} and ${forLeadSql}`).as("before_lead"),
+      })
+      .from(emails)
+      .where(and(eq(emails.orgId, orgId), isNotNull(sentAt)))
+      .groupBy(emails.ownerId)
+      .as("mails");
+    const touches = this.db
+      .select({
+        ownerId: sql<string>`${days.ownerId}`.as("t_owner"),
+        all: sql<number>`count(*)::int`.as("t_all"),
+        d30: n(gte(days.at, at.since30)!).as("t_d30"),
+        win: n(gte(days.at, at.since)!).as("t_win"),
+        before: n(sql`${days.at} < ${at.since} and ${days.at} >= ${at.before}`).as("t_before"),
+      })
+      .from(days)
+      .groupBy(days.ownerId)
+      .as("touches");
+    // One round trip: emails and touchpoints are grouped separately and joined, so people with only touchpoints still count.
+    const z = (v: unknown) => sql<number>`coalesce(${v}, 0)::int`;
+    const rows = await this.db
+      .select({
+        ownerId: sql<string>`coalesce(${mails.ownerId}, ${touches.ownerId})`,
+        allSent: sql<number>`(coalesce(${mails.allSent}, 0) + coalesce(${touches.all}, 0))::int`,
+        allLeadEmails: z(mails.allLeadEmails),
+        allFollowUps: z(mails.allFollowUps),
+        sent30: sql<number>`(coalesce(${mails.sent30}, 0) + coalesce(${touches.d30}, 0))::int`,
+        leadEmails30: z(mails.leadEmails30),
+        followUps30: z(mails.followUps30),
+        sent: sql<number>`(coalesce(${mails.sent}, 0) + coalesce(${touches.win}, 0))::int`,
+        leadEmails: z(mails.leadEmails),
+        beforeSent: sql<number>`(coalesce(${mails.beforeSent}, 0) + coalesce(${touches.before}, 0))::int`,
+        beforeLeadEmails: z(mails.beforeLeadEmails),
+      })
+      .from(mails)
+      .fullJoin(touches, eq(mails.ownerId, touches.ownerId));
+    return rows.map((r) => ({
+      ownerId: r.ownerId,
+      allSent: Number(r.allSent),
+      allLeadEmails: Number(r.allLeadEmails),
+      allFollowUps: Number(r.allFollowUps),
+      sent30: Number(r.sent30),
+      leadEmails30: Number(r.leadEmails30),
+      followUps30: Number(r.followUps30),
+      sent: Number(r.sent),
+      leadEmails: Number(r.leadEmails),
+      beforeSent: Number(r.beforeSent),
+      beforeLeadEmails: Number(r.beforeLeadEmails),
+    }));
   }
 
   async countsByOwner(orgId: string, from: Date, to?: Date | null): Promise<OwnerCountsRecord[]> {

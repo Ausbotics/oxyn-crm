@@ -17,8 +17,7 @@ import { OrgSwitcher } from "@/components/org/OrgSwitcher";
 import { ViewingAs } from "@/components/org/ViewingAs";
 import { SoundsProvider } from "@/components/sounds/SoundsProvider";
 import { THEME_COOKIE, themeFrom } from "@/lib/theme";
-import { service } from "@/server/services/base";
-import { UserSettingsService } from "@/server/services/user-settings.service";
+import { userRow } from "@/lib/auth-session";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     getGameState(user.id, user.orgId),
     getLiveState(user.id, user.orgId),
     membershipsOf(user.id),
-    service(UserSettingsService).then((s) => s.findUser(user.id)),
+    userRow(user.id),
   ]);
   const soundsOn = prefsRow?.notifyPrefs.sounds === true;
   const theme = themeFrom(jar.get(THEME_COOKIE)?.value);
@@ -46,7 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <BrandMark />
             <span className="brand-name">OxynCRM</span>
           </Link>
-          <NotificationBell userId={user.id} orgId={user.orgId} />
+          <NotificationBell userId={user.id} orgId={user.orgId} sounds={soundsOn} />
           <SideToggle closed={closed} />
           <button type="button" className="side-close" data-drawer-close aria-label="Close menu">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">

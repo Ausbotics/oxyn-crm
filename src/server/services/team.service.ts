@@ -52,20 +52,17 @@ export class TeamService {
   async overview(ctx: Ctx): Promise<TeamOverview> {
     this.requireManager(ctx);
     const monthAgo = new Date(Date.now() - 30 * 86_400_000);
-    const [members, sent] = await Promise.all([this.repos.members.list(ctx.orgId), this.repos.stats.sentEmails(ctx.orgId)]);
+    const [members, totals] = await Promise.all([
+      this.repos.members.list(ctx.orgId),
+      this.repos.stats.ownerTotals(ctx.orgId, { since: monthAgo, before: monthAgo, since30: monthAgo }),
+    ]);
     const by = new Map<string, Omit<TeamMember, keyof MemberRecord>>();
     const month = { sent: 0, leadEmails: 0, followUps: 0 };
-    for (const e of sent) {
-      const c = by.get(e.ownerId) ?? { sent: 0, leadEmails: 0, followUps: 0 };
-      c.sent++;
-      if (e.forLead) c.leadEmails++;
-      if (e.followUp) c.followUps++;
-      by.set(e.ownerId, c);
-      if (e.sentAt >= monthAgo) {
-        month.sent++;
-        if (e.forLead) month.leadEmails++;
-        if (e.followUp) month.followUps++;
-      }
+    for (const t of totals) {
+      by.set(t.ownerId, { sent: t.allSent, leadEmails: t.allLeadEmails, followUps: t.allFollowUps });
+      month.sent += t.sent30;
+      month.leadEmails += t.leadEmails30;
+      month.followUps += t.followUps30;
     }
     return {
       members: members.map((m) => ({ ...m, ...(by.get(m.userId) ?? { sent: 0, leadEmails: 0, followUps: 0 }) })),
