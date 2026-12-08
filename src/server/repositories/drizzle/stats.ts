@@ -2,7 +2,7 @@ import { and, desc, eq, gt, gte, isNotNull, isNull, lt, sql, type SQL } from "dr
 import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { emails, leadInteractions, leads, organizations } from "@/db/schema";
-import type { FollowThroughRecord, OwnerCountsRecord, OwnerSummaryRecord, SentEmailRecord, StatsRepository } from "../contracts/stats";
+import type { FollowThroughRecord, OwnerCountsRecord, OwnerTotalsRecord, OwnerSummaryRecord, SentEmailRecord, StatsRepository } from "../contracts/stats";
 import { forLeadSql } from "./email-parts/shared";
 import { followUpDue } from "./shared/follow-up-due";
 
@@ -99,6 +99,63 @@ export class DrizzleStatsRepository implements StatsRepository {
       .groupBy(leadInteractions.userId, leadInteractions.leadId, localDay(zone));
     const rows = await unionAll(mails, touches).orderBy(sql`2 desc`).limit(limit);
     return rows.map((r) => ({ ownerId: r.ownerId, sentAt: new Date(r.sentAt!), forLead: Boolean(r.forLead), followUp: r.step > 1 }));
+  }
+
+  async ownerTotals(orgId: string, at: { since: Date; before: Date; since30: Date }): Promise<OwnerTotalsRecord[]> {
+    const zone = await this.zone(orgId);
+    const sentAt = emails.sentAt;
+    const followUp = sql`${emails.step} > 1`;
+    const days = this.db
+      .select({ ownerId: sql<string>`${leadInteractions.userId}`.as("owner_id"), at: sql<Date>`min(${leadInteractions.happenedAt})`.as("at") })
+      .from(leadInteractions)
+      .where(and(eq(leadInteractions.orgId, orgId), isNotNull(leadInteractions.userId)))
+      .groupBy(leadInteractions.userId, leadInteractions.leadId, localDay(zone))
+      .as("days");
+    const [mails, touches] = await Promise.all([
+      this.db
+        .select({
+          ownerId: emails.ownerId,
+          allSent: sql<number>`count(*)::int`,
+          allLeadEmails: n(forLeadSql),
+          allFollowUps: n(followUp),
+          sent30: n(gte(sentAt, at.since30)!),
+          leadEmails30: n(sql`${gte(sentAt, at.since30)} and ${forLeadSql}`),
+          followUps30: n(sql`${gte(sentAt, at.since30)} and ${followUp}`),
+          sent: n(gte(sentAt, at.since)!),
+          leadEmails: n(sql`${gte(sentAt, at.since)} and ${forLeadSql}`),
+          beforeSent: n(sql`${sentAt} < ${at.since} and ${sentAt} >= ${at.before}`),
+          beforeLeadEmails: n(sql`${sentAt} < ${at.since} and ${sentAt} >= ${at.before} and ${forLeadSql}`),
+        })
+        .from(emails)
+        .where(and(eq(emails.orgId, orgId), isNotNull(sentAt)))
+        .groupBy(emails.ownerId),
+      this.db
+        .select({
+          ownerId: days.ownerId,
+          all: sql<number>`count(*)::int`,
+          d30: n(gte(days.at, at.since30)!),
+          win: n(gte(days.at, at.since)!),
+          before: n(sql`${days.at} < ${at.since} and ${days.at} >= ${at.before}`),
+        })
+        .from(days)
+        .groupBy(days.ownerId),
+    ]);
+    const blank = (ownerId: string): OwnerTotalsRecord => ({ ownerId, allSent: 0, allLeadEmails: 0, allFollowUps: 0, sent30: 0, leadEmails30: 0, followUps30: 0, sent: 0, leadEmails: 0, beforeSent: 0, beforeLeadEmails: 0 });
+    const by = new Map<string, OwnerTotalsRecord>();
+    for (const m of mails) {
+      const r = blank(m.ownerId);
+      for (const k of Object.keys(r) as (keyof OwnerTotalsRecord)[]) if (k !== "ownerId") (r[k] as number) = Number(m[k] ?? 0);
+      by.set(m.ownerId, r);
+    }
+    for (const t of touches) {
+      const r = by.get(t.ownerId) ?? blank(t.ownerId);
+      r.allSent += Number(t.all);
+      r.sent30 += Number(t.d30);
+      r.sent += Number(t.win);
+      r.beforeSent += Number(t.before);
+      by.set(t.ownerId, r);
+    }
+    return [...by.values()];
   }
 
   async countsByOwner(orgId: string, from: Date, to?: Date | null): Promise<OwnerCountsRecord[]> {

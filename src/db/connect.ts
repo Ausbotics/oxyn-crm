@@ -49,9 +49,27 @@ export async function connect(): Promise<{ db: Db; migrate: Migrate }> {
     await lookUpNeonPublicly();
     const { drizzle } = await import("drizzle-orm/neon-serverless");
     const { migrate } = await import("drizzle-orm/neon-serverless/migrator");
-    const pool = new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000 });
+    // A page fires many queries at once, so a small pool makes them queue. Warm connections
+    // are kept for a minute so the next request skips the WebSocket handshake, and a query
+    // that stalls fails after 10s instead of hanging the page until the function is killed.
+    const pool = new Pool({
+      connectionString: url,
+      max: 12,
+      idleTimeoutMillis: 60_000,
+      connectionTimeoutMillis: 8_000,
+      query_timeout: 10_000,
+    });
     pool.on("error", (err: Error) => console.error("[tracker] database connection dropped", err.message));
-    return { db: drizzle(pool, { schema }) as unknown as Db, migrate: migrate as unknown as Migrate };
+    const migrateOwn: Migrate = async (_db, config) => {
+      const own = new Pool({ connectionString: url, max: 1, connectionTimeoutMillis: 15_000 });
+      own.on("error", (err: Error) => console.error("[tracker] database connection dropped", err.message));
+      try {
+        await (migrate as unknown as Migrate)(drizzle(own, { schema }) as never, config);
+      } finally {
+        await own.end();
+      }
+    };
+    return { db: drizzle(pool, { schema }) as unknown as Db, migrate: migrateOwn };
   }
 
   const { PGlite } = await import("@electric-sql/pglite");

@@ -5,6 +5,9 @@ import { getRepositories } from "@/server/repositories";
 import { membershipsOf } from "./auth-memberships";
 import type { Membership, User, Viewer } from "./auth-types";
 
+/** The user's row, read once per request however many components ask for it. */
+export const userRow = cache(async (userId: string) => (await getRepositories()).users.findById(userId));
+
 const usable = (m: Membership) => !m.suspended && !m.paused;
 
 export const getViewer = cache(async (): Promise<Viewer | undefined> => {
@@ -13,8 +16,7 @@ export const getViewer = cache(async (): Promise<Viewer | undefined> => {
   const found = await auth.api.getSession({ headers: h }).catch(() => null);
   if (!found) return undefined;
 
-  const repos = await getRepositories();
-  const [row, mine] = await Promise.all([repos.users.findById(found.user.id), membershipsOf(found.user.id)]);
+  const [row, mine] = await Promise.all([userRow(found.user.id), membershipsOf(found.user.id)]);
   if (!row || !row.active) return undefined;
 
   const session = found.session as { activeOrganizationId?: string | null; impersonatedBy?: string | null };
