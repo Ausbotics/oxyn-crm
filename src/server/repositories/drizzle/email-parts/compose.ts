@@ -48,6 +48,7 @@ export class DrizzleEmailCompose implements EmailComposer {
       followUpAt: sql<Date | null>`NULL::timestamptz`.as("followUpAt"),
       followUpIf: sql<FollowUpRule | null>`${n.followUpIf}::text`.as("followUpIf"),
       followUpDoneAt: sql<Date | null>`NULL::timestamptz`.as("followUpDoneAt"),
+      repliedAt: sql<Date | null>`NULL::timestamptz`.as("repliedAt"),
     });
 
     const wasClaimed = exists(db.select({ one: sql`1` }).from(claimed));
@@ -113,6 +114,7 @@ export class DrizzleEmailCompose implements EmailComposer {
               followUpAt: sql<Date | null>`NULL::timestamptz`.as("followUpAt"),
               followUpIf: sql<FollowUpRule | null>`${n.followUpIf}::text`.as("followUpIf"),
               followUpDoneAt: sql<Date | null>`NULL::timestamptz`.as("followUpDoneAt"),
+              repliedAt: sql<Date | null>`NULL::timestamptz`.as("repliedAt"),
             })
             .from(p)
             .where(
