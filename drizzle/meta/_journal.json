@@ -127,6 +127,13 @@
       "when": 1796481486473,
       "tag": "0017_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796500000000,
+      "tag": "0018_campaign_trackers",
+      "breakpoints": true
     }
   ]
 }

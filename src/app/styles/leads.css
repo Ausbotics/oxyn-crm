@@ -269,3 +269,27 @@
 .cp-people { width: 100%; font-size: 13.5px; border-collapse: collapse; margin-bottom: 12px; }
 .cp-people th, .cp-people td { text-align: left; padding: 6px 0; border-top: 1px solid var(--a-line-soft); font-weight: 400; }
 .cp-people th { font-weight: 600; }
+.cp-spark { color: var(--a-ink-2); max-width: 100%; }
+.cp-metric-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-bottom: 12px; }
+.cp-big { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.1; }
+.cp-change { margin: 0; font-size: 15px; font-weight: 600; }
+.cp-up { color: var(--a-green-ink); }
+.cp-down { color: var(--red-ink); }
+.cp-flat { color: var(--a-ink-2); }
+.cp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0 0 12px; }
+.cp-stats dt { font-size: 12.5px; color: var(--a-ink-2); }
+.cp-stats dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; }
+.cp-log { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 14px 0; }
+.cp-log-msg { flex-basis: 100%; margin: 0; }
+.cp-history { margin: 8px 0 12px; }
+.cp-history summary { cursor: pointer; font-size: 13.5px; font-weight: 600; margin-bottom: 8px; }
+.cp-history td { padding: 6px 0; border-top: 1px solid var(--a-line-soft); }
+.cp-fields { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.cp-fields > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--a-line-soft); font-size: 14px; }
+.cp-fields dt { color: var(--a-ink-2); }
+.cp-fields dd { margin: 0; font-weight: 500; text-align: right; }
+.cp-fields-edit li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cp-field-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1 1 320px; }
+.cp-field-row .input { flex: 1 1 140px; min-width: 0; }
+.cp-teasers { list-style: none; margin: 8px 0; padding: 0; font-size: 13.5px; color: var(--a-ink-2); display: grid; gap: 2px; }
+.cp-open { font-size: 13.5px; font-weight: 600; text-decoration: underline; }

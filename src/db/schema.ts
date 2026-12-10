@@ -347,6 +347,61 @@ export const campaignTargets = pgTable(
   ],
 );
 
+export const campaignMetrics = pgTable(
+  "campaign_metrics",
+  {
+    id: text("id").primaryKey(),
+    campaignId: text("campaign_id").notNull().references(() => campaigns.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    unit: text("unit"),
+    baseline: integer("baseline"),
+    target: integer("target"),
+    position: integer("position").notNull().default(0),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("campaign_metrics_campaign_idx").on(t.campaignId)],
+);
+
+export const campaignMetricEntries = pgTable(
+  "campaign_metric_entries",
+  {
+    id: text("id").primaryKey(),
+    metricId: text("metric_id").notNull().references(() => campaignMetrics.id, { onDelete: "cascade" }),
+    day: date("day", { mode: "string" }).notNull(),
+    value: integer("value").notNull(),
+    recordedBy: text("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    recordedAt: ts("recorded_at").notNull().defaultNow(),
+  },
+  (t) => [unique("campaign_metric_entries_day_key").on(t.metricId, t.day)],
+);
+
+export const campaignMemberTargets = pgTable(
+  "campaign_member_targets",
+  {
+    id: text("id").primaryKey(),
+    campaignId: text("campaign_id").notNull().references(() => campaigns.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    target: integer("target").notNull(),
+  },
+  (t) => [
+    unique("campaign_member_targets_key").on(t.campaignId, t.userId, t.kind),
+    check("campaign_member_targets_target_check", sql`${t.target} > 0`),
+  ],
+);
+
+export const campaignFields = pgTable(
+  "campaign_fields",
+  {
+    id: text("id").primaryKey(),
+    campaignId: text("campaign_id").notNull().references(() => campaigns.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    value: text("value").notNull().default(""),
+    position: integer("position").notNull().default(0),
+  },
+  (t) => [index("campaign_fields_campaign_idx").on(t.campaignId)],
+);
+
 export const emailTemplates = pgTable(
   "email_templates",
   {
