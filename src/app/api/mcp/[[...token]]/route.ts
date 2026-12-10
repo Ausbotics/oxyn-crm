@@ -291,7 +291,7 @@ const TOOLS: Tool[] = [
     description: "The team's campaigns with progress against each target (emails, LinkedIn, calls, ...) and who did what.",
     inputSchema: obj(),
     run: async (ctx) =>
-      (await (await service(CampaignService)).progress(ctx)).map((p) => ({ name: p.campaign.name, state: p.state, from: p.campaign.startsOn, to: p.campaign.endsOn, tag: p.campaign.tag, daysLeft: p.daysLeft, targets: p.targets.map((t) => `${t.label}: ${t.done}/${t.target}`), people: p.people.map((x) => `${x.name}: ${x.total}`) })),
+      (await (await service(CampaignService)).progress(ctx)).map((p) => ({ name: p.campaign.name, state: p.state, from: p.campaign.startsOn, to: p.campaign.endsOn, tag: p.campaign.tag, daysLeft: p.daysLeft, targets: p.targets.map((t) => `${t.label}: ${t.done}/${t.target}`), people: p.people.map((x) => `${x.name}: ${x.total}`), metrics: (p.metrics ?? []).map((m) => ({ name: m.metric.name, latest: m.latest, changeToday: m.changeToday, growth: m.growth, target: m.metric.target })) })),
   },
   {
     name: "claim_lead",

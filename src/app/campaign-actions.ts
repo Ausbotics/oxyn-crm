@@ -28,3 +28,63 @@ export async function archiveCampaign(id: string): Promise<void> {
   await (await service(CampaignService)).archive(ctxOf(user), id);
   revalidatePath("/campaigns");
 }
+
+export type ActionState = { error?: string; saved?: number };
+const FAILED: ActionState = { error: "Couldn't save just now. Please try again." };
+const refresh = (id: string) => {
+  revalidatePath("/campaigns");
+  revalidatePath(`/campaigns/${id}`);
+};
+
+async function run(id: string, what: string, fn: (svc: CampaignService, ctx: ReturnType<typeof ctxOf>) => Promise<{ ok: true } | { ok: false; error: string }>): Promise<ActionState> {
+  const user = await requireUser();
+  try {
+    const r = await fn(await service(CampaignService), ctxOf(user));
+    if (!r.ok) return { error: r.error };
+  } catch (err) {
+    console.error(`[campaigns] could not ${what}`, err);
+    return FAILED;
+  }
+  refresh(id);
+  return { saved: Date.now() };
+}
+
+export async function addMetricAction(campaignId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  return run(campaignId, "add tracker", (s, c) => s.addMetric(c, campaignId, { name: form.get("name"), unit: form.get("unit"), baseline: form.get("baseline"), target: form.get("target") }));
+}
+
+export async function logMetricAction(campaignId: string, metricId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  return run(campaignId, "log count", (s, c) => s.logMetric(c, campaignId, metricId, { day: form.get("day"), value: form.get("value") }));
+}
+
+export async function setMyTargetsAction(campaignId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  const raw: Record<string, unknown> = {};
+  for (const k of CAMPAIGN_KINDS) if (form.has(`t_${k}`)) raw[k] = form.get(`t_${k}`);
+  return run(campaignId, "save targets", (s, c) => s.setMyTargets(c, campaignId, raw));
+}
+
+export async function addFieldAction(campaignId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  return run(campaignId, "add field", (s, c) => s.addField(c, campaignId, { label: form.get("label"), value: form.get("value") }));
+}
+
+export async function updateFieldAction(campaignId: string, fieldId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  return run(campaignId, "update field", (s, c) => s.updateField(c, campaignId, fieldId, { label: form.get("label"), value: form.get("value") }));
+}
+
+export async function removeMetricAction(campaignId: string, metricId: string): Promise<void> {
+  const user = await requireUser();
+  await (await service(CampaignService)).removeMetric(ctxOf(user), campaignId, metricId);
+  refresh(campaignId);
+}
+
+export async function deleteEntryAction(campaignId: string, metricId: string, day: string): Promise<void> {
+  const user = await requireUser();
+  await (await service(CampaignService)).deleteEntry(ctxOf(user), campaignId, metricId, day);
+  refresh(campaignId);
+}
+
+export async function removeFieldAction(campaignId: string, fieldId: string): Promise<void> {
+  const user = await requireUser();
+  await (await service(CampaignService)).removeField(ctxOf(user), campaignId, fieldId);
+  refresh(campaignId);
+}

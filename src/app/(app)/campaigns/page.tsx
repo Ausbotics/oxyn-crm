@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { archiveCampaign } from "@/app/campaign-actions";
+import { num, signed } from "@/components/campaigns/MetricHistory";
 import { CampaignForm } from "@/components/campaigns/CampaignForm";
 import { SubmitButton } from "@/components/SubmitButton";
 import { CardHead, Empty, PageHead, UpgradeNote } from "@/components/ui";
@@ -46,6 +48,21 @@ export default async function CampaignsPage() {
               <p className="small muted">
                 {p.campaign.startsOn} to {p.campaign.endsOn}
                 {p.campaign.tag ? ` · only leads tagged "${p.campaign.tag}"` : ""}
+              </p>
+              {p.metrics && p.metrics.length > 0 && (
+                <ul className="cp-teasers" aria-label="Trackers">
+                  {p.metrics.map((m) => (
+                    <li key={m.metric.id}>
+                      {m.metric.name} {m.latest == null ? "not logged yet" : num(m.latest)}
+                      {m.changeToday != null && m.changeToday !== 0 ? ` · ${signed(m.changeToday)} today` : ""}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p>
+                <Link href={`/campaigns/${p.campaign.id}`} className="cp-open">
+                  Open {p.campaign.name}
+                </Link>
               </p>
               <ul className="cp-bars">
                 {p.targets.map((t) => (
