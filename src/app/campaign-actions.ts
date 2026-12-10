@@ -23,6 +23,12 @@ export async function createCampaign(_prev: CampaignFormState, form: FormData): 
   return { saved: Date.now() };
 }
 
+export async function updateCampaign(id: string, _prev: CampaignFormState, form: FormData): Promise<CampaignFormState> {
+  const targets: Record<string, unknown> = {};
+  for (const k of CAMPAIGN_KINDS) targets[k] = form.get(`t_${k}`);
+  return run(id, "update campaign", (s, c) => s.update(c, id, { name: form.get("name"), tag: form.get("tag"), startsOn: form.get("startsOn"), endsOn: form.get("endsOn"), targets }));
+}
+
 export async function archiveCampaign(id: string): Promise<void> {
   const user = await requireUser();
   await (await service(CampaignService)).archive(ctxOf(user), id);
@@ -51,6 +57,10 @@ async function run(id: string, what: string, fn: (svc: CampaignService, ctx: Ret
 
 export async function addMetricAction(campaignId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
   return run(campaignId, "add tracker", (s, c) => s.addMetric(c, campaignId, { name: form.get("name"), unit: form.get("unit"), baseline: form.get("baseline"), target: form.get("target") }));
+}
+
+export async function updateMetricAction(campaignId: string, metricId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  return run(campaignId, "update tracker", (s, c) => s.updateMetric(c, campaignId, metricId, { name: form.get("name"), unit: form.get("unit"), baseline: form.get("baseline"), target: form.get("target") }));
 }
 
 export async function logMetricAction(campaignId: string, metricId: string, _prev: ActionState, form: FormData): Promise<ActionState> {

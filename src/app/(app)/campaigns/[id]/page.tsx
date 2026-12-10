@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { removeMetricAction } from "@/app/campaign-actions";
 import { AddMetricForm } from "@/components/campaigns/AddMetricForm";
+import { CampaignForm } from "@/components/campaigns/CampaignForm";
 import { FieldsEditor } from "@/components/campaigns/FieldsEditor";
 import { MetricHistory, num, signed, tone } from "@/components/campaigns/MetricHistory";
 import { MetricLogForm } from "@/components/campaigns/MetricLogForm";
@@ -53,6 +54,17 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
         sub={`${d.campaign.startsOn} to ${d.campaign.endsOn} · ${STATE_WORDS[d.state]}${d.state === "running" ? ` · ${d.daysLeft} ${d.daysLeft === 1 ? "day" : "days"} left` : ""}${d.campaign.tag ? ` · only leads tagged "${d.campaign.tag}"` : ""}`}
       />
       {!unlocked && <UpgradeNote manager={manager}>{planNeeded("campaigns")}</UpgradeNote>}
+
+      {canEdit && (
+        <section className="card" aria-label="Edit campaign">
+          <div className="tpl-pad">
+            <details className="cp-history">
+              <summary>Edit campaign: name, dates, tag and team targets</summary>
+              <CampaignForm campaign={d.campaign} />
+            </details>
+          </div>
+        </section>
+      )}
 
       {(d.fields.length > 0 || canEdit) && (
         <section className="card" aria-label="Campaign details">
@@ -115,6 +127,12 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
             )}
             <MetricLogForm campaignId={id} metricId={s.metric.id} today={d.today} name={s.metric.name} />
             <MetricHistory campaignId={id} s={s} manager={canEdit} />
+            {canEdit && (
+              <details className="cp-history">
+                <summary>Edit tracker</summary>
+                <AddMetricForm campaignId={id} metric={s.metric} />
+              </details>
+            )}
             {canEdit && (
               <form action={removeMetricAction.bind(null, id, s.metric.id)}>
                 <ConfirmButton label="Remove tracker" confirmLabel="Remove it and its history?" className="a-btn a-btn-sm a-btn-ghost" />

@@ -52,6 +52,16 @@ export class DrizzleCampaignRepository implements CampaignRepository {
     return { ...input, id, createdBy, createdAt: new Date(row.created_at), archivedAt: null };
   }
 
+  async update(orgId: string, id: string, input: CampaignInput): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      const rows = await tx.update(campaigns).set({ name: input.name, tag: input.tag, startsOn: input.startsOn, endsOn: input.endsOn }).where(and(eq(campaigns.orgId, orgId), eq(campaigns.id, id), isNull(campaigns.archivedAt))).returning({ id: campaigns.id });
+      if (rows.length === 0) return false;
+      await tx.delete(campaignTargets).where(eq(campaignTargets.campaignId, id));
+      if (input.targets.length > 0) await tx.insert(campaignTargets).values(input.targets.map((t) => ({ id: newId(), campaignId: id, kind: t.kind, target: t.target })));
+      return true;
+    });
+  }
+
   async archive(orgId: string, id: string): Promise<boolean> {
     const rows = await this.db.update(campaigns).set({ archivedAt: new Date() }).where(and(eq(campaigns.orgId, orgId), eq(campaigns.id, id))).returning({ id: campaigns.id });
     return rows.length > 0;
@@ -122,6 +132,11 @@ export class DrizzleCampaignRepository implements CampaignRepository {
 
   async addMetric(campaignId: string, v: { name: string; unit: string | null; baseline: number | null; target: number | null }): Promise<void> {
     await this.db.insert(campaignMetrics).values({ id: newId(), campaignId, ...v, position: await this.countMetrics(campaignId) });
+  }
+
+  async updateMetric(campaignId: string, metricId: string, v: { name: string; unit: string | null; baseline: number | null; target: number | null }): Promise<boolean> {
+    const rows = await this.db.update(campaignMetrics).set(v).where(and(eq(campaignMetrics.campaignId, campaignId), eq(campaignMetrics.id, metricId))).returning({ id: campaignMetrics.id });
+    return rows.length > 0;
   }
 
   async removeMetric(campaignId: string, metricId: string): Promise<boolean> {

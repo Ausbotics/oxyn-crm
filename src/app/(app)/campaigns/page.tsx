@@ -61,7 +61,7 @@ export default async function CampaignsPage() {
               )}
               <p>
                 <Link href={`/campaigns/${p.campaign.id}`} className="cp-open">
-                  Open {p.campaign.name}
+                  {manager && unlocked ? `Open or edit ${p.campaign.name}` : `Open ${p.campaign.name}`}
                 </Link>
               </p>
               <ul className="cp-bars">

@@ -14,6 +14,7 @@ export interface CampaignRepository {
     createdBy: string,
     input: CampaignInput,
   ): Promise<CampaignRecord>;
+  update(orgId: string, id: string, input: CampaignInput): Promise<boolean>;
   archive(orgId: string, id: string): Promise<boolean>;
   counts(
     orgId: string,
@@ -30,6 +31,11 @@ export interface CampaignRepository {
     campaignId: string,
     v: { name: string; unit: string | null; baseline: number | null; target: number | null },
   ): Promise<void>;
+  updateMetric(
+    campaignId: string,
+    metricId: string,
+    v: { name: string; unit: string | null; baseline: number | null; target: number | null },
+  ): Promise<boolean>;
   removeMetric(campaignId: string, metricId: string): Promise<boolean>;
   hasMetric(campaignId: string, metricId: string): Promise<boolean>;
   upsertEntry(

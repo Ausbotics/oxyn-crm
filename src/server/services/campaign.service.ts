@@ -23,6 +23,16 @@ export class CampaignService {
     return { ok: true, campaign };
   }
 
+  async update(ctx: Ctx, id: string, raw: Parameters<typeof cleanCampaign>[0]): Promise<{ ok: true } | { ok: false; error: string }> {
+    const denied = await this.manage(ctx, id);
+    if (denied) return { ok: false, error: denied };
+    const c = cleanCampaign(raw);
+    if (!c.ok) return c;
+    if (!(await this.repos.campaigns.update(ctx.orgId, id, c.value))) return { ok: false, error: "That campaign isn't available any more." };
+    await this.audit(ctx, "campaign.update", id, { name: c.value.name });
+    return { ok: true };
+  }
+
   async archive(ctx: Ctx, id: string): Promise<boolean> {
     if (!isManager(ctx)) return false;
     const done = await this.repos.campaigns.archive(ctx.orgId, id);
@@ -113,6 +123,16 @@ export class CampaignService {
     if ((await this.repos.campaigns.countMetrics(campaignId)) >= MAX_METRICS) return { ok: false, error: `Up to ${MAX_METRICS} trackers per campaign.` };
     await this.repos.campaigns.addMetric(campaignId, m.value);
     await this.audit(ctx, "campaign.metric_add", campaignId, { name: m.value.name });
+    return { ok: true };
+  }
+
+  async updateMetric(ctx: Ctx, campaignId: string, metricId: string, raw: Parameters<typeof cleanMetric>[0]): Promise<{ ok: true } | { ok: false; error: string }> {
+    const denied = await this.manage(ctx, campaignId);
+    if (denied) return { ok: false, error: denied };
+    const m = cleanMetric(raw);
+    if (!m.ok) return m;
+    if (!(await this.repos.campaigns.updateMetric(campaignId, metricId, m.value))) return { ok: false, error: "That tracker isn't there any more." };
+    await this.audit(ctx, "campaign.metric_update", campaignId, { name: m.value.name });
     return { ok: true };
   }
 
