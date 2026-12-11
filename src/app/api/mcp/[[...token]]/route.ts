@@ -13,7 +13,13 @@ import { CampaignService } from "@/server/services/campaign.service";
 import { InteractionService } from "@/server/services/interaction.service";
 import { INTERACTION_CHANNELS } from "@/lib/interactions";
 import { TemplateService } from "@/server/services/template.service";
-import { isLeadStage, LEAD_STAGES, LEAD_TABS, readLeadFilters } from "@/lib/leads";
+import { isLeadStage, LEAD_FIELDS, LEAD_STAGES, LEAD_TABS, readLeadFilters, type LeadInput, type LeadRecord } from "@/lib/leads";
+import { isEmail } from "@/lib/format";
+import type { OrgRole } from "@/domain/types";
+import { TeamError, TeamService } from "@/server/services/team.service";
+import { LeadDenied } from "@/server/services/lead.service";
+import { CompanyService } from "@/server/services/company.service";
+import { COMPANY_FIELDS, type CompanyRecord } from "@/lib/companies";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +70,53 @@ type Tool = {
 };
 
 const obj = (properties: Record<string, unknown> = {}, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false });
+
+const ROLES: OrgRole[] = ["owner", "admin", "member"];
+const asRole = (v: unknown): OrgRole | null => (ROLES.includes(v as OrgRole) ? (v as OrgRole) : null);
+const appUrl = () => (process.env.BETTER_AUTH_URL?.trim() || process.env.APP_URL?.trim() || "http://localhost:3000").replace(/\/+$/, "");
+
+/** Lead fields as tool input properties (all strings). */
+const LEAD_PROPS = Object.fromEntries(LEAD_FIELDS.map((f) => [f.key, { type: "string", description: f.key === "notes" ? "Up to 2,000 characters" : f.label }]));
+
+/** Cleans a lead field the same way the web form does: trimmed, capped, empty becomes null. */
+const leadValue = (key: string, v: unknown): string | null => {
+  if (typeof v !== "string") return null;
+  return v.replace(/\0/g, "").trim().slice(0, key === "notes" ? 2000 : 200) || null;
+};
+
+/** Builds a full LeadInput: fields given in args win, the rest come from base (or null). */
+function leadInput(args: Record<string, unknown>, base?: LeadRecord): LeadInput {
+  const out: Record<string, string | null> = {};
+  for (const { key } of LEAD_FIELDS) out[key] = key in args ? leadValue(key, args[key]) : ((base?.[key] as string | null | undefined) ?? null);
+  return { ...(out as Omit<LeadInput, "email">), email: (out.email ?? "").toLowerCase() };
+}
+
+const badLeadEmail = (email: string) =>
+  !email ? "Add an email address." : !isEmail(email) || email.length > 254 ? "That email address doesn't look right. It should look like priya@acme.com." : null;
+
+const leadOut = (l: LeadRecord) => ({
+  id: l.id, email: l.email, name: l.name, company: l.company, companyId: l.companyId ?? null, title: l.title, phone: l.phone, website: l.website,
+  city: l.city, country: l.country, industry: l.industry, source: l.source, tags: l.tags, notes: l.notes,
+  state: l.state, stage: l.stage, dealValue: l.dealValue, createdAt: iso(l.createdAt), contactedAt: iso(l.contactedAt),
+});
+
+const COMPANY_ID_PROP = { company_id: { type: "string", description: "Link to an existing company by id (from list_companies). Wins over company; its name is used." } };
+const COMPANY_PROPS = Object.fromEntries(COMPANY_FIELDS.map((f) => [f.key, { type: "string", description: f.label }]));
+
+const companyOut = (c: CompanyRecord) => ({
+  id: c.id, name: c.name, domain: c.domain, website: c.website, industry: c.industry, size: c.size, phone: c.phone,
+  linkedin: c.linkedin, city: c.city, country: c.country, notes: c.notes, createdAt: iso(c.createdAt), updatedAt: iso(c.updatedAt),
+});
+
+/** When company_id is given, swaps it for the company's name (the lead repository links by name). */
+async function withCompany(ctx: Ctx, a: Record<string, unknown>): Promise<Record<string, unknown> | string> {
+  const { company_id, ...rest } = a;
+  if (company_id === undefined || company_id === null || company_id === "") return rest;
+  const c = await (await service(CompanyService)).find(ctx, str(company_id, 80));
+  return c ? { ...rest, company: c.name } : "That company wasn't found. Look it up with list_companies.";
+}
+
+const managersOnly = "Only owners and admins can manage users. The MCP account (MCP_USER_EMAIL) is a member.";
 
 const TOOLS: Tool[] = [
   {
@@ -300,6 +353,177 @@ const TOOLS: Tool[] = [
     inputSchema: obj({ lead_id: { type: "string" } }, ["lead_id"]),
     run: async (ctx, a) => ((await (await service(LeadService)).lock(ctx, str(a.lead_id, 80))) ? "Held for you. It frees up if you don't email them within 2 days." : "Couldn't claim it: someone already has it, it was contacted, or it isn't there."),
   },
+
+  // ---------- Leads: get / create / update ----------
+  {
+    name: "get_lead",
+    description: "One lead by id, with every field. Find ids with search_leads.",
+    inputSchema: obj({ lead_id: { type: "string" } }, ["lead_id"]),
+    run: async (ctx, a) => {
+      const lead = await (await service(LeadService)).find(ctx, str(a.lead_id, 80));
+      return lead ? leadOut(lead) : "That lead wasn't found.";
+    },
+  },
+  {
+    name: "create_lead",
+    description: "Add a lead to the organization's shared lead list. email is required; every other field is optional. The lead is linked to the company named in company (created if new), or to company_id. Returns the new lead.",
+    write: true,
+    inputSchema: obj({ ...LEAD_PROPS, ...COMPANY_ID_PROP }, ["email"]),
+    run: async (ctx, raw) => {
+      const a = await withCompany(ctx, raw);
+      if (typeof a === "string") return a;
+      const input = leadInput(a);
+      const bad = badLeadEmail(input.email);
+      if (bad) return bad;
+      const svc = await service(LeadService);
+      const res = await svc.create(ctx, input);
+      if (res.result === "taken") return "That email is already in your organization's lead list.";
+      const lead = await svc.find(ctx, res.id);
+      return { created: true, lead: lead ? leadOut(lead) : { id: res.id } };
+    },
+  },
+  {
+    name: "update_lead",
+    description: "Change a lead's details. Only the fields you pass change; pass an empty string to clear a field. Changing company (or company_id) re-links the lead to that company, creating it if new. The email can only change while the lead is still open.",
+    write: true,
+    inputSchema: obj({ lead_id: { type: "string" }, ...LEAD_PROPS, ...COMPANY_ID_PROP }, ["lead_id"]),
+    run: async (ctx, raw) => {
+      const a = await withCompany(ctx, raw);
+      if (typeof a === "string") return a;
+      const svc = await service(LeadService);
+      const id = str(a.lead_id, 80);
+      const current = await svc.find(ctx, id);
+      if (!current) return "That lead wasn't found.";
+      const { lead_id: _skip, ...fields } = a;
+      if (!Object.keys(fields).length) return "Nothing to change: pass at least one field.";
+      const input = leadInput(fields, current);
+      const bad = badLeadEmail(input.email);
+      if (bad) return bad;
+      const r = await svc.update(ctx, id, input);
+      if (r !== "saved") {
+        return { taken: "That email is already in your organization's lead list.", locked: "The email can only change while the lead is open. The other details can still be edited.", missing: "That lead wasn't found." }[r];
+      }
+      const lead = await svc.find(ctx, id);
+      return { updated: true, lead: lead ? leadOut(lead) : { id } };
+    },
+  },
+
+  // ---------- Companies: get / create / update ----------
+  {
+    name: "list_companies",
+    description: "The organization's companies with how many leads each has, 50 per page, A to Z. Search by name or domain.",
+    inputSchema: obj({ query: { type: "string", description: "Name or domain" }, page: { type: "number", description: "Page number, starting at 1" } }),
+    run: async (ctx, a) => {
+      const r = await (await service(CompanyService)).list(ctx, { q: str(a.query), page: Number(a.page) || 1 });
+      return { total: r.total, page: r.page, companies: r.rows.map((c) => ({ ...companyOut(c), leads: c.leads })) };
+    },
+  },
+  {
+    name: "get_company",
+    description: "One company by id, with its leads (newest first, up to lead_limit, default 50).",
+    inputSchema: obj({ company_id: { type: "string" }, lead_limit: { type: "number", description: "1 to 200" } }, ["company_id"]),
+    run: async (ctx, a) => {
+      const d = await (await service(CompanyService)).detail(ctx, str(a.company_id, 80), Number(a.lead_limit) || 50);
+      return d ? { ...companyOut(d.company), leadCount: d.leads.total, leads: d.leads.rows.map(leadOut) } : "That company wasn't found.";
+    },
+  },
+  {
+    name: "create_company",
+    description: "Add a company. name is required and must be new in the organization; so must domain. If no domain is given it is taken from website. Leads whose company text matches the name are linked the next time they are saved.",
+    write: true,
+    inputSchema: obj(COMPANY_PROPS, ["name"]),
+    run: async (ctx, a) => {
+      const r = await (await service(CompanyService)).create(ctx, a);
+      return r.ok ? { created: true, company: companyOut(r.company) } : r.error;
+    },
+  },
+  {
+    name: "update_company",
+    description: "Change a company. Only the fields you pass change; pass an empty string to clear one (not name). Renaming it also renames the company on all its leads.",
+    write: true,
+    inputSchema: obj({ company_id: { type: "string" }, ...COMPANY_PROPS }, ["company_id"]),
+    run: async (ctx, a) => {
+      const { company_id, ...fields } = a;
+      const r = await (await service(CompanyService)).update(ctx, str(company_id, 80), fields);
+      return r.ok ? { updated: true, company: companyOut(r.company) } : r.error;
+    },
+  },
+
+  // ---------- Users: get / create / update (owners and admins) ----------
+  {
+    name: "list_users",
+    description: "Everyone in the organization: user id, name, email, role, and whether they are active or paused. Owners and admins only.",
+    inputSchema: obj({ query: { type: "string", description: "Optional: filter by name or email" } }),
+    run: async (ctx, a) => {
+      if (ctx.role !== "admin") return managersOnly;
+      const q = str(a.query).toLowerCase();
+      const members = await (await getRepositories()).members.list(ctx.orgId);
+      return members
+        .filter((m) => !q || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q))
+        .map((m) => ({ id: m.userId, name: m.name, email: m.email, role: m.role, active: m.active, paused: m.paused, joinedAt: iso(m.joinedAt) }));
+    },
+  },
+  {
+    name: "get_user",
+    description: "One person in the organization by user id (from list_users). Owners and admins only.",
+    inputSchema: obj({ user_id: { type: "string" } }, ["user_id"]),
+    run: async (ctx, a) => {
+      if (ctx.role !== "admin") return managersOnly;
+      const m = await (await getRepositories()).members.find(ctx.orgId, str(a.user_id, 80));
+      return m ? { id: m.userId, name: m.name, email: m.email, role: m.role, active: m.active, paused: m.paused, joinedAt: iso(m.joinedAt) } : "That person isn't in this organization.";
+    },
+  },
+  {
+    name: "create_user",
+    description: "Invite someone to the organization by email with a role (member by default). Returns an invite link they open to set a password and join; it lasts 7 days. Only an owner can invite an owner.",
+    write: true,
+    inputSchema: obj({ email: { type: "string" }, role: { type: "string", enum: ROLES } }, ["email"]),
+    run: async (ctx, a) => {
+      if (ctx.role !== "admin") return managersOnly;
+      const role = a.role === undefined ? "member" : asRole(a.role);
+      if (!role) return "Role must be owner, admin or member.";
+      const inv = await (await service(TeamService)).invite(ctx, { email: str(a.email, 254), role });
+      return { invited: inv.email, role: inv.role, inviteLink: `${appUrl()}/invite/${inv.id}`, expiresAt: iso(inv.expiresAt) };
+    },
+  },
+  {
+    name: "update_user",
+    description: "Change a person in the organization: name, email, role, and/or active (false pauses them, true turns them back on). Only the fields you pass change. Owners and admins only; only an owner can change another owner or admin.",
+    write: true,
+    inputSchema: obj({
+      user_id: { type: "string" },
+      name: { type: "string" },
+      email: { type: "string" },
+      role: { type: "string", enum: ROLES },
+      active: { type: "boolean" },
+    }, ["user_id"]),
+    run: async (ctx, a) => {
+      if (ctx.role !== "admin") return managersOnly;
+      const userId = str(a.user_id, 80);
+      const team = await service(TeamService);
+      const m = await (await getRepositories()).members.find(ctx.orgId, userId);
+      if (!m) return "That person isn't in this organization.";
+      const role = a.role === undefined ? null : asRole(a.role);
+      if (a.role !== undefined && !role) return "Role must be owner, admin or member.";
+      if (a.active !== undefined && typeof a.active !== "boolean") return "active must be true or false.";
+      if (a.name === undefined && a.email === undefined && !role && a.active === undefined) return "Nothing to change: pass name, email, role or active.";
+      const changed: string[] = [];
+      if (a.name !== undefined || a.email !== undefined) {
+        await team.updateMember(ctx, userId, { name: a.name === undefined ? m.name : str(a.name, 200), email: a.email === undefined ? m.email : str(a.email, 254) });
+        changed.push("details");
+      }
+      if (role) {
+        await team.setRole(ctx, userId, role);
+        changed.push("role");
+      }
+      if (typeof a.active === "boolean") {
+        await team.setActive(ctx, userId, a.active);
+        changed.push(a.active ? "turned on" : "paused");
+      }
+      const after = await (await getRepositories()).members.find(ctx.orgId, userId);
+      return { updated: changed, user: after && { id: after.userId, name: after.name, email: after.email, role: after.role, active: after.active, paused: after.paused } };
+    },
+  },
 ];
 
 const reply = (id: Rpc["id"], result: unknown) => NextResponse.json({ jsonrpc: "2.0", id, result }, { headers: NO_STORE });
@@ -315,7 +539,7 @@ async function handle(msg: Rpc): Promise<Response> {
         protocolVersion: PROTOCOL,
         capabilities: { tools: {} },
         serverInfo: { name: "oxyn-crm", version: "1.0.0" },
-        instructions: "OxynCRM: emails logged, the shared lead list, follow-ups, templates and the team league. Tools that change things (mark done, snooze, replied, stage, note, claim) work on one record by id; look the id up first. Nothing is ever deleted or sent.",
+        instructions: "OxynCRM, scoped to one organization: emails logged, the shared lead list, users, follow-ups, templates and the team league. Leads: search_leads / get_lead to read, create_lead and update_lead to write. Companies: list_companies / get_company to read, create_company and update_company to write; a lead's company text and its company_id always match. Users (owners/admins only): list_users / get_user to read, create_user (sends back an invite link) and update_user to write. Tools that change things work on one record by id; look the id up first. Nothing is ever deleted or emailed.",
       });
     case "ping":
       return reply(id, {});
@@ -330,7 +554,7 @@ async function handle(msg: Rpc): Promise<Response> {
         if (!(await (await service(PlanService)).has(ctx.orgId, "mcp"))) return reply(id, { ...text(upgradeMessage("mcp")), isError: true });
         return reply(id, text(await tool.run(ctx, args)));
       } catch (e) {
-        if (e instanceof PlanLimitError) return reply(id, { ...text(e.message), isError: true });
+        if (e instanceof PlanLimitError || e instanceof TeamError || e instanceof LeadDenied) return reply(id, { ...text(e.message), isError: true });
         console.error("[mcp]", tool.name, e);
         return reply(id, { ...text("Could not read that right now."), isError: true });
       }

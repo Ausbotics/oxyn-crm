@@ -11,6 +11,7 @@ import {
 import { DrizzleRateLimitRepository, DrizzleResetLinkRepository } from "./auth";
 import { DrizzlePlatformUserRepository } from "./platform-users";
 import { DrizzleCampaignRepository } from "./campaign";
+import { DrizzleCompanyRepository } from "./company";
 import { DrizzleGoalRepository } from "./goal";
 import { DrizzleReportRepository } from "./report";
 import { DrizzleEmailRepository } from "./email";
@@ -34,6 +35,7 @@ export async function buildDrizzleRepositories(): Promise<Repositories> {
     invitations: new DrizzleInvitationRepository(db),
     emails: new DrizzleEmailRepository(db),
     leads: new DrizzleLeadRepository(db),
+    companies: new DrizzleCompanyRepository(db),
     stats: new DrizzleStatsRepository(db),
     insights: new DrizzleInsightsRepository(db),
     notifications: new DrizzleNotificationRepository(db),

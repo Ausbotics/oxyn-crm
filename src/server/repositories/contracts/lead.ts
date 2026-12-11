@@ -46,6 +46,8 @@ export interface LeadRepository {
   heldBy(orgId: string, userId: string, limit: number): Promise<LeadRecord[]>;
   choices(orgId: string, limit: number): Promise<LeadChoices>;
   find(orgId: string, id: string): Promise<LeadRecord | null>;
+  /** Leads linked to a company, newest first. */
+  byCompany(orgId: string, companyId: string, limit: number): Promise<{ total: number; rows: LeadRecord[] }>;
   create(
     orgId: string,
     addedBy: string,

@@ -1,6 +1,7 @@
 import type { AuditRepository, InvitationRepository, MemberRepository, OrganizationRepository, PlatformUserRepository, UserRepository } from "./contracts/core";
 import type { RateLimitRepository, ResetLinkRepository } from "./contracts/auth";
 import type { CampaignRepository } from "./contracts/campaign";
+import type { CompanyRepository } from "./contracts/company";
 import type { GoalRepository } from "./contracts/goal";
 import type { ReportRepository } from "./contracts/report";
 import type { EmailRepository } from "./contracts/email";
@@ -22,6 +23,7 @@ export interface Repositories {
   invitations: InvitationRepository;
   emails: EmailRepository;
   leads: LeadRepository;
+  companies: CompanyRepository;
   stats: StatsRepository;
   insights: InsightsRepository;
   notifications: NotificationRepository;

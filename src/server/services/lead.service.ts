@@ -82,10 +82,18 @@ export class LeadService {
 
   /** Throws PlanLimitError when the Free plan's lead list is full. */
   async add(ctx: Ctx, input: LeadInput): Promise<"saved" | "taken"> {
+    return (await this.create(ctx, input)).result;
+  }
+
+  /** Like add, but also gives back the new lead's id. Throws PlanLimitError when the lead list is full. */
+  async create(ctx: Ctx, input: LeadInput): Promise<{ result: "saved"; id: string } | { result: "taken" }> {
     const plans = new PlanService(this.repos);
     if ((await plans.leadRoom(ctx.orgId)) === 0) throw new PlanLimitError(PlanService.leadLimitMessage((await plans.of(ctx.orgId)).leadLimit ?? 0));
-    const res = await this.repos.leads.create(ctx.orgId, ctx.userId, input);
-    return res.result;
+    return this.repos.leads.create(ctx.orgId, ctx.userId, input);
+  }
+
+  find(ctx: Ctx, leadId: string): Promise<LeadRecord | null> {
+    return this.repos.leads.find(ctx.orgId, leadId);
   }
 
   async update(ctx: Ctx, leadId: string, input: LeadInput) {

@@ -57,6 +57,8 @@ export type LeadRecord = LeadDetails & {
   stageAt: Date | null;
   dealValue: number | null;
   closeOn: string | null;
+  /** The linked companies row; `company` holds its name. */
+  companyId?: string | null;
 };
 
 export type LeadFollowUp = { emailId: string; step: number; subject: string | null };

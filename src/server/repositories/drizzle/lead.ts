@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, gte, ilike, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db";
-import { emails, leadInteractions, leadStageEvents, leads } from "@/db/schema";
+import { companies, emails, leadInteractions, leadStageEvents, leads } from "@/db/schema";
 import { rowsOf } from "./email-parts/shared";
 import { newId } from "@/lib/ids";
 import { LEAD_HOLD_MS, LEAD_STAGES, leadState, type LeadFilters, type LeadFollowUp, type LeadInput, type LeadRecord, type LeadStage } from "@/lib/leads";
@@ -88,6 +88,7 @@ const cols = {
   stageAt: leads.stageAt,
   dealValue: leads.dealValue,
   closeOn: leads.closeOn,
+  companyId: leads.companyId,
 };
 
 const asRecord = <R extends { heldAt: Date | null; contactedAt: Date | null }>(r: R, now = Date.now()) => ({ ...r, state: leadState(r, now) });
@@ -111,8 +112,60 @@ function codeOf(err: unknown): string | undefined {
   return (err as { cause?: { code?: string } })?.cause?.code ?? (err as { code?: string })?.code;
 }
 
+/** The lead's company text with spaces tidied, the way company names are matched (case ignored). */
+const tidyCompany = (l: string) => sql.raw(`regexp_replace(trim(${l}.company), '\\s+', ' ', 'g')`);
+/** A plausible bare host from the lead's website, else null. Same rule as toDomain() in lib/companies. */
+const domainOf = (l: string) =>
+  sql.raw(`(select d from (select regexp_replace(regexp_replace(lower(trim(${l}.website)), '^[a-z]+://', ''), '^www\\.|[/:?#].*$', '', 'g') as d) x where d ~ '^[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,}$')`);
+
+const LINK_CHUNK = 1000;
+
 export class DrizzleLeadRepository implements LeadRepository {
   constructor(private readonly db: Db) {}
+
+  /**
+   * Points each lead's company_id at the company named in its `company` text, creating any company that
+   * doesn't exist yet (with the domain from the lead's website when no other company uses it). A lead with
+   * no company text is unlinked. Runs after every create, update and import, so the two never drift apart.
+   */
+  private async linkCompanies(orgId: string, ids: string[], createdBy: string | null): Promise<void> {
+    for (let i = 0; i < ids.length; i += LINK_CHUNK) {
+      const some = sql.join(ids.slice(i, i + LINK_CHUNK).map((id) => sql`${id}`), sql`, `);
+      await this.db.execute(sql`
+        insert into ${companies} (id, org_id, name, domain, website, created_by)
+        select gen_random_uuid()::text, ${orgId}, name,
+          case when domain is not null and rn = 1 and not exists (select 1 from ${companies} c where c.org_id = ${orgId} and c.domain = d.domain) then domain end,
+          website, ${createdBy}
+        from (
+          select u.*, row_number() over (partition by u.domain order by lower(u.name)) as rn
+          from (
+            select distinct on (lower(name)) name, domain, website
+            from (
+              select left(${tidyCompany("l")}, 200) as name, ${domainOf("l")} as domain, nullif(trim(l.website), '') as website
+              from ${leads} l
+              where l.org_id = ${orgId} and l.id in (${some}) and nullif(trim(l.company), '') is not null
+            ) n
+            where not exists (select 1 from ${companies} c where c.org_id = ${orgId} and lower(c.name) = lower(n.name))
+            order by lower(name), domain nulls last
+          ) u
+        ) d
+        on conflict do nothing`);
+      await this.db.execute(sql`
+        update ${leads} l
+        set company_id = (select c.id from ${companies} c where c.org_id = l.org_id and lower(c.name) = lower(left(${tidyCompany("l")}, 200)))
+        where l.org_id = ${orgId} and l.id in (${some})`);
+    }
+  }
+
+  async byCompany(orgId: string, companyId: string, limit: number): Promise<{ total: number; rows: LeadRecord[] }> {
+    const where = and(eq(leads.orgId, orgId), eq(leads.companyId, companyId));
+    const [[count], rows] = await Promise.all([
+      this.db.select({ n: sql<number>`count(*)::int` }).from(leads).where(where),
+      this.db.select(cols).from(leads).where(where).orderBy(desc(leads.createdAt), desc(leads.id)).limit(limit),
+    ]);
+    const now = Date.now();
+    return { total: Number(count?.n ?? 0), rows: rows.map((r) => asRecord(r, now)) };
+  }
 
   async list(orgId: string, filters: LeadFilters, viewerId: string, page: { limit: number; offset: number }): Promise<LeadListItem[]> {
     const due = this.db
@@ -213,6 +266,7 @@ export class DrizzleLeadRepository implements LeadRepository {
     const id = newId();
     try {
       await this.db.insert(leads).values({ id, orgId, ...details(input), addedBy });
+      await this.linkCompanies(orgId, [id], addedBy);
       return { result: "saved", id };
     } catch (err) {
       if (codeOf(err) === "23505") return { result: "taken" };
@@ -227,7 +281,10 @@ export class DrizzleLeadRepository implements LeadRepository {
         .set(details(input))
         .where(and(eq(leads.orgId, orgId), eq(leads.id, id), or(sql`lower(${leads.email}) = ${input.email}`, openNow())))
         .returning({ id: leads.id });
-      if (done) return "saved";
+      if (done) {
+        await this.linkCompanies(orgId, [id], null);
+        return "saved";
+      }
     } catch (err) {
       if (codeOf(err) === "23505") return "taken";
       throw err;
@@ -242,6 +299,7 @@ export class DrizzleLeadRepository implements LeadRepository {
       .values(inputs.map((v) => ({ id: newId(), orgId, ...details(v), addedBy })))
       .onConflictDoNothing()
       .returning({ id: leads.id });
+    await this.linkCompanies(orgId, res.map((r) => r.id), addedBy);
     return res.length;
   }
 

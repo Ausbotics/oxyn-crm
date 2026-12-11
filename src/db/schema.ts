@@ -233,6 +233,37 @@ export const links = pgTable(
   (t) => [unique("links_email_id_position_key").on(t.emailId, t.position)],
 );
 
+/** A company that leads work at. One per name (case-insensitive) and per domain, within an organization. */
+export const companies = pgTable(
+  "companies",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Bare lowercase host, e.g. "acme.com" (no scheme, "www." or path). */
+    domain: text("domain"),
+    website: text("website"),
+    industry: text("industry"),
+    size: text("size"),
+    phone: text("phone"),
+    linkedin: text("linkedin"),
+    city: text("city"),
+    country: text("country"),
+    notes: text("notes"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("companies_name_check", sql`length(trim(${t.name})) > 0`),
+    check("companies_domain_check", sql`${t.domain} is null or ${t.domain} = lower(${t.domain})`),
+    uniqueIndex("companies_org_name_key").on(t.orgId, sql`lower(${t.name})`),
+    uniqueIndex("companies_org_domain_key").on(t.orgId, t.domain).where(sql`${t.domain} is not null`),
+  ],
+);
+
 export const leads = pgTable(
   "leads",
   {
@@ -242,7 +273,9 @@ export const leads = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     email: text("email").notNull(),
     name: text("name"),
+    /** Free-text company name as typed or imported. companyId links it to a companies row. */
     company: text("company"),
+    companyId: text("company_id").references(() => companies.id, { onDelete: "set null" }),
     title: text("title"),
     phone: text("phone"),
     website: text("website"),
@@ -272,6 +305,7 @@ export const leads = pgTable(
     index("leads_recent_idx").on(t.orgId, sql`${t.createdAt} desc`),
     index("leads_email_id_idx").on(t.emailId),
     index("leads_org_stage_idx").on(t.orgId, t.stage, t.stageAt).where(sql`${t.stageAt} is not null`),
+    index("leads_company_idx").on(t.orgId, t.companyId).where(sql`${t.companyId} is not null`),
   ],
 );
 
