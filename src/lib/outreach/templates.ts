@@ -5,7 +5,7 @@
  *
  * Slots:
  *   first_name, company           lead and company records
- *   service_phrase, region_phrase linked services that have a source link; the company's country
+ *   service_phrase, region_phrase linked services; the company's country
  *   fact                          a sourced fact the agent supplies, as a predicate: "is hiring two medical writers"
  *   about_us                      §5 reason clause (the "confirmed" form only if the sender confirmed it)
  *   neovation_line                email 2: what we built for that problem, or the plain reason when not confirmed

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { LeadRow } from "@/lib/leads";
 import { placeLine, splitTags } from "./lead-row-state";
 
@@ -5,9 +6,9 @@ export function LeadWhoCell({ r, label }: { r: LeadRow; label: string }) {
   const tagList = splitTags(r.tags);
   return (
       <div className="a-row-main lq-main">
-        <span className="a-row-title" title={label}>
+        <Link href={`/leads/${r.id}`} className="a-row-title" title={label}>
           {label}
-        </span>
+        </Link>
         {r.name && (
           <span className="a-row-sub lq-email" title={r.email}>
             {r.email}

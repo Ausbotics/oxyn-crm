@@ -25,6 +25,8 @@ import { NEOVATION_LINES, NEOVATION_SAFE_LINE, workLine, type OutreachTemplate }
 export type OutreachLead = {
   id: string; email: string; name: string | null; title: string | null; country: string | null; tags: string | null; stage: string | null;
   state: "open" | "held" | "contacted"; heldBy: string | null;
+  /** Verified by a user: profile rules (lead, company, services) become warnings and gaps get neutral fallbacks. */
+  verified?: boolean;
 };
 export type OutreachCompany = { id: string; name: string; size: string | null; country: string | null; website: string | null; domain: string | null; industry: string | null };
 export type CompanyServiceFact = { serviceId: string; name: string; phrase: string; problems: string[]; sourceUrl: string | null; evidence: string | null };
@@ -49,7 +51,15 @@ export type MapOptions = {
 };
 
 export type FlagLevel = "blocker" | "incomplete" | "warning";
-export type Flag = { on: "lead" | "company" | "services" | "sequence"; field: string; level: FlagLevel; message: string; section: string };
+/** overridden: the rule was broken but the lead is verified by a user, so it no longer holds the lead back. */
+export type Flag = { on: "lead" | "company" | "services" | "sequence"; field: string; level: FlagLevel; message: string; section: string; overridden?: boolean };
+
+/** What "verified by user" can't override: asked to stop, held by a teammate, and the sequence (replies, gaps, three sent). */
+const NEVER_OVERRIDDEN = new Set(["lead.tags", "lead.held_by"]);
+/** Email checks a verified lead may fail and still be ready: they need research the user chose to skip. */
+const VERIFIED_SKIPS = new Set<string>(["fact_with_source", "not_generic"]);
+/** Fallbacks for a verified lead's gaps. Neutral, never a claim about the company. */
+const VERIFIED_FALLBACK = { firstName: "there", reader: "founder" as Reader, company: "your agency", servicePhrase: "client projects" };
 
 export type Fit = "best_fit" | "research_points_to_it" | "not_for_this_reader";
 
@@ -95,11 +105,13 @@ export type Assessment = {
   firstName: string | null;
   facts: Fact[];
   content: EmailContent | null;
+  /** Verified by a user: profile rules were overridden (see flags marked overridden). */
+  verified: boolean;
 };
 
 /** Only warnings that don't touch the lead or company being complete; everything else keeps a lead from the agent. */
 const HARMLESS = new Set<string>();
-export const isSendable = (a: Assessment) => a.ok && a.content !== null && a.flags.every((f) => f.level === "warning" && HARMLESS.has(`${f.on}.${f.field}`));
+export const isSendable = (a: Assessment) => a.ok && a.content !== null && a.flags.every((f) => f.level === "warning" && (f.overridden || HARMLESS.has(`${f.on}.${f.field}`)));
 
 /**
  * Which agent a lead belongs to. The two never overlap:
@@ -111,7 +123,7 @@ export const isSendable = (a: Assessment) => a.ok && a.content !== null && a.fla
 export type LeadStatus = "research" | "ready" | "waiting" | "closed";
 
 /** Flags the profile agent can act on: everything on the lead, company or services except a harmless one. */
-export const researchFlags = (a: Assessment) => a.flags.filter((f) => f.on !== "sequence" && f.level !== "blocker" && !HARMLESS.has(`${f.on}.${f.field}`));
+export const researchFlags = (a: Assessment) => a.flags.filter((f) => f.on !== "sequence" && f.level !== "blocker" && !f.overridden && !HARMLESS.has(`${f.on}.${f.field}`));
 
 export function statusOf(a: Assessment): LeadStatus {
   if (a.flags.some((f) => f.level === "blocker")) return "closed";
@@ -166,16 +178,22 @@ const fillIn = (s: string, values: Record<string, string>) => s.replace(/\{\{(\w
 
 export function assess(lead: OutreachLead, company: OutreachCompany | null, services: CompanyServiceFact[], history: OutreachHistory, sender: Sender | null, opts: MapOptions = {}): Assessment {
   const flags: Flag[] = [];
-  const flag = (on: Flag["on"], field: string, level: FlagLevel, message: string, section: string) => flags.push({ on, field, level, message, section });
+  const verified = Boolean(lead.verified);
+  const flag = (on: Flag["on"], field: string, level: FlagLevel, message: string, section: string) =>
+    verified && on !== "sequence" && !NEVER_OVERRIDDEN.has(`${on}.${field}`)
+      ? flags.push({ on, field, level: "warning", message: `Overridden (verified by user): ${message}`, section, overridden: true })
+      : flags.push({ on, field, level, message, section });
   const now = opts.now ?? new Date();
 
   // ---- The lead ----
   const role = roleMatch(lead.title);
   if (!lead.title?.trim()) flag("lead", "title", "incomplete", "No job title, so the role can't be told: founder/MD/CEO or operations head/COO.", "2");
   else if (!role.reader) flag("lead", "title", "blocker", `"${lead.title}" is neither a founder/MD/CEO nor an operations head/COO. Say so and do not write the email.`, "2");
-  const firstName = firstNameOf(lead.name);
+  const realFirstName = firstNameOf(lead.name);
+  const firstName = realFirstName ?? (verified ? VERIFIED_FALLBACK.firstName : null);
+  const reader: Reader | null = role.reader ?? (verified ? VERIFIED_FALLBACK.reader : null);
   if (!lead.name?.trim()) flag("lead", "name", "incomplete", "No name: the greeting is \"Hi [First name],\".", "7");
-  else if (!firstName) flag("lead", "name", "incomplete", `Can't read a first name from "${lead.name}" for the greeting.`, "7");
+  else if (!realFirstName) flag("lead", "name", "incomplete", `Can't read a first name from "${lead.name}" for the greeting.`, "7");
   if (lead.tags && STOP_TAGS.test(lead.tags)) flag("lead", "tags", "blocker", `Tagged "${lead.tags}": anyone who asked to stop is never emailed again.`, "9");
   if (lead.state !== "open" && lead.heldBy && sender && lead.heldBy !== sender.userId) flag("lead", "held_by", "blocker", `The lead is ${lead.state} by a teammate.`, "-");
 
@@ -222,15 +240,15 @@ export function assess(lead: OutreachLead, company: OutreachCompany | null, serv
   const questioning: RoleQuestion[] = PROBLEM_KEYS.map((problem) => {
     const info = PROBLEMS[problem];
     const evidence = sourced.filter((s) => s.problems.includes(problem)).map((s) => s.name);
-    const fit: Fit = !role.reader ? "not_for_this_reader" : info.bestFit === role.reader ? "best_fit" : evidence.length ? "research_points_to_it" : "not_for_this_reader";
+    const fit: Fit = !reader ? "not_for_this_reader" : info.bestFit === reader ? "best_fit" : evidence.length ? "research_points_to_it" : "not_for_this_reader";
     const repeat = next === 2 && previousProblem === problem;
-    const usable = Boolean(role.reader) && fit !== "not_for_this_reader" && !repeat && (next === 1 || next === 2);
-    const why = !role.reader
+    const usable = Boolean(reader) && fit !== "not_for_this_reader" && !repeat && (next === 1 || next === 2);
+    const why = !reader
       ? "No usable role, so no problem can be raised"
       : repeat
         ? "Email 1 raised this; email 2 needs a different problem"
         : fit === "best_fit"
-          ? `Best fit for ${readerPhrase(role.reader)}`
+          ? `Best fit for ${readerPhrase(reader)}`
           : fit === "research_points_to_it"
             ? `Not the usual pairing, but research points to it: ${evidence.join(", ")}`
             : `Best fit for ${readerPhrase(info.bestFit)}, and nothing in the research points to it`;
@@ -242,12 +260,13 @@ export function assess(lead: OutreachLead, company: OutreachCompany | null, serv
   // ---- The content for the next email ----
   const ok = !flags.some((f) => f.level === "blocker" || f.level === "incomplete");
   let content: EmailContent | null = null;
-  if (ok && next && company && firstName && role.reader) {
+  const companyName = company?.name ?? (verified ? VERIFIED_FALLBACK.company : null);
+  if (ok && next && companyName && firstName && reader) {
     const ptTerm = opts.ownTerm?.text.trim() || "pass-through costs";
     const common: Record<string, string> = {
       first_name: firstName,
-      company: company.name,
-      region_phrase: regionPhrase(company.country ?? lead.country),
+      company: companyName,
+      region_phrase: regionPhrase(company?.country ?? lead.country),
       pt_term: ptTerm,
       ...(opts.fact ? { fact: opts.fact.text.trim().replace(/[.\s]+$/, "") } : {}),
     };
@@ -256,7 +275,7 @@ export function assess(lead: OutreachLead, company: OutreachCompany | null, serv
       const relevant = sourced.filter((s) => s.problems.includes(q.problem));
       const used = (relevant.length ? relevant : sourced).slice(0, 2);
       const confirmed = Boolean(opts.neovationConfirmed?.includes(q.problem));
-      const servicePhrase = joinPhrases(used.map((s) => s.phrase));
+      const servicePhrase = joinPhrases(used.map((s) => s.phrase)) || (verified ? VERIFIED_FALLBACK.servicePhrase : "");
       const slots: Record<string, string> = { service_phrase: servicePhrase };
       if (next === 1) slots.about_us = confirmed ? ABOUT_US.confirmed[q.problem] : ABOUT_US.safe;
       if (next === 2) {
@@ -285,14 +304,14 @@ export function assess(lead: OutreachLead, company: OutreachCompany | null, serv
     if (next < 3 && !problems.length) flag("sequence", "problems", "blocker", "No problem may be raised in this email for this reader.", "3");
   }
 
-  const r = role.reader;
+  const r = reader;
   return {
     ok: !flags.some((f) => f.level === "blocker" || f.level === "incomplete"),
     flags,
     role: { reader: r, label: r ? READERS[r].label : null, title: lead.title, matched: role.matched, cares: r ? READERS[r].cares : null, avoid: r ? READERS[r].avoid : null, voice: opts.voice ?? (r ? defaultVoice(r) : null) },
     questioning,
     sequence: { next, sent, notBefore: notBefore?.toISOString().slice(0, 10) ?? null, previousProblem },
-    region, spelling, firstName, facts, content,
+    region, spelling, firstName, facts, content, verified,
   };
 }
 
@@ -331,7 +350,7 @@ export function fill(a: Assessment, t: OutreachTemplate, sender: Sender): Filled
       if (!v && !opt) missing.push(k);
       return v ?? "";
     });
-  const paragraphs = t.paragraphs.map(render).map((x) => x.replace(/\s{2,}/g, " ").trim()).filter(Boolean);
+  const paragraphs = t.paragraphs.map(render).map((x) => x.replace(/\s{2,}/g, " ").trim()).filter(Boolean).map((x) => x[0].toUpperCase() + x.slice(1));
   if (missing.length) return { error: `Missing data for: ${[...new Set(missing)].join(", ")}.` };
 
   const subject = t.subject ? render(t.subject) : c.threadSubject;
@@ -342,6 +361,11 @@ export function fill(a: Assessment, t: OutreachTemplate, sender: Sender): Filled
     step: t.step, subject, paragraphs, greeting: c.greeting, signOff: c.signOff, firstName: a.firstName, companyName: values.company,
     senderFirstName: sender.firstName, facts: used, spelling: a.spelling, previousProblem: a.sequence.previousProblem, problem: t.problem,
   });
+  if (a.verified) {
+    // A verified lead may lack the research these checks need; the user chose to send anyway.
+    for (const c of result.checks) if (!c.pass && VERIFIED_SKIPS.has(c.id)) c.detail = `${c.detail ? `${c.detail} ` : ""}Skipped: verified by user.`;
+    result.ready = result.checks.every((c) => c.pass || VERIFIED_SKIPS.has(c.id));
+  }
   const whyThisAngle = pc
     ? `${pc.label}, raised by the question only.\n${pc.why}. They care about ${READERS[a.role.reader].cares.toLowerCase()}.`
     : "The last note: one easy way to answer, then stop.\nNo new problem and no pressure.";

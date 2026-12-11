@@ -15,6 +15,7 @@ export function Nav({ admin, superAdmin = false }: { admin: boolean; superAdmin?
       items: [
         { href: "/", label: "Home", icon: <HomeLine />, active: path === "/" || path.startsWith("/emails") },
         { href: "/leads", label: "Leads", icon: <LeadsLine />, active: path.startsWith("/leads") },
+        { href: "/companies", label: "Companies", icon: <TeamLine />, active: path.startsWith("/companies") },
         { href: "/templates", label: "Templates", icon: <TemplatesLine />, active: path.startsWith("/templates") },
         { href: "/campaigns", label: "Campaigns", icon: <TrophyLine />, active: path.startsWith("/campaigns") },
         { href: "/insights", label: "Insights", icon: <InsightsLine />, active: path.startsWith("/insights") },

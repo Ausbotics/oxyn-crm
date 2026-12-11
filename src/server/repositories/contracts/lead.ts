@@ -67,6 +67,8 @@ export interface LeadRepository {
   ): Promise<number>;
   unlock(orgId: string, id: string): Promise<LeadRecord | null>;
   hold(orgId: string, id: string, userId: string): Promise<boolean>;
+  /** Marks the lead verified by userId, or clears it when userId is null. False if the lead isn't there. */
+  setVerified(orgId: string, id: string, userId: string | null): Promise<boolean>;
   setStage(
     orgId: string,
     id: string,

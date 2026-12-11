@@ -108,6 +108,13 @@ export class LeadService {
     return ok;
   }
 
+  /** Verified by a user: outreach then skips the profile rules for this lead. Any member may set or clear it. */
+  async setVerified(ctx: Ctx, leadId: string, verified: boolean): Promise<boolean> {
+    const ok = await this.repos.leads.setVerified(ctx.orgId, leadId, verified ? ctx.userId : null);
+    if (ok) await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: verified ? "lead.verify" : "lead.unverify", targetType: "lead", targetId: leadId });
+    return ok;
+  }
+
   async setStage(ctx: Ctx, leadId: string, stage: LeadStage | null): Promise<"saved" | "missing" | "denied" | "not_contacted"> {
     const lead = await this.repos.leads.find(ctx.orgId, leadId);
     if (!lead) return "missing";

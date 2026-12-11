@@ -16,7 +16,7 @@ export class DrizzleOutreachRepository implements OutreachRepository {
       .select({
         id: leads.id, email: leads.email, name: leads.name, title: leads.title, country: leads.country, tags: leads.tags, stage: leads.stage,
         heldAt: leads.heldAt, heldBy: leads.heldBy, contactedAt: leads.contactedAt, companyText: leads.company, city: leads.city, phone: leads.phone,
-        website: leads.website, createdAt: leads.createdAt,
+        website: leads.website, createdAt: leads.createdAt, verifiedAt: leads.verifiedAt,
         cId: companies.id, cName: companies.name, cSize: companies.size, cCountry: companies.country, cWebsite: companies.website, cDomain: companies.domain, cIndustry: companies.industry,
       })
       .from(leads)
@@ -29,7 +29,7 @@ export class DrizzleOutreachRepository implements OutreachRepository {
     return rows.map((r) => ({
       lead: {
         id: r.id, email: r.email, name: r.name, title: r.title, country: r.country, tags: r.tags, stage: r.stage,
-        state: leadState(r, now), heldBy: r.heldBy, company: r.companyText, city: r.city, phone: r.phone, website: r.website, createdAt: r.createdAt,
+        state: leadState(r, now), heldBy: r.heldBy, verified: Boolean(r.verifiedAt), company: r.companyText, city: r.city, phone: r.phone, website: r.website, createdAt: r.createdAt,
       },
       company: r.cId ? { id: r.cId, name: r.cName!, size: r.cSize, country: r.cCountry, website: r.cWebsite, domain: r.cDomain, industry: r.cIndustry } : null,
     }));

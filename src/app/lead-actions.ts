@@ -104,6 +104,14 @@ export async function lockLead(leadId: string): Promise<void> {
   if (!held) redirect(`/leads?error=${encodeURIComponent(LEAD_NOTICE.lockTaken)}`);
 }
 
+/** Verified by user: the lead skips the outreach profile rules and can be emailed with incomplete details. */
+export async function setLeadVerified(leadId: string, verified: boolean): Promise<void> {
+  const { ctx, leads } = await leadsFor();
+  await leads.setVerified(ctx, leadId, verified);
+  revalidatePath("/leads");
+  revalidatePath(`/leads/${leadId}`);
+}
+
 export async function setLeadStage(leadId: string, stage: string): Promise<void> {
   const { ctx, leads } = await leadsFor();
   const next = stage === "" ? null : isLeadStage(stage) ? stage : undefined;

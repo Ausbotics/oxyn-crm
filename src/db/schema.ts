@@ -296,6 +296,9 @@ export const leads = pgTable(
     stageAt: ts("stage_at"),
     dealValue: integer("deal_value"),
     closeOn: date("close_on", { mode: "string" }),
+    /** Set when a user verifies the lead by hand: outreach then skips the profile rules for it. */
+    verifiedAt: ts("verified_at"),
+    verifiedBy: text("verified_by").references(() => users.id, { onDelete: "set null" }),
   },
   (t) => [
     check("leads_deal_value_check", sql`${t.dealValue} is null or ${t.dealValue} >= 0`),

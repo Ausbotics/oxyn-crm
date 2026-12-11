@@ -102,6 +102,7 @@ const leadOut = (l: LeadRecord) => ({
   id: l.id, email: l.email, name: l.name, company: l.company, companyId: l.companyId ?? null, title: l.title, phone: l.phone, website: l.website,
   city: l.city, country: l.country, industry: l.industry, source: l.source, tags: l.tags, notes: l.notes,
   state: l.state, stage: l.stage, dealValue: l.dealValue, createdAt: iso(l.createdAt), contactedAt: iso(l.contactedAt),
+  verified: Boolean(l.verifiedAt), verifiedAt: iso(l.verifiedAt),
 });
 
 const COMPANY_ID_PROP = { company_id: { type: "string", description: "Link to an existing company by id (from list_companies). Wins over company; its name is used." } };
@@ -444,6 +445,20 @@ const TOOLS: Tool[] = [
       }
       const lead = await svc.find(ctx, id);
       return { updated: true, lead: lead ? leadOut(lead) : { id } };
+    },
+  },
+
+  {
+    name: "set_lead_verified",
+    description: "Mark a lead verified by user (or clear it). A verified lead skips the outreach profile rules (missing details, staff size, industry, region, role, services) and goes to the sending agent even when incomplete. Do-not-contact tags, leads held by a teammate, replies and the email sequence still apply. Only set this when the user asks.",
+    write: true,
+    inputSchema: obj({ lead_id: { type: "string" }, verified: { type: "boolean" } }, ["lead_id", "verified"]),
+    run: async (ctx, a) => {
+      if (typeof a.verified !== "boolean") return "verified must be true or false.";
+      const svc = await service(LeadService);
+      const id = str(a.lead_id, 80);
+      if (!(await svc.setVerified(ctx, id, a.verified))) return "That lead wasn't found.";
+      return { saved: true, ...(await (await service(OutreachService)).profileStatus(ctx, id)) };
     },
   },
 

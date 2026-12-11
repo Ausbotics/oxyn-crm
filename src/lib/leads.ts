@@ -59,6 +59,9 @@ export type LeadRecord = LeadDetails & {
   closeOn: string | null;
   /** The linked companies row; `company` holds its name. */
   companyId?: string | null;
+  /** When a user verified the lead by hand: outreach skips the profile rules for it. */
+  verifiedAt?: Date | null;
+  verifiedBy?: string | null;
 };
 
 export type LeadFollowUp = { emailId: string; step: number; subject: string | null };

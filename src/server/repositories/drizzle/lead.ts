@@ -89,6 +89,8 @@ const cols = {
   dealValue: leads.dealValue,
   closeOn: leads.closeOn,
   companyId: leads.companyId,
+  verifiedAt: leads.verifiedAt,
+  verifiedBy: leads.verifiedBy,
 };
 
 const asRecord = <R extends { heldAt: Date | null; contactedAt: Date | null }>(r: R, now = Date.now()) => ({ ...r, state: leadState(r, now) });
@@ -367,6 +369,15 @@ export class DrizzleLeadRepository implements LeadRepository {
       .where(and(eq(leads.orgId, orgId), eq(leads.id, id), same))
       .returning({ id: leads.id });
     return done ? before : null;
+  }
+
+  async setVerified(orgId: string, id: string, userId: string | null): Promise<boolean> {
+    const done = await this.db
+      .update(leads)
+      .set(userId ? { verifiedAt: new Date(), verifiedBy: userId } : { verifiedAt: null, verifiedBy: null })
+      .where(and(eq(leads.orgId, orgId), eq(leads.id, id)))
+      .returning({ id: leads.id });
+    return done.length > 0;
   }
 
   async setStage(orgId: string, id: string, stage: LeadStage | null, opts: { onlyIfEmpty?: boolean; userId?: string | null } = {}): Promise<boolean> {

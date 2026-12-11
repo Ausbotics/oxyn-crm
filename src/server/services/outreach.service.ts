@@ -85,7 +85,7 @@ export class OutreachService {
     ]);
     const mapLead: OutreachLead = {
       id: lead.id, email: lead.email, name: lead.name ?? null, title: lead.title ?? null, country: lead.country ?? null, tags: lead.tags ?? null,
-      stage: lead.stage, state: lead.state, heldBy: lead.heldBy,
+      stage: lead.stage, state: lead.state, heldBy: lead.heldBy, verified: Boolean(lead.verifiedAt),
     };
     const mapCompany: OutreachCompany | null = company
       ? { id: company.id, name: company.name, size: company.size, country: company.country, website: company.website, domain: company.domain, industry: company.industry }
@@ -172,7 +172,9 @@ export class OutreachService {
     return {
       status,
       complete: status === "ready" || status === "waiting",
+      verified: a.verified,
       missing: researchFlags(a).map((f) => ({ field: `${f.on}.${f.field}`, level: f.level, message: f.message })),
+      ...(a.verified ? { overridden: a.flags.filter((f) => f.overridden).map((f) => ({ field: `${f.on}.${f.field}`, message: f.message })) } : {}),
       ...(status === "closed" ? { closedBecause: a.flags.filter((f) => f.level === "blocker" && f.on !== "sequence").map((f) => f.message) } : {}),
       lead: { id: d.lead.id, name: d.lead.name, title: d.lead.title, email: d.lead.email, country: d.lead.country },
       company: d.company,
@@ -196,6 +198,7 @@ export class OutreachService {
         services: svc.map((x) => ({ service: x.name, source: x.sourceUrl, evidence: x.evidence })),
         role: a.role,
         email: a.content,
+        ...(a.verified ? { verified: true, overridden: a.flags.filter((f) => f.overridden).map((f) => f.message) } : {}),
       };
     });
     return {
