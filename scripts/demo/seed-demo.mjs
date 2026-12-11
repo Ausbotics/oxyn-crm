@@ -1,15 +1,18 @@
 import pg from "pg";
 import { randomBytes } from "node:crypto";
 
-const BASE = process.env.DEMO_BASE || "http://localhost:3118";
-const DB = "postgres://ashish@localhost:5432/oxyn_dev?sslmode=disable";
+const BASE = process.env.DEMO_BASE || process.env.APP_URL || "http://localhost:3000";
+const DB = process.env.DATABASE_URL;
+if (!DB) throw new Error("DATABASE_URL is not set. Run with: node --env-file=.env scripts/demo/seed-demo.mjs");
 const PASSWORD = "northwind-demo-2026";
 const SLUG = "northwind-demo";
 
+const dbHost = new URL(DB).hostname;
+if (!["localhost", "127.0.0.1", "::1"].includes(dbHost)) throw new Error("Refusing to run: DATABASE_URL host is " + dbHost + ", not a local database.");
 const client = new pg.Client({ connectionString: DB });
 await client.connect();
 const who = (await client.query("select current_database() d")).rows[0].d;
-if (who !== "oxyn_dev") throw new Error("Refusing to run: connected to " + who);
+console.log("Seeding database", who, "via", BASE);
 const q = (s, p) => client.query(s, p);
 const id = (n = 10) => randomBytes(n).toString("hex").slice(0, n);
 

@@ -1,5 +1,6 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { dash } from "@better-auth/infra";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
@@ -199,7 +200,7 @@ function build(db: Db, repos: Repositories) {
             }
           },
         },
-        sendInvitationEmail: async () => {},
+        sendInvitationEmail: async () => { },
       }),
       admin({
         ac: platformAc,
@@ -207,6 +208,7 @@ function build(db: Db, repos: Repositories) {
         defaultRole: "user",
         adminRoles: ["superadmin"],
       }),
+      dash(),
       nextCookies(),
     ],
   });
