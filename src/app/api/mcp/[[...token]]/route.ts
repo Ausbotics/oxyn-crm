@@ -20,6 +20,10 @@ import { TeamError, TeamService } from "@/server/services/team.service";
 import { LeadDenied } from "@/server/services/lead.service";
 import { CompanyService } from "@/server/services/company.service";
 import { COMPANY_FIELDS, type CompanyRecord } from "@/lib/companies";
+import { OutreachError, OutreachService } from "@/server/services/outreach.service";
+import { PROBLEM_KEYS, isProblem, isVoice, type Spelling, type Step } from "@/lib/outreach/rulebook";
+import { slotsOf } from "@/lib/outreach/templates";
+import type { MapOptions } from "@/lib/outreach/mapping";
 
 export const dynamic = "force-dynamic";
 
@@ -114,6 +118,41 @@ async function withCompany(ctx: Ctx, a: Record<string, unknown>): Promise<Record
   if (company_id === undefined || company_id === null || company_id === "") return rest;
   const c = await (await service(CompanyService)).find(ctx, str(company_id, 80));
   return c ? { ...rest, company: c.name } : "That company wasn't found. Look it up with list_companies.";
+}
+
+const OUTREACH_PROPS = {
+  voice: { type: "string", enum: ["founder_to_founder", "industry_peer"], description: "Default: founder to founder for founders, industry peer for operations heads." },
+  fact: { type: "string", description: "One true, specific fact about the company, as what follows its name: 'is hiring two medical writers'. Needs fact_source." },
+  fact_source: { type: "string", description: "Link where the fact was seen." },
+  own_term: { type: "string", description: "The prospect's own word for pass-through costs, e.g. 'OOPs'. Needs own_term_source." },
+  own_term_source: { type: "string" },
+  neovation_confirmed: { type: "array", items: { type: "string", enum: PROBLEM_KEYS }, description: "Problems the sender confirmed were a real part of the Neovation build. Only then is the stronger 'we built' wording used." },
+};
+
+function outreachOpts(a: Record<string, unknown>): MapOptions | string {
+  const opts: MapOptions = {};
+  if (a.voice !== undefined) {
+    if (!isVoice(a.voice)) return "voice must be founder_to_founder or industry_peer.";
+    opts.voice = a.voice;
+  }
+  const sourcedText = (text: unknown, source: unknown, what: string) => {
+    if (text === undefined || text === "") return undefined;
+    const t = str(text, 200);
+    const s = str(source, 500);
+    if (!/^https?:\/\/\S+\.\S+/.test(s)) return `${what} needs a source link (http or https). Never use an unsourced fact (§6).`;
+    return { text: t, sourceUrl: s };
+  };
+  const fact = sourcedText(a.fact, a.fact_source, "fact");
+  if (typeof fact === "string") return fact;
+  if (fact) opts.fact = fact;
+  const term = sourcedText(a.own_term, a.own_term_source, "own_term");
+  if (typeof term === "string") return term;
+  if (term) opts.ownTerm = term;
+  if (a.neovation_confirmed !== undefined) {
+    if (!Array.isArray(a.neovation_confirmed) || !a.neovation_confirmed.every(isProblem)) return `neovation_confirmed must list problems: ${PROBLEM_KEYS.join(", ")}.`;
+    opts.neovationConfirmed = a.neovation_confirmed;
+  }
+  return opts;
 }
 
 const managersOnly = "Only owners and admins can manage users. The MCP account (MCP_USER_EMAIL) is a member.";
@@ -420,11 +459,13 @@ const TOOLS: Tool[] = [
   },
   {
     name: "get_company",
-    description: "One company by id, with its leads (newest first, up to lead_limit, default 50).",
+    description: "One company by id, with its services (and where each was seen) and its leads (newest first, up to lead_limit, default 50).",
     inputSchema: obj({ company_id: { type: "string" }, lead_limit: { type: "number", description: "1 to 200" } }, ["company_id"]),
     run: async (ctx, a) => {
       const d = await (await service(CompanyService)).detail(ctx, str(a.company_id, 80), Number(a.lead_limit) || 50);
-      return d ? { ...companyOut(d.company), leadCount: d.leads.total, leads: d.leads.rows.map(leadOut) } : "That company wasn't found.";
+      if (!d) return "That company wasn't found.";
+      const services = await (await service(OutreachService)).companyServices(ctx, d.company.id);
+      return { ...companyOut(d.company), services, leadCount: d.leads.total, leads: d.leads.rows.map(leadOut) };
     },
   },
   {
@@ -447,6 +488,164 @@ const TOOLS: Tool[] = [
       const r = await (await service(CompanyService)).update(ctx, str(company_id, 80), fields);
       return r.ok ? { updated: true, company: companyOut(r.company) } : r.error;
     },
+  },
+
+  // ---------- Company services (many-to-many) ----------
+  {
+    name: "list_services",
+    description: "The catalogue of real-world medcom agency services (congress work, advisory boards, publication planning, ...). Each names the outreach problems it points to.",
+    inputSchema: obj(),
+    run: async () => (await (await service(OutreachService)).catalog()).map((s) => ({ id: s.id, name: s.name, category: s.category, phrase: s.phrase, problems: s.problems, description: s.description })),
+  },
+  {
+    name: "set_company_services",
+    description: "Say which services a company offers. add: [{service_id, source_url, evidence}] (adds or updates); remove: [service_id]. source_url (the page that lists the service) is optional.",
+    write: true,
+    inputSchema: obj({
+      company_id: { type: "string" },
+      add: { type: "array", items: { type: "object", properties: { service_id: { type: "string" }, source_url: { type: "string" }, evidence: { type: "string", description: "Short quote or note, up to 300 characters" } }, required: ["service_id"], additionalProperties: false } },
+      remove: { type: "array", items: { type: "string" } },
+    }, ["company_id"]),
+    run: async (ctx, a) => {
+      const add = Array.isArray(a.add) ? (a.add as Record<string, unknown>[]).map((x) => ({ serviceId: str(x?.service_id, 60), sourceUrl: typeof x?.source_url === "string" ? x.source_url : null, evidence: typeof x?.evidence === "string" ? x.evidence : null })) : [];
+      const remove = Array.isArray(a.remove) ? a.remove.map((x) => str(x, 60)).filter(Boolean) : [];
+      if (!add.length && !remove.length) return "Nothing to change: pass add and/or remove.";
+      return { services: await (await service(OutreachService)).setCompanyServices(ctx, str(a.company_id, 80), add, remove) };
+    },
+  },
+
+  // ---------- Outreach (Oxyn Outreach Email Rulebook): templates only, the agent fills blanks ----------
+  {
+    name: "list_outreach_templates",
+    description: "Every outreach template: key, which email of the sequence (1, 2, 3), the problem it raises, the readers it suits, its text with {{slots}}. Emails are only ever written from these.",
+    inputSchema: obj(),
+    run: async () => (await service(OutreachService)).templates().map((t) => ({ key: t.key, step: t.step, problem: t.problem, readers: t.readers, opener: t.opener, subject: t.subject, text: t.paragraphs.join("\n\n"), slots: slotsOf(t), note: t.note })),
+  },
+  // ---------- Profile agent: fills in lead and company details. Never writes emails. ----------
+  {
+    name: "get_research_batch",
+    description:
+      "For the profile agent. Returns up to `limit` leads whose profile is incomplete, each with its lead and company details, its services and `missing` (exactly which fields still need research and why). Complete, closed and waiting leads are not returned, and nothing about emails is. The service catalogue and what a complete profile needs are included once. Research each lead, then save_lead_profile. Pass nextCursor back for the next batch.",
+    inputSchema: obj({
+      limit: { type: "number", description: "Leads to return, 1 to 50 (default 20)" },
+      cursor: { type: "string", description: "nextCursor from the previous batch" },
+    }),
+    run: async (ctx, a) => (await service(OutreachService)).researchBatch(ctx, { limit: Number(a.limit) || 20, cursor: typeof a.cursor === "string" ? a.cursor : null }),
+  },
+  {
+    name: "save_lead_profile",
+    description:
+      "For the profile agent. Saves what research found about one lead in one call: lead fields, company fields (creating and linking the company from company.name when the lead has none) and services with their source pages. Only fields you pass change. Returns the profile's status: complete, or what is still missing.",
+    write: true,
+    inputSchema: obj({
+      lead_id: { type: "string" },
+      lead: { type: "object", properties: Object.fromEntries(Object.entries(LEAD_PROPS).filter(([k]) => !["email", "company"].includes(k))), additionalProperties: false },
+      company: { type: "object", properties: COMPANY_PROPS, additionalProperties: false, description: "The lead's company. name links a lead that has none (or renames the linked one)." },
+      services: {
+        type: "array",
+        description: "Services the company offers, from the catalogue in get_research_batch. Adds or updates; nothing is removed.",
+        items: { type: "object", properties: { service_id: { type: "string" }, source_url: { type: "string", description: "The page that lists the service. Optional." }, evidence: { type: "string", description: "Short quote or note, up to 300 characters" } }, required: ["service_id"], additionalProperties: false },
+      },
+    }, ["lead_id"]),
+    run: async (ctx, a) => {
+      const id = str(a.lead_id, 80);
+      const leads = await service(LeadService);
+      const current = await leads.find(ctx, id);
+      if (!current) return "That lead wasn't found.";
+      const leadFields = a.lead && typeof a.lead === "object" ? { ...(a.lead as Record<string, unknown>) } : {};
+      const companyFields = a.company && typeof a.company === "object" ? { ...(a.company as Record<string, unknown>) } : {};
+      const services = Array.isArray(a.services) ? (a.services as Record<string, unknown>[]) : [];
+      if (!Object.keys(leadFields).length && !Object.keys(companyFields).length && !services.length) return "Nothing to save: pass lead, company and/or services.";
+      const add = services.map((x) => ({ serviceId: str(x?.service_id, 60), sourceUrl: typeof x?.source_url === "string" && x.source_url.trim() ? x.source_url : null, evidence: typeof x?.evidence === "string" ? x.evidence : null }));
+      delete leadFields.email;
+      delete leadFields.company;
+      const companies = await service(CompanyService);
+
+      // A lead with no company is linked by name; the lead repository creates the company if it's new.
+      const newName = typeof companyFields.name === "string" ? companyFields.name.trim() : "";
+      const linkByName = !current.companyId && newName;
+      if (Object.keys(leadFields).length || linkByName) {
+        const r = await leads.update(ctx, id, leadInput({ ...leadFields, ...(linkByName ? { company: newName } : {}) }, current));
+        if (r !== "saved") return { missing: "That lead wasn't found.", taken: "That email is already in your organization's lead list.", locked: "The lead's email can't change once it's been contacted." }[r];
+      }
+      const lead = (await leads.find(ctx, id))!;
+      if (!lead.companyId && (Object.keys(companyFields).length || services.length)) return "The lead has no company: pass company.name to link one.";
+      const rest = linkByName ? Object.fromEntries(Object.entries(companyFields).filter(([k]) => k !== "name")) : companyFields;
+      if (Object.keys(rest).length) {
+        const r = await companies.update(ctx, lead.companyId!, rest);
+        if (!r.ok) return `Lead saved, company not: ${r.error}`;
+      }
+      const outreach = await service(OutreachService);
+      if (add.length) await outreach.setCompanyServices(ctx, lead.companyId!, add, []);
+      return { saved: true, ...(await outreach.profileStatus(ctx, id)) };
+    },
+  },
+
+  // ---------- Sending agent: writes emails for complete, due leads. Never changes profiles. ----------
+  {
+    name: "get_outreach_batch",
+    description:
+      "For the sending agent. Everything needed to write outreach emails, in one call. Returns up to `limit` leads that are complete and due for their next email; leads still being researched, blocked, replied, held by a teammate or not yet due are never returned. Each lead comes with its lead and company details, services (with sources where known), role (founder/MD/CEO or operations head/COO: what they care about, what to avoid, voice), and `email`: which email is next, greeting, sign-off, thread subject, spelling, word limit, slots, and the role-relevant problems with their subject line, bank question, slots and sourced facts. The templates are included once. Fill any template with the slots, then outreach_draft to check and log it. Pass nextCursor back for the next batch.",
+    inputSchema: obj({
+      sender_title: { type: "string", description: "Your job title for the signature, e.g. 'Co-founder'. Required; never invented." },
+      limit: { type: "number", description: "Leads to return, 1 to 50 (default 20)" },
+      cursor: { type: "string", description: "nextCursor from the previous batch" },
+      step: { type: "number", enum: [1, 2, 3], description: "Only leads whose next email is this one" },
+      ...OUTREACH_PROPS,
+    }, ["sender_title"]),
+    run: async (ctx, a) => {
+      const opts = outreachOpts(a);
+      if (typeof opts === "string") return opts;
+      if (opts.fact || opts.ownTerm) return "fact and own_term belong to one lead: pass them to outreach_draft, not to the batch.";
+      const step = a.step === undefined ? null : Number(a.step);
+      if (step !== null && ![1, 2, 3].includes(step)) return "step must be 1, 2 or 3.";
+      return (await service(OutreachService)).batch(ctx, { limit: Number(a.limit) || 20, cursor: typeof a.cursor === "string" ? a.cursor : null, step: step as Step | null, senderTitle: str(a.sender_title, 80), opts });
+    },
+  },
+  {
+    name: "outreach_draft",
+    description: "Write the next email to a lead by filling the template you chose (template_key, from get_outreach_batch) from the records. Try another template if you want a different angle. Runs every rulebook check and logs the draft. Returns subject, email, facts used with sources, why this angle, the checklist, doubts and the other templates. Send only when ready is true. Nothing is sent.",
+    write: true,
+    inputSchema: obj({
+      lead_id: { type: "string" },
+      template_key: { type: "string", description: "A template for the lead's next email, from get_outreach_batch." },
+      sender_title: { type: "string", description: "Your job title for the signature, e.g. 'Co-founder'. Required; never invented." },
+      ...OUTREACH_PROPS,
+    }, ["lead_id", "template_key", "sender_title"]),
+    run: async (ctx, a) => {
+      const opts = outreachOpts(a);
+      return typeof opts === "string" ? opts : (await service(OutreachService)).draft(ctx, str(a.lead_id, 80), str(a.template_key, 60), str(a.sender_title, 80), opts);
+    },
+  },
+  {
+    name: "check_outreach_email",
+    description: "Run the rulebook checks on an email that was edited by hand. Returns each check, pass or fail, with why.",
+    inputSchema: obj({
+      step: { type: "number", enum: [1, 2, 3] },
+      subject: { type: "string", description: "Email 1's subject; leave out for 2 and 3" },
+      email: { type: "string", description: "The whole email: greeting, body, sign-off and signature" },
+      first_name: { type: "string", description: "The lead's first name" },
+      company: { type: "string", description: "The company's name" },
+      sender_first_name: { type: "string" },
+      spelling: { type: "string", enum: ["british", "us"] },
+      sources: { type: "array", items: { type: "string" }, description: "Source links for the facts it uses" },
+    }, ["step", "email", "first_name", "company", "sender_first_name"]),
+    run: async (_ctx, a) => {
+      const step = Number(a.step);
+      if (![1, 2, 3].includes(step)) return "step must be 1, 2 or 3.";
+      return (await service(OutreachService)).check({
+        step: step as Step, subject: a.subject === undefined ? null : str(a.subject, 200), email: typeof a.email === "string" ? a.email.slice(0, 5000) : "",
+        firstName: str(a.first_name, 80), companyName: str(a.company, 200), senderFirstName: str(a.sender_first_name, 80),
+        spelling: a.spelling === "british" || a.spelling === "us" ? (a.spelling as Spelling) : null,
+        sources: Array.isArray(a.sources) ? a.sources.map((x) => str(x, 500)) : [],
+      });
+    },
+  },
+  {
+    name: "outreach_metrics",
+    description: "How outreach is doing (rulebook §18): draft quality (ready first time, rules that fail most) and reply rate per hundred prospects by problem, voice, reader, region, template and step, with sample-size warnings.",
+    inputSchema: obj({ days: { type: "number", description: "Only drafts from the last N days (default: all)" } }),
+    run: async (ctx, a) => (await service(OutreachService)).metrics(ctx, Number(a.days) > 0 ? Math.min(3650, Number(a.days)) : null),
   },
 
   // ---------- Users: get / create / update (owners and admins) ----------
@@ -539,7 +738,7 @@ async function handle(msg: Rpc): Promise<Response> {
         protocolVersion: PROTOCOL,
         capabilities: { tools: {} },
         serverInfo: { name: "oxyn-crm", version: "1.0.0" },
-        instructions: "OxynCRM, scoped to one organization: emails logged, the shared lead list, users, follow-ups, templates and the team league. Leads: search_leads / get_lead to read, create_lead and update_lead to write. Companies: list_companies / get_company to read, create_company and update_company to write; a lead's company text and its company_id always match. Users (owners/admins only): list_users / get_user to read, create_user (sends back an invite link) and update_user to write. Tools that change things work on one record by id; look the id up first. Nothing is ever deleted or emailed.",
+        instructions: "OxynCRM, scoped to one organization: emails logged, the shared lead list, users, follow-ups, templates and the team league. Leads: search_leads / get_lead to read, create_lead and update_lead to write. Companies: list_companies / get_company to read, create_company and update_company to write; a lead's company text and its company_id always match. Outreach runs as two separate jobs. Profiles: get_research_batch gives leads with incomplete profiles and what is missing; save_lead_profile saves what research found, one lead per call. Sending: get_outreach_batch gives only complete, due leads with everything to put in each email; then outreach_draft with the template you choose (send only when ready), check_outreach_email for hand edits, outreach_metrics for results; set_company_services with source links gives the facts. Users (owners/admins only): list_users / get_user to read, create_user (sends back an invite link) and update_user to write. Tools that change things work on one record by id; look the id up first. Nothing is ever deleted or emailed.",
       });
     case "ping":
       return reply(id, {});
@@ -554,7 +753,7 @@ async function handle(msg: Rpc): Promise<Response> {
         if (!(await (await service(PlanService)).has(ctx.orgId, "mcp"))) return reply(id, { ...text(upgradeMessage("mcp")), isError: true });
         return reply(id, text(await tool.run(ctx, args)));
       } catch (e) {
-        if (e instanceof PlanLimitError || e instanceof TeamError || e instanceof LeadDenied) return reply(id, { ...text(e.message), isError: true });
+        if (e instanceof PlanLimitError || e instanceof TeamError || e instanceof LeadDenied || e instanceof OutreachError) return reply(id, { ...text(e.message), isError: true });
         console.error("[mcp]", tool.name, e);
         return reply(id, { ...text("Could not read that right now."), isError: true });
       }

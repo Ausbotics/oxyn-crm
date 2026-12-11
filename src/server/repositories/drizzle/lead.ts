@@ -126,7 +126,8 @@ export class DrizzleLeadRepository implements LeadRepository {
   /**
    * Points each lead's company_id at the company named in its `company` text, creating any company that
    * doesn't exist yet (with the domain from the lead's website when no other company uses it). A lead with
-   * no company text is unlinked. Runs after every create, update and import, so the two never drift apart.
+   * no company text is unlinked. Then fills the company's blank website, domain, industry, city and country
+   * from its leads (never overwriting). Runs after every create, update and import, so the two never drift apart.
    */
   private async linkCompanies(orgId: string, ids: string[], createdBy: string | null): Promise<void> {
     for (let i = 0; i < ids.length; i += LINK_CHUNK) {
@@ -154,6 +155,35 @@ export class DrizzleLeadRepository implements LeadRepository {
         update ${leads} l
         set company_id = (select c.id from ${companies} c where c.org_id = l.org_id and lower(c.name) = lower(left(${tidyCompany("l")}, 200)))
         where l.org_id = ${orgId} and l.id in (${some})`);
+      // Fill the linked company's blank website, domain, industry, city and country from its leads, so one
+      // lead save leaves both rows complete. Never overwrites a value already on the company.
+      await this.db.execute(sql`
+        update ${companies} c set
+          website = coalesce(c.website, s.website),
+          domain = coalesce(c.domain, case when s.domain is not null and s.rn = 1
+            and not exists (select 1 from ${companies} o where o.org_id = ${orgId} and o.domain = s.domain) then s.domain end),
+          industry = coalesce(c.industry, s.industry),
+          city = coalesce(c.city, s.city),
+          country = coalesce(c.country, s.country),
+          updated_at = now()
+        from (
+          select g.*, row_number() over (partition by g.domain order by g.company_id) as rn
+          from (
+            select l.company_id,
+              (array_agg(nullif(trim(l.website), '') order by l.created_at desc) filter (where nullif(trim(l.website), '') is not null))[1] as website,
+              (array_agg(${domainOf("l")} order by l.created_at desc) filter (where ${domainOf("l")} is not null))[1] as domain,
+              (array_agg(nullif(trim(l.industry), '') order by l.created_at desc) filter (where nullif(trim(l.industry), '') is not null))[1] as industry,
+              (array_agg(nullif(trim(l.city), '') order by l.created_at desc) filter (where nullif(trim(l.city), '') is not null))[1] as city,
+              (array_agg(nullif(trim(l.country), '') order by l.created_at desc) filter (where nullif(trim(l.country), '') is not null))[1] as country
+            from ${leads} l
+            where l.org_id = ${orgId} and l.id in (${some}) and l.company_id is not null
+            group by l.company_id
+          ) g
+        ) s
+        where c.id = s.company_id and c.org_id = ${orgId}
+          and ((c.website is null and s.website is not null) or (c.domain is null and s.domain is not null)
+            or (c.industry is null and s.industry is not null) or (c.city is null and s.city is not null)
+            or (c.country is null and s.country is not null))`);
     }
   }
 

@@ -10,6 +10,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -590,3 +591,82 @@ export const payWebhookEvents = pgTable("pay_webhook_events", {
   provider: text("provider").notNull(),
   processedAt: ts("processed_at").notNull().defaultNow(),
 }, (t) => [index("pay_webhook_events_processed_idx").on(t.processedAt)]);
+
+/**
+ * Real-world services a medical communications agency offers (a fixed catalogue, the same for every
+ * organization). `problems` names which of the rulebook's four problems the service points to.
+ */
+export const companyServices = pgTable(
+  "company_services",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    /** How the service reads inside an email sentence, e.g. "congress work". */
+    phrase: text("phrase").notNull(),
+    description: text("description").notNull().default(""),
+    problems: text("problems").array().notNull().default(sql`'{}'::text[]`),
+    position: integer("position").notNull().default(0),
+  },
+  (t) => [unique("company_services_name_key").on(t.name)],
+);
+
+/** Which services a company offers (many-to-many). source_url is where that was seen; a fact needs one. */
+export const companyServiceLinks = pgTable(
+  "company_service_links",
+  {
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    serviceId: text("service_id")
+      .notNull()
+      .references(() => companyServices.id, { onDelete: "cascade" }),
+    sourceUrl: text("source_url"),
+    evidence: text("evidence"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "company_service_links_pkey", columns: [t.companyId, t.serviceId] }),
+    index("company_service_links_service_idx").on(t.orgId, t.serviceId),
+  ],
+);
+
+/** Every outreach email the agent filled in from a template, with its checklist result. Feeds the metrics. */
+export const outreachDrafts = pgTable(
+  "outreach_drafts",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    leadId: text("lead_id")
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    companyId: text("company_id").references(() => companies.id, { onDelete: "set null" }),
+    templateKey: text("template_key").notNull(),
+    step: integer("step").notNull(),
+    problem: text("problem"),
+    reader: text("reader").notNull(),
+    voice: text("voice").notNull(),
+    region: text("region"),
+    spelling: text("spelling").notNull(),
+    subject: text("subject"),
+    body: text("body").notNull(),
+    facts: jsonb("facts").notNull().default(sql`'[]'::jsonb`),
+    checks: jsonb("checks").notNull().default(sql`'[]'::jsonb`),
+    passed: integer("passed").notNull(),
+    total: integer("total").notNull(),
+    ready: boolean("ready").notNull(),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("outreach_drafts_step_check", sql`${t.step} between 1 and 3`),
+    index("outreach_drafts_lead_idx").on(t.orgId, t.leadId, sql`${t.createdAt} desc`),
+    index("outreach_drafts_org_time_idx").on(t.orgId, sql`${t.createdAt} desc`),
+  ],
+);
