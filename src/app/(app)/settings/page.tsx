@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { SettingsForm } from "@/components/onboarding/SettingsForm";
 import { AppearanceSection } from "@/components/settings/AppearanceSection";
 import { GuidesSection, LeaveOrg } from "@/components/settings/GuidesAndDanger";
+import { DeleteMyAccount, DownloadMyData } from "@/components/settings/YourData";
 import { NotifyPrefsForm } from "@/components/settings/NotifyPrefsForm";
 import { PersonalSlackForm } from "@/components/settings/PersonalSlackForm";
 import { ProfileSection } from "@/components/settings/ProfileSection";
@@ -65,7 +66,23 @@ export default async function SettingsPage() {
               </section>
             ),
           },
-          { id: "danger", label: "Danger zone", node: <LeaveOrg orgId={me.orgId} orgName={me.orgName} onlyOwner={me.orgRole === "owner" && owners <= 1} /> },
+          { id: "data", label: "Your data", node: <DownloadMyData /> },
+          {
+            id: "danger",
+            label: "Danger zone",
+            node: (
+              <>
+                <LeaveOrg orgId={me.orgId} orgName={me.orgName} onlyOwner={me.orgRole === "owner" && owners <= 1} />
+                <DeleteMyAccount
+                  blockedBy={
+                    me.platformRole === "superadmin"
+                      ? "Platform admin accounts are set up from the server settings and can't be deleted here."
+                      : null
+                  }
+                />
+              </>
+            ),
+          },
         ]}
       />
     </>

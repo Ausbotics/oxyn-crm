@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -22,32 +23,36 @@ export function FilterBar({ show, q, choices, clearHref }: { show: string; q: st
         const value = picked[c.key] ?? "";
         const text = value ? (c.options.find((o) => o.value === value)?.label ?? value) : "";
         return (
-          <label key={c.key} className={`lq-fpill${value ? " is-set" : ""}`} title={value ? `${c.label}: ${text}` : undefined}>
-            <span className="lq-fpill-text" aria-hidden="true">
-              <span className="lq-fpill-k">{c.label}</span>
-              {value && <span className="lq-fpill-v">{text}</span>}
-            </span>
-            <svg className="lq-fpill-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m7 10 5 5 5-5" />
-            </svg>
-            <select
-              name={c.key}
-              aria-label={c.label}
-              defaultValue={c.value}
-              onChange={(e) => {
-                setPicked((p) => ({ ...p, [c.key]: e.target.value }));
-                form.current?.requestSubmit();
-              }}
-            >
-              <option value="">Any {c.label.toLowerCase()}</option>
-              {c.value && !c.options.some((o) => o.value === c.value) && <option value={c.value}>{c.value}</option>}
-              {c.options.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            key={c.key}
+            name={c.key}
+            aria-label={c.label}
+            className={`lq-fpill${value ? " is-set" : ""}`}
+            title={value ? `${c.label}: ${text}` : undefined}
+            value={value}
+            menuMinWidth={200}
+            searchPlaceholder={`Find a ${c.label.toLowerCase()}…`}
+            onChange={(v) => {
+              setPicked((p) => ({ ...p, [c.key]: v }));
+              form.current?.requestSubmit();
+            }}
+            options={[
+              { value: "", label: `Any ${c.label.toLowerCase()}` },
+              ...(c.value && !c.options.some((o) => o.value === c.value) ? [{ value: c.value, label: c.value }] : []),
+              ...c.options,
+            ]}
+            trigger={() => (
+              <>
+                <span className="lq-fpill-text" aria-hidden="true">
+                  <span className="lq-fpill-k">{c.label}</span>
+                  {value && <span className="lq-fpill-v">{text}</span>}
+                </span>
+                <svg className="lq-fpill-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m7 10 5 5 5-5" />
+                </svg>
+              </>
+            )}
+          />
         );
       })}
       {anySet && clearHref && (

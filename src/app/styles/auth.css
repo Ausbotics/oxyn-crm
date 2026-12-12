@@ -38,6 +38,21 @@
 .auth-more > summary::-webkit-details-marker { display: none; }
 .auth-more[open] > summary { margin-bottom: 16px; }
 
+.field-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.field-aside { font-size: var(--fs-small); }
+.auth-help {
+  margin-top: -6px; padding: 12px 14px; border-radius: 12px;
+  background: var(--a-sunken); color: var(--ink-2);
+  font-size: var(--fs-small); line-height: 1.5;
+  animation: auth-help-in 160ms ease-out;
+}
+.auth-help strong { color: var(--ink); font-weight: 600; }
+@keyframes auth-help-in { from { opacity: 0; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .auth-help { animation: none; } }
+.pw-caps { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--amber); }
+.pw-caps::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--amber-dot); }
+.auth-card .input::placeholder { color: var(--ink-3); opacity: 0.7; }
+
 .pw-wrap { position: relative; }
 .pw-input.input { padding-right: 88px; }
 .pw-toggle {
@@ -68,3 +83,58 @@
 .signup-submit { display: flex; flex-direction: column; gap: 10px; }
 .auth-card .signup-submit .btn-lg { margin-top: 0; }
 .signup-trial { margin: 0; text-align: center; font-size: 13px; color: var(--ink-3); text-wrap: balance; }
+
+/* Sign-up agreement */
+.terms-agree-row { display: flex; align-items: flex-start; gap: 10px; font-size: var(--fs-small); font-weight: 400; color: var(--ink-2); line-height: 1.5; cursor: pointer; }
+.terms-agree-row input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+.terms-agree-row a { color: var(--a-sel-ink); font-weight: 600; }
+
+/* Touch: bigger hit areas without moving anything. */
+@media (max-width: 520px), (pointer: coarse) {
+  .auth-card .pw-toggle { height: 44px; }
+  .field-row .link-btn { padding-block: 12px; margin-block: -12px; }
+  .auth-switch a, .auth-foot a { display: inline-block; padding-block: 13px; margin-block: -13px; }
+  .auth-brand .brand { min-height: 44px; }
+}
+
+/* Sign-up: a wider, two-column page. The benefits panel sits beside the form on wide screens and
+   below it on phones (the form comes first there, so nobody scrolls past marketing to sign up). */
+.auth-split { align-items: center; gap: clamp(32px, 5vw, 72px); }
+.auth-split .auth-col { max-width: 560px; }
+.auth-split .auth-card { padding: 32px clamp(20px, 4vw, 36px) clamp(20px, 4vw, 32px); }
+.auth-aside { width: 100%; max-width: 420px; }
+@media (min-width: 960px) {
+  .auth-split { flex-direction: row; justify-content: center; }
+  .auth-split .auth-col { flex: 0 1 560px; }
+  .auth-aside { flex: 0 1 420px; position: sticky; top: 48px; }
+}
+@media (max-width: 959px) {
+  .auth-split { flex-direction: column-reverse; align-items: center; justify-content: flex-start; }
+  .auth-aside { max-width: 560px; }
+}
+
+.signup-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 560px) { .signup-row { grid-template-columns: minmax(0, 1fr); } }
+
+.signup-aside { display: flex; flex-direction: column; gap: 22px; }
+.signup-aside-kicker {
+  align-self: flex-start; margin: 0; padding: 5px 12px; border-radius: 999px;
+  background: var(--blue-wash); color: var(--blue-ink); border: 1px solid var(--blue-line);
+  font-size: 13px; font-weight: 600;
+}
+.signup-aside-title { margin: 0; font-family: var(--font-head); font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.15; color: var(--ink); text-wrap: balance; }
+.signup-gets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.signup-gets li { display: flex; gap: 12px; align-items: flex-start; }
+.signup-gets li > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.signup-gets b { font-size: var(--fs-ui); font-weight: 600; color: var(--ink); }
+.signup-gets li > span:last-child > span { font-size: var(--fs-small); color: var(--ink-2); line-height: 1.5; }
+.signup-tick {
+  flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%;
+  background: var(--green-wash); color: var(--green); border: 1px solid var(--green-line);
+}
+.signup-next { padding: 16px 18px; border-radius: 14px; background: var(--paper-2); border: 1px solid var(--rule); }
+.signup-next h3 { margin: 0 0 10px; font-size: var(--fs-small); font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.signup-next ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-small); color: var(--ink-2); line-height: 1.5; }
+@media (max-width: 959px) {
+  .signup-aside-title { font-size: 22px; }
+}

@@ -1,5 +1,4 @@
 import { chromium } from "playwright";
-import pg from "pg";
 import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,10 +10,6 @@ const W = 1600, H = 1000;
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
-const db = new pg.Client({ connectionString: "postgres://ashish@localhost:5432/oxyn_dev?sslmode=disable" });
-await db.connect();
-const star = (await db.query("select e.id from emails e join organizations o on o.id=e.org_id where o.slug='northwind-demo' and e.recipient_name='Elena Hartmann'")).rows[0].id;
-await db.end();
 
 const browser = await chromium.launch();
 const base = { viewport: { width: W, height: H }, deviceScaleFactor: 1, colorScheme: "light", timezoneId: "Asia/Kolkata", locale: "en-GB" };
@@ -24,10 +19,11 @@ const base = { viewport: { width: W, height: H }, deviceScaleFactor: 1, colorSch
   const r = await ctx.request.post(BASE + "/api/auth/sign-in/email", { headers: { origin: BASE }, data: { email: "maya@northwind.example", password: "northwind-demo-2026" } });
   if (!r.ok()) throw new Error("sign-in failed " + r.status());
   const p = await ctx.newPage();
-  for (const u of ["/", `/emails/${star}`, "/leads", "/leaderboard", "/insights"]) {
+  for (const u of ["/", "/leads", "/campaigns", "/leaderboard"]) {
     await p.goto(BASE + u, { waitUntil: "networkidle" });
     await p.waitForTimeout(800);
-    await p.getByRole("button", { name: /^(Nice|Got it|Continue|Close)$/ }).first().click({ timeout: 800 }).catch(() => {});
+    await p.getByRole("button", { name: "Only necessary" }).click({ timeout: 800 }).catch(() => {});
+    for (let i = 0; i < 3; i++) await p.getByRole("button", { name: /^(Nice|Got it|Continue|Close)$/ }).first().click({ timeout: 800 }).catch(() => {});
   }
   await p.goto(BASE + "/", { waitUntil: "networkidle" });
   await p.locator(".side-track").click();
@@ -120,66 +116,77 @@ const pause = (ms) => page.waitForTimeout(ms * K);
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await page.waitForSelector(".side-track");
 const startAt = (Date.now() - t0) / 1000;
-await pause(1300);
-await glide(560, 250, 1100);
-await pause(700);
-await glide(520, 500, 900);
-await pause(1000);
 
+// 1. Home: the day at a glance (goal card, then the follow-ups due).
+await pause(1100);
+await glide(700, 300, 1000);
+await pause(700);
+await moveTo(page.getByText("Follow-ups due").first(), 1000);
+await pause(900);
+
+// 2. Log an email, starting from a template.
 await click(page.locator(".side-track"), 1000);
 await page.waitForSelector("#track-recipient");
-await pause(500);
+await pause(450);
 await click(page.locator("#track-recipient"), 700);
-await page.keyboard.type("sam.rivera@harborlane.example", { delay: 30 });
-await pause(300);
-await click(page.locator("textarea[name=notes]"), 600);
-await page.keyboard.type("Intro call recap\n\n- Sent the pricing options\n- Follow up Friday if no reply", { delay: 14 });
-await pause(1400);
-await click(page.getByRole("button", { name: "Cancel" }), 800);
+await page.keyboard.type("sam.rivera@harborlane.example", { delay: 32 });
+await pause(350);
+await click(page.getByRole("combobox", { name: /Start from a template/ }), 800);
 await pause(600);
+await click(page.getByRole("option", { name: /Intro after a referral/ }), 700);
+await pause(1300);
+await click(page.getByRole("button", { name: "Log email" }), 900);
+await pause(1600);
 
-await scroll(1000, 1200);
-await pause(500);
-const row = page.locator(`a[href="/emails/${star}"]`).first();
-await moveTo(row, 800);
-await pause(500);
-await page.mouse.down(); await page.waitForTimeout(90); await page.mouse.up();
-await page.waitForURL(`**/emails/${star}`);
-await pause(1700);
-await scroll(520, 1100);
-await pause(1700);
-
+// 3. Shared leads: who holds which lead, and a filter.
 await click(page.getByRole("link", { name: "Leads", exact: true }).first(), 1000);
 await page.waitForURL("**/leads");
-await pause(1200);
-await scroll(260, 800);
+await pause(900);
+await scroll(320, 900);
+await pause(300);
+const held = page.getByText(/has this|Held by/).first();
+if (await held.count()) { await moveTo(held, 900); await pause(1300); }
+await click(page.locator("button.lq-fpill", { hasText: "Stage" }), 900);
 await pause(500);
-const held = page.getByText(/has this/).first();
-await moveTo(held, 1000);
-await pause(1700);
-
-await click(page.getByRole("link", { name: "Leaderboard", exact: true }).first(), 1100);
-await page.waitForURL("**/leaderboard");
-await pause(1300);
-await glide(540, 395, 900);
-await pause(1100);
-await glide(1260, 560, 1000);
-await pause(1100);
-
-await click(page.getByRole("link", { name: "Insights", exact: true }).first(), 1000);
-await page.waitForURL("**/insights");
-await pause(1000);
-await scroll(700, 1300);
-await pause(1700);
-
-await click(page.locator(".nt-bell"), 1100);
-await pause(2000);
+const opt = page.getByRole("option").nth(2);
+if (await opt.count()) { await moveTo(opt, 600); await pause(400); await moveTo(page.getByRole("option").nth(3), 400); }
+await pause(700);
 await page.keyboard.press("Escape");
 await pause(300);
+
+// 4. Back home: deal with a follow-up.
 await click(page.getByRole("link", { name: "Home", exact: true }).first(), 900);
 await page.waitForURL(BASE + "/");
-await glide(900, 400, 900);
-await pause(1500);
+await pause(700);
+await click(page.getByRole("button", { name: "Snooze 1 day" }).first(), 900);
+await pause(900);
+await click(page.locator("button.fu-link").filter({ hasText: /^Done$/ }).first(), 800);
+await pause(1100);
+
+// 5. Campaign progress.
+await click(page.getByRole("link", { name: "Campaigns", exact: true }).first(), 1000);
+await page.waitForURL("**/campaigns");
+await pause(700);
+await click(page.getByRole("link", { name: /Open or edit December outreach push/ }), 900);
+await page.waitForURL("**/campaigns/*");
+await pause(1300);
+await scroll(380, 1000);
+await pause(1600);
+
+// 6. The league.
+await click(page.getByRole("link", { name: "Leaderboard", exact: true }).first(), 1000);
+await page.waitForURL("**/leaderboard");
+await pause(1200);
+await glide(560, 420, 900);
+await pause(1000);
+await glide(1180, 520, 1000);
+await pause(1200);
+
+// 7. Home again, same framing as the first frame, for a clean loop.
+await click(page.getByRole("link", { name: "Home", exact: true }).first(), 900);
+await page.waitForURL(BASE + "/");
+await glide(800, 520, 900);
+await pause(1200);
 
 const total = (Date.now() - t0) / 1000;
 const video = page.video();

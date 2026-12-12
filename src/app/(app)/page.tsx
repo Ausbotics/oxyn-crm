@@ -29,6 +29,7 @@ import { FollowUpService } from "@/server/services/follow-up.service";
 import { GoalService } from "@/server/services/goal.service";
 import { InteractionService } from "@/server/services/interaction.service";
 import { LeadService } from "@/server/services/lead.service";
+import { logError } from "@/lib/log";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -66,7 +67,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
       followUps.due(ctx),
       followUps.onTime(ctx),
       followUps.followThrough(ctx).catch((err) => {
-        console.error("[home] could not load follow-through", err);
+        logError("[home] could not load follow-through", err);
         return null;
       }),
     ]);
@@ -111,7 +112,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
 
   return (
     <>
-      {sp.welcome && <Notice kind="ok">You're all set. Your settings are saved, and you can change them anytime in Settings.</Notice>}
+      {sp.welcome && <Notice kind="ok">Settings saved. You can change them in Settings.</Notice>}
       {sp.deleted && <Notice kind="ok">The email was deleted.</Notice>}
 
       <div className="a-page h-home">
@@ -225,7 +226,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
                       </Link>
                     }
                   >
-                    {search ? `No emails match \u201c${search}\u201d${filter !== "all" ? " with this filter" : ""}. Try other words or a different filter.` : "No emails with this status yet."}
+                    {search ? `No emails match \u201c${search}\u201d${filter !== "all" ? " with this filter" : ""}.` : "No emails with this status yet."}
                   </ResultsEmpty>
                 )}
               </div>

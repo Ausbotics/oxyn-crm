@@ -12,6 +12,9 @@ export function PasswordField({
   invalid,
   autoFocus,
   minLength = 8,
+  aside,
+  inputRef,
+  onInput,
 }: {
   id: string;
   name?: string;
@@ -23,16 +26,30 @@ export function PasswordField({
   invalid?: boolean;
   autoFocus?: boolean;
   minLength?: number;
+  /** Sits at the right end of the label row (e.g. a "Forgot password?" link). */
+  aside?: React.ReactNode;
+  inputRef?: React.Ref<HTMLInputElement>;
+  onInput?: () => void;
 }) {
   const [shown, setShown] = useState(false);
+  const [caps, setCaps] = useState(false);
+  const checkCaps = (e: React.KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState?.("CapsLock") ?? false);
   // An error replaces the hint: it says the same thing, more urgently.
   const showHint = hint && !error;
-  const describedBy = [error ? `${id}-error` : "", showHint ? `${id}-hint` : ""].filter(Boolean).join(" ") || undefined;
+  const describedBy = [error ? `${id}-error` : "", showHint ? `${id}-hint` : "", caps ? `${id}-caps` : ""].filter(Boolean).join(" ") || undefined;
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      {aside ? (
+        <div className="field-row">
+          <label htmlFor={id}>{label}</label>
+          {aside}
+        </div>
+      ) : (
+        <label htmlFor={id}>{label}</label>
+      )}
       <div className="pw-wrap">
         <input
+          ref={inputRef}
           id={id}
           name={name}
           type={shown ? "text" : "password"}
@@ -43,6 +60,10 @@ export function PasswordField({
           autoComplete={autoComplete}
           aria-invalid={invalid || Boolean(error) || undefined}
           aria-describedby={describedBy}
+          onKeyDown={checkCaps}
+          onKeyUp={checkCaps}
+          onBlur={() => setCaps(false)}
+          onInput={onInput}
         />
         <button
           type="button"
@@ -55,6 +76,11 @@ export function PasswordField({
           <span aria-hidden="true">{shown ? "Hide" : "Show"}</span>
         </button>
       </div>
+      {caps && (
+        <span className="pw-caps" id={`${id}-caps`} role="status">
+          Caps Lock is on
+        </span>
+      )}
       {error && (
         <span className="error" id={`${id}-error`}>
           {error}

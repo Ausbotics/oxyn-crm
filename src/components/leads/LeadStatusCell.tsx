@@ -24,13 +24,13 @@ export function LeadStatusCell({ r, meId, mine, due, who }: { r: LeadRow; meId: 
           </>
         )}
         {r.state === "held" && !mine && (
-          <span className="lq-st lq-st-lock" data-tour="leads-held-lock" title={`${who} has this · ${holdLeft(r.heldAt)}`}>
-            <LockIcon />
-            <span className="lq-st-text">
-              {who} has this
-              <span className="lq-st-sub" suppressHydrationWarning>{holdLeft(r.heldAt)}</span>
+          <>
+            <span className="lq-st lq-st-lock" data-tour="leads-held-lock" title={`${who} has this · ${holdLeft(r.heldAt)}`}>
+              <LockIcon />
+              Held by {who}
             </span>
-          </span>
+            <span className="lq-st-sub" suppressHydrationWarning>{holdLeft(r.heldAt)}</span>
+          </>
         )}
         {due && (
           <>
@@ -42,13 +42,13 @@ export function LeadStatusCell({ r, meId, mine, due, who }: { r: LeadRow; meId: 
           </>
         )}
         {r.state === "contacted" && !due && (
-          <span className="lq-st lq-st-lock" title={`Contacted by ${who === "You" ? "you" : who}`}>
-            <LockIcon />
-            <span className="lq-st-text">
+          <>
+            <span className="lq-st lq-st-lock" title={`Contacted by ${who === "You" ? "you" : who}`}>
+              <LockIcon />
               Contacted
-              <span className="lq-st-sub">by {who === "You" ? "you" : who}</span>
             </span>
-          </span>
+            <span className="lq-st-sub">by {who === "You" ? "you" : who}</span>
+          </>
         )}
         {r.activities > 0 && (
           <span className="lq-deal" title="Emails sent plus chats, calls and LinkedIn messages logged">

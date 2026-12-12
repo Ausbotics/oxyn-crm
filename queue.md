@@ -13,14 +13,14 @@ The local `.env` points at the live Neon database, and the app applies new migra
 
 | Variable | What to put |
 |---|---|
-| `MCP_ACCESS_TOKEN` | A long random secret, at least 24 characters (for example `openssl rand -hex 24`). Without it `/api/mcp/...` answers 404. |
+| `MCP_ACCESS_TOKEN` | A long random secret, at least 24 characters (for example `openssl rand -hex 24`). Without it `/api/mcp` answers 401. |
 | `MCP_USER_EMAIL` | The OxynCRM account the phone acts as. |
 | `MCP_ORG_SLUG` | (optional) Which organization, when that account is in several. |
 
 - [ ] Set the variables and redeploy.
-- [ ] In the Claude app: Settings > Connectors > Add custom connector > `https://<your-app>/api/mcp/<MCP_ACCESS_TOKEN>`.
+- [ ] In your MCP client, add the server URL `https://<your-app>/api/mcp` and send the token as a header: `Authorization: Bearer <MCP_ACCESS_TOKEN>`. The token is never accepted in the URL (`/api/mcp/<token>` answers 404), so it stays out of access logs.
 - [ ] Try: "what's due today", "mark the Priya follow-up done", "what's my pipeline".
-- Anyone with that address can **change** data (mark done, snooze, replied, stage, deal, note, claim). Keep it private and rotate it by changing the variable. OAuth (each person signs in as themselves) is the safer next step.
+- Anyone with that token can **change** data (limited to 120 requests a minute; mark done, snooze, replied, stage, deal, note, claim). Keep it private and rotate it by changing the variable. OAuth (each person signs in as themselves) is the safer next step.
 
 ## 2. Morning messages (Slack)
 

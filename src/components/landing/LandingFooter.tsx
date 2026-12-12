@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BRAND, NAV_LINKS } from "./content";
 import { DitherEdge } from "./DitherEdge";
+import "@/app/styles/legal.css";
 
 export function LandingFooter() {
   return (
@@ -56,9 +57,23 @@ export function LandingFooter() {
           <p>
             © {new Date().getFullYear()} {BRAND}
           </p>
-          <Link href="/cookies" className="ld-footer-link">
-            Cookies
-          </Link>
+          <nav className="ld-footer-legal" aria-label="Legal">
+            <Link href="/privacy" className="ld-footer-link">
+              Privacy
+            </Link>
+            <Link href="/terms" className="ld-footer-link">
+              Terms
+            </Link>
+            <Link href="/dpa" className="ld-footer-link">
+              DPA
+            </Link>
+            <Link href="/subprocessors" className="ld-footer-link">
+              Subprocessors
+            </Link>
+            <Link href="/cookies" className="ld-footer-link">
+              Cookies
+            </Link>
+          </nav>
           <a href="#top" className="ld-footer-up">
             Back to the top
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">

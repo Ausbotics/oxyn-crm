@@ -65,6 +65,10 @@
 }
 @media (max-width: 960px) {
   .org-switch { margin: 14px 4px 0; }
+  .org-list { max-height: min(280px, 40dvh); }
+}
+@media (pointer: coarse) {
+  .org-switch > summary, .org-item, .org-new { min-height: 44px; }
 }
 
 .viewing-as {

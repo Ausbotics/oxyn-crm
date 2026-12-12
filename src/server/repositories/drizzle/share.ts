@@ -2,6 +2,7 @@ import { and, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-
 import type { Db } from "@/db";
 import { emailStatus, emails, members, organizations, shares, users, type ShareKind } from "@/db/schema";
 import { newId } from "@/lib/ids";
+import { hashToken, openToken, sealToken } from "@/server/crypto/link-token";
 import { forLeadSql } from "./email-parts/shared";
 import { REMOVED_LABEL, SHARE_KIND_STORES } from "./share-kinds";
 import type {
@@ -32,6 +33,9 @@ const cols = {
 
 const DAY = 86_400_000;
 
+/** Rows leave the repository with the token decrypted; the database only holds it sealed and hashed. */
+const readable = <T extends { token: string | null }>(row: T): T => ({ ...row, token: openToken(row.token) });
+
 export class DrizzleShareRepository implements ShareRepository {
   constructor(private readonly db: Db) {}
 
@@ -44,17 +48,18 @@ export class DrizzleShareRepository implements ShareRepository {
         createdBy: s.createdBy,
         kind: s.kind,
         targetId: s.targetId,
-        token: s.token ?? null,
+        token: s.token ? sealToken(s.token) : null,
+        tokenHash: s.token ? hashToken(s.token) : null,
         recipientUserId: s.recipientUserId ?? null,
         message: s.message?.slice(0, 500) || null,
         expiresAt: s.expiresAt ?? null,
       })
       .returning(cols);
-    return row;
+    return readable(row);
   }
 
   async listActivePublic(orgId: string, kind: ShareKind, targetId: string | null) {
-    return this.db
+    const rows = await this.db
       .select(cols)
       .from(shares)
       .where(
@@ -68,16 +73,17 @@ export class DrizzleShareRepository implements ShareRepository {
         ),
       )
       .orderBy(desc(shares.createdAt));
+    return rows.map(readable);
   }
 
   async findByToken(token: string) {
-    const [row] = await this.db.select(cols).from(shares).where(eq(shares.token, token)).limit(1);
-    return row ?? null;
+    const [row] = await this.db.select(cols).from(shares).where(eq(shares.tokenHash, hashToken(token))).limit(1);
+    return row ? readable(row) : null;
   }
 
   async find(orgId: string, id: string) {
     const [row] = await this.db.select(cols).from(shares).where(and(eq(shares.orgId, orgId), eq(shares.id, id))).limit(1);
-    return row ?? null;
+    return row ? readable(row) : null;
   }
 
   async revoke(orgId: string, ids: string[]) {
@@ -114,7 +120,7 @@ export class DrizzleShareRepository implements ShareRepository {
       return labelOf.get(r.kind)?.get(r.targetId ?? "") ?? REMOVED_LABEL;
     };
     return rows.map((r) => ({
-      ...r,
+      ...readable(r),
       targetLabel: labelFor(r),
       creatorName: name.get(r.createdBy) ?? "Someone",
       recipientName: r.recipientUserId ? (name.get(r.recipientUserId) ?? "A teammate") : null,
@@ -156,15 +162,15 @@ export class DrizzleShareRepository implements ShareRepository {
 
   async legacyTokenOf(orgId: string, emailId: string) {
     const [row] = await this.db.select({ t: emails.shareToken }).from(emails).where(and(eq(emails.orgId, orgId), eq(emails.id, emailId))).limit(1);
-    return row?.t ?? null;
+    return openToken(row?.t);
   }
 
   async clearLegacyToken(orgId: string, emailId: string) {
-    await this.db.update(emails).set({ shareToken: null }).where(and(eq(emails.orgId, orgId), eq(emails.id, emailId)));
+    await this.db.update(emails).set({ shareToken: null, shareTokenHash: null }).where(and(eq(emails.orgId, orgId), eq(emails.id, emailId)));
   }
 
   async findEmailByLegacyToken(token: string) {
-    const [row] = await this.db.select({ id: emails.id, orgId: emails.orgId }).from(emails).where(eq(emails.shareToken, token)).limit(1);
+    const [row] = await this.db.select({ id: emails.id, orgId: emails.orgId }).from(emails).where(eq(emails.shareTokenHash, hashToken(token))).limit(1);
     return row ?? null;
   }
 

@@ -9,8 +9,6 @@ export type UserRecord = {
   active: boolean;
   createdAt: Date;
   onboardedAt: Date | null;
-  lastIp: string | null;
-  lastIpAt: Date | null;
   seenGuides: string[];
   notifyPrefs: NotifyPrefs;
 };
@@ -43,11 +41,7 @@ export interface UserRepository {
 }
 
 export interface PlatformUserRepository {
-  listAll(opts: {
-    search?: string;
-    limit: number;
-    offset: number;
-  }): Promise<{
+  listAll(opts: { search?: string; limit: number; offset: number }): Promise<{
     rows: (UserRecord & { orgCount: number; banned: boolean })[];
     total: number;
   }>;
@@ -102,7 +96,6 @@ export interface OrganizationRepository {
       >
     >,
   ): Promise<void>;
-  encryptLegacySlackLinks(): Promise<number>;
   setSuspended(id: string, suspended: boolean): Promise<void>;
   delete(id: string): Promise<void>;
   listWithSlack(): Promise<OrganizationRecord[]>;
@@ -160,9 +153,7 @@ export interface MemberRepository {
     userId: string,
     url: string | null,
   ): Promise<void>;
-  listSlackLinks(
-    orgId: string,
-  ): Promise<
+  listSlackLinks(orgId: string): Promise<
     {
       userId: string;
       name: string;
@@ -204,6 +195,8 @@ export type InvitationRecord = {
   inviterName: string | null;
   expiresAt: Date;
   createdAt: Date;
+  /** The secret that goes in the invite link (/invite/<linkToken>). Older invites use their id. */
+  linkToken: string;
 };
 
 export type InvitationDetail = InvitationRecord & {
@@ -223,12 +216,20 @@ export interface InvitationRepository {
   }): Promise<InvitationRecord>;
   listPending(orgId: string): Promise<InvitationRecord[]>;
   findInOrg(orgId: string, id: string): Promise<InvitationRecord | null>;
-  findDetail(id: string): Promise<InvitationDetail | null>;
+  /** By the secret token from the invite link. */
+  findDetail(token: string): Promise<InvitationDetail | null>;
+  /** By row id, for server code that already holds a trusted id. */
+  findDetailById(id: string): Promise<InvitationDetail | null>;
   setStatus(orgId: string, id: string, status: InvitationStatus): Promise<void>;
   cancelPendingFor(orgId: string, email: string): Promise<void>;
 }
 
 export interface AuditRepository {
+  /**
+   * For a deleted account: drop the person's name, email and earlier values from entries about them, and the
+   * IP address and browser from entries they made. What happened, and when, stays.
+   */
+  forgetPerson(userId: string): Promise<void>;
   record(entry: {
     orgId: string | null;
     actorId: string | null;

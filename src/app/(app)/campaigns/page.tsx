@@ -1,7 +1,8 @@
+import "@/app/styles/campaigns.css";
 import Link from "next/link";
 import { archiveCampaign } from "@/app/campaign-actions";
 import { num, signed } from "@/components/campaigns/MetricHistory";
-import { CampaignForm } from "@/components/campaigns/CampaignForm";
+import { NewCampaign } from "@/components/campaigns/NewCampaign";
 import { SubmitButton } from "@/components/SubmitButton";
 import { CardHead, Empty, PageHead, UpgradeNote } from "@/components/ui";
 import { PlanService } from "@/server/plans/plan.service";
@@ -13,6 +14,8 @@ import { CampaignService } from "@/server/services/campaign.service";
 
 const STATE_WORDS = { upcoming: "Starts soon", running: "Running", ended: "Ended" } as const;
 
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
 export default async function CampaignsPage() {
   const user = await requireUser();
   const ctx = ctxOf(user);
@@ -20,34 +23,28 @@ export default async function CampaignsPage() {
   const [list, unlocked] = await Promise.all([(await service(CampaignService)).progress(ctx), (await service(PlanService)).has(ctx.orgId, "campaigns")]);
   return (
     <main className="main">
-      <PageHead title="Campaigns" sub="A push over some days with a target for each kind of activity: emails, LinkedIn messages, calls, meetings. Progress counts what the team logs." />
+      <PageHead title="Campaigns" sub="Set targets for emails, LinkedIn messages, calls and meetings over a date range. Progress counts what the team logs.">
+        {manager && unlocked && <NewCampaign />}
+      </PageHead>
       {!unlocked && (
         <UpgradeNote manager={manager}>
-          {planNeeded("campaigns")} {list.length > 0 ? "Campaigns you already have still show below." : "Set targets for the team over a few days and watch progress as people log their work."}
+          {planNeeded("campaigns")} {list.length > 0 ? "Campaigns you already have still show below." : "Set team targets over a date range and track progress as people log work."}
         </UpgradeNote>
-      )}
-      {manager && unlocked && (
-        <section className="card" aria-label="New campaign">
-          <CardHead title="New campaign" aside="Owners and admins" />
-          <div className="tpl-pad">
-            <CampaignForm />
-          </div>
-        </section>
       )}
       {list.length === 0 ? (
         unlocked && (
         <section className="card">
-          <Empty title="No campaigns yet">{manager ? "Start one above, for example 50 emails and 30 LinkedIn messages by the end of the month." : "An owner or admin can start one."}</Empty>
+          <Empty title="No campaigns yet">{manager ? "Use New campaign, for example 50 emails and 30 LinkedIn messages by month end." : "An owner or admin can start one."}</Empty>
         </section>
         )
       ) : (
         list.map((p) => (
           <section className="card" key={p.campaign.id} aria-label={p.campaign.name}>
-            <CardHead title={p.campaign.name} aside={`${STATE_WORDS[p.state]}${p.state === "running" ? ` · ${p.daysLeft} ${p.daysLeft === 1 ? "day" : "days"} left` : ""}`} />
+            <CardHead title={p.campaign.name} aside={<span className={`pill cp-state cp-${p.state}`}>{STATE_WORDS[p.state]}{p.state === "running" ? ` · ${p.daysLeft} ${p.daysLeft === 1 ? "day" : "days"} left` : ""}</span>} />
             <div className="tpl-pad">
               <p className="small muted">
-                {p.campaign.startsOn} to {p.campaign.endsOn}
-                {p.campaign.tag ? ` · only leads tagged "${p.campaign.tag}"` : ""}
+                {day(p.campaign.startsOn)} to {day(p.campaign.endsOn)}
+                {p.campaign.tag ? ` · leads tagged "${p.campaign.tag}"` : ""}
               </p>
               {p.metrics && p.metrics.length > 0 && (
                 <ul className="cp-teasers" aria-label="Trackers">
@@ -59,18 +56,13 @@ export default async function CampaignsPage() {
                   ))}
                 </ul>
               )}
-              <p>
-                <Link href={`/campaigns/${p.campaign.id}`} className="cp-open">
-                  {manager && unlocked ? `Open or edit ${p.campaign.name}` : `Open ${p.campaign.name}`}
-                </Link>
-              </p>
               <ul className="cp-bars">
                 {p.targets.map((t) => (
                   <li key={t.kind}>
                     <div className="cp-bar-head">
                       <strong>{t.label}</strong>
                       <span>
-                        {t.done} of {t.target} · {t.pct}%
+                        {t.done}/{t.target} · {t.pct}%
                       </span>
                     </div>
                     <div className="cp-bar" role="progressbar" aria-valuenow={t.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${t.label} progress`}>
@@ -80,8 +72,9 @@ export default async function CampaignsPage() {
                 ))}
               </ul>
               {p.people.length > 0 && (
+                <details className="cp-who">
+                  <summary>Who did what ({p.people.length})</summary>
                 <table className="cp-people">
-                  <caption className="small muted">Who did what</caption>
                   <tbody>
                     {p.people.map((x) => (
                       <tr key={x.userId}>
@@ -95,14 +88,20 @@ export default async function CampaignsPage() {
                     ))}
                   </tbody>
                 </table>
+                </details>
               )}
-              {manager && (
-                <form action={archiveCampaign.bind(null, p.campaign.id)}>
-                  <SubmitButton className="a-btn a-btn-sm a-btn-ghost" pendingText="…">
-                    Archive
-                  </SubmitButton>
-                </form>
-              )}
+              <div className="cp-foot">
+                <Link href={`/campaigns/${p.campaign.id}`} className="a-btn a-btn-sm a-btn-ghost" aria-label={`${manager && unlocked ? "Open or edit" : "Open"} ${p.campaign.name}`}>
+                  {manager && unlocked ? "Open or edit" : "Open"}
+                </Link>
+                {manager && (
+                  <form action={archiveCampaign.bind(null, p.campaign.id)}>
+                    <SubmitButton className="a-btn a-btn-sm a-btn-ghost" pendingText="…">
+                      Archive
+                    </SubmitButton>
+                  </form>
+                )}
+              </div>
             </div>
           </section>
         ))

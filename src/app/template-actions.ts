@@ -4,18 +4,25 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { ctxOf, service } from "@/server/services/base";
 import { TemplateService } from "@/server/services/template.service";
+import { logError } from "@/lib/log";
 
 export type TemplateFormState = { error?: string; saved?: number };
 
-export async function saveTemplate(id: string, _prev: TemplateFormState, form: FormData): Promise<TemplateFormState> {
+export async function saveTemplate(
+  id: string,
+  _prev: TemplateFormState,
+  form: FormData,
+): Promise<TemplateFormState> {
   const user = await requireUser();
   const raw = { name: form.get("name"), type: form.get("type"), subject: form.get("subject"), body: form.get("body") };
   try {
     const t = await service(TemplateService);
-    const r = id ? await t.update(ctxOf(user), id, raw) : await t.create(ctxOf(user), raw);
+    const r = id
+      ? await t.update(ctxOf(user), id, raw)
+      : await t.create(ctxOf(user), raw);
     if (!r.ok) return { error: r.error };
   } catch (err) {
-    console.error("[templates] could not save", err);
+    logError("[templates] could not save", err);
     return { error: "Couldn't save just now. Please try again." };
   }
   revalidatePath("/templates");

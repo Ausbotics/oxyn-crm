@@ -558,3 +558,39 @@ u.ld-due-quiet { margin-left: 0; }
 @media (prefers-reduced-motion: reduce) {
   .landing *, .landing *::before, .landing *::after { animation: none !important; transition: none !important; }
 }
+
+/* Touch: every control on the public page is at least 44px tall on phones and touch screens. */
+@media (max-width: 720px), (pointer: coarse) {
+  .ld-logo { min-height: 44px; }
+  .ld-header-cta .a-btn-sm { min-height: 44px; }
+  .ld-menu summary { width: 44px; height: 44px; }
+  .ld-menu-pop a { min-height: 44px; display: flex; align-items: center; }
+  .ld-textlink { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+  .ld-play { height: 44px; }
+  .ld-billing label { min-height: 44px; }
+  .ld-footer-cols ul { gap: 0; }
+  .ld-footer-cols a { display: inline-flex; align-items: center; min-height: 44px; }
+  .ld-footer-base .ld-footer-legal { gap: 0 var(--s-4); }
+  .ld-footer-base .ld-footer-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .ld-footer-up { height: 44px; }
+}
+
+/* Integrations: Slack and MCP-capable AI assistants. */
+.ld-int-lead { margin-top: var(--s-3); }
+.ld-int-grid { margin-top: var(--s-6, 40px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.ld-int-card { display: flex; flex-direction: column; gap: 10px; padding: 22px; border: 1px solid var(--a-line); border-radius: 18px; background: var(--a-card); }
+.ld-int-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 4px; border-radius: 14px; background: var(--a-sunken); color: var(--a-ink); border: 1px solid var(--a-line); }
+.ld-int-card .ld-body { font-size: 15px; }
+@media (max-width: 960px) { .ld-int-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .ld-int-grid { grid-template-columns: minmax(0, 1fr); } .ld-int-card { padding: 18px; } }
+
+/* Hero film: sits on a soft pastel wave backdrop. */
+.ld-film-stage {
+  padding: clamp(14px, 3.2vw, 48px);
+  background: #e7a3c9 url("/landing/film-bg.jpg") center / cover no-repeat;
+}
+/* A thin, quiet frame around the recording. */
+.ld-film-stage { padding: clamp(8px, 1.4vw, 18px); }
+.ld-film-screen {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .35), 0 18px 40px -24px rgba(60, 20, 80, .35);
+}

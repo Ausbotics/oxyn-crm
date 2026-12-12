@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import { useOptimistic, useState, useTransition } from "react";
 import { shareWithTeammate } from "@/app/share-actions";
 import type { ShareState } from "@/server/services/share.service";
@@ -50,14 +51,15 @@ export function ShareTeammatePanel({ ops, state }: { ops: ShareOps; state: Share
         <p className="share-note">Nobody else is on your team yet.</p>
       ) : (
         <>
-          <select className="input shm-select shm-wide" value={mate} onChange={(e) => setMate(e.target.value)} aria-label="Teammate">
-            <option value="">Pick a teammate…</option>
-            {state.mates.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            className="shm-wide"
+            aria-label="Teammate"
+            value={mate}
+            onChange={setMate}
+            placeholder="Pick a teammate…"
+            searchPlaceholder="Find a teammate…"
+            options={state.mates.map((m) => ({ value: m.id, label: m.name }))}
+          />
           <input className="input shm-wide" value={message} maxLength={500} onChange={(e) => setMessage(e.target.value)} placeholder="Add a short message (optional)" aria-label="Message" />
           <button type="button" className="btn btn-sm btn-primary" disabled={!mate || busy !== null} onClick={send}>
             {busy === "mate" ? "Sending…" : "Send to teammate"}

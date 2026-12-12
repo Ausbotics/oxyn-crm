@@ -183,7 +183,8 @@ td:first-child [data-tip]::after, [data-tip].tip-left::after { left: 0; transfor
 .form { display: flex; flex-direction: column; gap: 18px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: var(--fs-small); font-weight: 600; color: var(--a-ink-2); }
-.field .hint { font-size: 13px; color: var(--ink-3); }
+.hint, .field .hint { font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+p.hint { margin: 0; }
 .field .error { font-size: var(--fs-small); color: var(--red-ink); }
 .input, textarea.input {
   width: 100%; height: 42px; font: inherit; font-size: 15px; color: var(--ink);
@@ -197,6 +198,10 @@ textarea.input { height: auto; min-height: 96px; padding: 9px 14px; resize: vert
 .input[aria-invalid="true"] { border-color: var(--a-red); }
 .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+/* Buttons placed straight inside a stacked form or panel keep their natural width instead of
+   stretching across it. Buttons meant to be full width set width: 100% themselves. */
+:is(.form, .tpl-form, .tpl-pad, .fu-form, .stack, .stack-sm, .bill-pad, .step-body, .cel-card, .card-pad, .os-body)
+  > :is(button, .btn, .a-btn) { justify-self: start; align-self: flex-start; }
 .req { color: var(--red); }
 
 .md { display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
@@ -298,8 +303,8 @@ tbody tr:hover { background: var(--a-sunken); }
 .facts { display: flex; flex-direction: column; margin: 0; }
 .fact { display: flex; justify-content: space-between; gap: 16px; padding: 11px var(--pad); border-bottom: 1px solid var(--a-line-soft); font-size: var(--fs-ui); }
 .fact:last-child { border-bottom: 0; }
-.fact dt { color: var(--ink-2); }
-.fact dd { margin: 0; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.fact dt { color: var(--ink-2); flex-shrink: 0; }
+.fact dd { margin: 0; min-width: 0; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } /* long emails/URLs wrap instead of widening the page */
 
 .timeline { list-style: none; margin: 0; padding: 0; }
 .tl-item { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 14px; padding: 14px var(--pad); border-bottom: 1px solid var(--a-line-soft); align-items: start; }
@@ -324,7 +329,8 @@ tbody tr:hover { background: var(--a-sunken); }
   .main { padding: 24px 20px 64px; }
   h1 { font-size: 24px; }
   .page-head { align-items: flex-start; }
-  [data-tip]::after { max-width: 80vw; }
+  /* Global: long tooltips wrap inside the 80vw cap instead of spilling past it. */
+  [data-tip]::after { max-width: 80vw; width: max-content; white-space: normal; }
   .stats { grid-template-columns: 1fr 1fr; }
   .stat { padding: 14px var(--pad); border-bottom: 1px solid var(--a-line-soft); }
   .stat:nth-child(2n) { border-right: 0; }
@@ -337,3 +343,27 @@ tbody tr:hover { background: var(--a-sunken); }
   .hide-sm { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* NumberStepper: − value + in one rounded control */
+.ns {
+  display: inline-flex; align-items: center; height: 38px; padding: 3px;
+  background: var(--a-card); border: 1px solid var(--a-line); border-radius: 11px;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.ns:hover { border-color: var(--rule-hover); }
+.ns:focus-within { border-color: var(--a-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a-focus) 18%, transparent); }
+.ns-bad { border-color: var(--red-ink); }
+.ns-btn {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+  border: 0; border-radius: 8px; background: transparent; color: var(--a-ink-2); cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.ns-btn:hover:not(:disabled) { background: var(--a-sunken); color: var(--a-ink); }
+.ns-btn:active:not(:disabled) { transform: scale(0.94); }
+.ns-btn:disabled { opacity: 0.35; cursor: default; }
+.ns-input {
+  width: 4.5ch; min-width: 0; height: 100%; padding: 0 2px; border: 0; outline: none; background: transparent;
+  font: inherit; font-size: 15px; font-weight: 600; text-align: center; color: var(--a-ink); font-variant-numeric: tabular-nums;
+}
+.ns-input::placeholder { color: var(--ink-3); font-weight: 400; }
+.ns-unit { font-size: 12.5px; color: var(--ink-3); white-space: nowrap; padding-right: 4px; }

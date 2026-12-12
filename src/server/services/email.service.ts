@@ -4,10 +4,12 @@ import type { EmailDetailRecord, EmailListRow, EmailStatus, FollowUpRule, LastSe
 import { isEmail } from "@/lib/format";
 import { pointsForEmail } from "@/lib/game";
 import { newId, randomToken } from "@/lib/ids";
+import { hashToken } from "@/server/crypto/link-token";
 import { leadState, lockMessage } from "@/lib/leads";
 import { MAX_NOTES, subjectOf } from "@/lib/notes";
 import { isTeamAdmin, type Ctx } from "./base";
 import { ShareService } from "./share.service";
+import { logError } from "@/lib/log";
 
 export type TrackInput = { leadId: string | null; recipient: string; notes: string; followUpOf: string | null };
 
@@ -65,7 +67,8 @@ export class EmailService {
     const followUpIf: FollowUpRule | null = mine.followUpAuto ? "always" : null;
     const common = {
       id: newId(),
-      token: randomToken(22),
+      // Only the hash is stored: the token is never shown or needed again.
+      token: hashToken(randomToken(22)),
       ownerId: ctx.userId,
       recipient,
       label: subjectOf(notes) || null,
@@ -129,7 +132,7 @@ export class EmailService {
     if (gone) {
       await this.repos.audit
         .record({ orgId: ctx.orgId, actorId: ctx.userId, action: "email.delete", targetType: "email", targetId: emailId })
-        .catch((err) => console.error("[oxyn] could not log delete", err));
+        .catch((err) => logError("[oxyn] could not log delete", err));
     }
     return gone;
   }

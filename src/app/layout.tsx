@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { ConsentBanner } from "@/components/consent/ConsentBanner";
-import { CONSENT_COOKIE, parseConsent } from "@/lib/consent";
+import { CONSENT_COOKIE, CONSENT_SNOOZE_COOKIE, parseConsent } from "@/lib/consent";
 import { THEME_COOKIE, themeFrom } from "@/lib/theme";
 import "./globals.css";
 import "./charts.css";
@@ -22,6 +22,7 @@ import "./styles/game-vivid.css";
 import "./polish.css";
 import "./styles/play.css";
 import "./styles/arcade.css";
+import "./styles/select.css";
 import "./styles/celebrate.css";
 import "./styles/celebrate-moments.css";
 import "./styles/celebrate-small.css";
@@ -55,7 +56,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const jar = await cookies();
   const theme = themeFrom(jar.get(THEME_COOKIE)?.value);
-  const decided = parseConsent(jar.get(CONSENT_COOKIE)?.value) !== null;
+  const decided = parseConsent(jar.get(CONSENT_COOKIE)?.value) !== null || jar.has(CONSENT_SNOOZE_COOKIE);
   return (
     <html lang="en" data-theme={theme === "system" ? undefined : theme}>
       <body>

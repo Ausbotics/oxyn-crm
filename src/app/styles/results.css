@@ -100,3 +100,8 @@
   .h-tabs .a-chip { flex: none; }
   .h-tip { min-width: 130px; }
 }
+/* The week chart scales its 560-unit viewBox down to the card, so 11-unit axis
+   labels shrink to ~5px on a phone. Bump them in viewBox units to stay ~10px. */
+@media (max-width: 640px) { .h-chart-svg .h-axis { font-size: 13px; } }
+@media (max-width: 520px) { .h-chart-svg .h-axis { font-size: 16px; } }
+@media (max-width: 420px) { .h-chart-svg .h-axis { font-size: 22px; } }

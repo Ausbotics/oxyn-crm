@@ -69,12 +69,45 @@ export function PageHead({
   );
 }
 
-export function CardHead({ title, aside, children }: { title: string; aside?: ReactNode; children?: ReactNode }) {
+export function CardHead({
+  title,
+  aside,
+  children,
+  sub,
+  id,
+  tone,
+}: {
+  title: string;
+  aside?: ReactNode;
+  children?: ReactNode;
+  /** One line under the title saying what the card is for. */
+  sub?: ReactNode;
+  id?: string;
+  tone?: "danger";
+}) {
+  if (!sub && !tone) {
+    return (
+      <div className="card-head">
+        <h2 id={id}>{title}</h2>
+        {aside && <span className="aside">{aside}</span>}
+        {children}
+      </div>
+    );
+  }
   return (
-    <div className="card-head">
-      <h2>{title}</h2>
-      {aside && <span className="aside">{aside}</span>}
-      {children}
+    <div className={`card-head os-head${tone === "danger" ? " os-head-danger" : ""}`}>
+      <div className="os-head-main">
+        <div className="os-head-text">
+          <h2 id={id}>{title}</h2>
+          {sub && <p className="os-sub">{sub}</p>}
+        </div>
+      </div>
+      {(aside || children) && (
+        <div className="os-head-aside">
+          {aside && <span className="aside">{aside}</span>}
+          {children}
+        </div>
+      )}
     </div>
   );
 }

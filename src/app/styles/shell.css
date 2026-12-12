@@ -1,11 +1,21 @@
-.shell { --side-w: 244px; display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100vh; }
+@property --side-w { syntax: "<length>"; inherits: true; initial-value: 244px; }
+.shell {
+  --side-w: 244px; --side-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh;
+  transition: --side-w 280ms var(--side-ease);
+}
+/* While the sidebar opens or closes, its text fades out so nothing squashes or wraps. */
+.shell[data-side-anim] .side { overflow: hidden; }
+.side :is(.nav-label, .nav-heading, .brand-name, .who-me, .side-track-label, .user-menu .chev) { transition: opacity 140ms var(--side-ease); }
+.shell[data-side-anim] .side :is(.nav-label, .nav-heading, .brand-name, .who-me, .side-track-label, .user-menu .chev) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .shell, .side * { transition: none !important; } }
 .shell[data-side="closed"] { --side-w: 60px; }
 
 .side {
   --side-hover: light-dark(rgba(24, 24, 22, .045), rgba(255, 255, 255, .055));
   --side-press: light-dark(rgba(24, 24, 22, .07), rgba(255, 255, 255, .08));
   --side-card-ring: 0 0 0 1px var(--a-line), 0 1px 2px light-dark(rgba(24, 24, 22, .06), rgba(0, 0, 0, .4));
-  position: sticky; top: 0; height: 100vh; z-index: 10; min-width: 0; box-sizing: border-box;
+  position: sticky; top: 0; height: 100vh; height: 100dvh; z-index: 10; min-width: 0; box-sizing: border-box;
   display: flex; flex-direction: column;
   padding: 14px 10px 12px; background: var(--a-page); border-right: 1px solid var(--a-line);
 }
@@ -23,8 +33,9 @@
 .side-top .side-toggle svg, .side-top .nt-bell svg { width: 17px; height: 17px; }
 .side-toggle[data-tip]::after { top: 50%; bottom: auto; left: calc(100% + 8px); transform: translateY(-50%); }
 
-.side-track { margin-top: 12px; width: 100%; height: 40px; gap: 9px; flex: none; border-radius: 10px; }
-.side-track svg { width: 18px; height: 18px; flex: none; }
+.side .side-track { margin-top: 8px; width: 100%; height: 32px; padding: 0; gap: 7px; flex: none; border-radius: 8px; font-size: 12px; box-shadow: 0 2px 0 var(--a-edge); }
+.side .side-track:active { box-shadow: 0 0 0 var(--a-edge); transform: translateY(2px); }
+.side .side-track svg { width: 15px; height: 15px; flex: none; }
 
 .nav { display: flex; flex-direction: column; gap: 14px; min-width: 0; margin-top: 16px; }
 .nav-group { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -72,6 +83,7 @@
   position: absolute; z-index: 40; bottom: calc(100% + 8px); left: -6px; right: auto; width: 300px; max-width: calc(100vw - 24px);
   display: flex; flex-direction: column; gap: 8px; padding: 10px;
   background: var(--a-card); border: 1px solid var(--a-line); border-radius: 12px; box-shadow: var(--pop-shadow);
+  max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain;
 }
 .user-pop hr { border: 0; border-top: 1px solid var(--a-line-soft); margin: 2px -10px; }
 .pop-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; padding: 2px 6px 0; }
@@ -126,5 +138,12 @@
   .shell[data-side="closed"] .side-track-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .shell[data-side="closed"] .nav a[data-tip]:hover::after,
   .shell[data-side="closed"] .nav a[data-tip]:focus-visible::after { display: block; top: 50%; bottom: auto; left: calc(100% + 10px); transform: translateY(-50%); }
-  .shell[data-side="closed"] .side-track { width: 40px; padding: 0; margin-top: 12px; }
+  .shell[data-side="closed"] .side .side-track { width: 36px; padding: 0; margin-top: 12px; }
+}
+
+/* Touch screens: menu rows and the theme switch get finger-sized hit areas. */
+@media (pointer: coarse) {
+  .pop-item { height: 44px; }
+  .theme-toggle button { min-height: 40px; }
+  .user-menu summary { min-height: 44px; }
 }

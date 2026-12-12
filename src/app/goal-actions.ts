@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { ctxOf, service } from "@/server/services/base";
 import { GoalService, type GoalForm } from "@/server/services/goal.service";
+import { logError } from "@/lib/log";
 
 export type GoalFormState = { error?: string; saved?: number };
 
@@ -18,7 +19,7 @@ export async function saveGoals(_prev: GoalFormState, form: FormData): Promise<G
     if (!r.ok) return { error: r.error };
     if (r.skipped > 0) console.warn(`[goals] skipped ${r.skipped} people who are no longer in the organization`);
   } catch (err) {
-    console.error("[goals] could not save", err);
+    logError("[goals] could not save", err);
     return { error: "Couldn't save just now. Please try again." };
   }
   revalidatePath("/", "layout");

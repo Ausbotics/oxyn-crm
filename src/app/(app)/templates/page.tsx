@@ -1,4 +1,5 @@
 import "@/app/styles/leads.css";
+import "@/app/styles/templates.css";
 import { PageHead } from "@/components/ui";
 import { TemplateWorkspace } from "@/components/templates/TemplateList";
 import { requireUser } from "@/lib/auth";

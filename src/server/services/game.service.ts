@@ -1,4 +1,5 @@
 import "server-only";
+import type { SeenCelebration } from "@/server/repositories/contracts/compliance";
 import type { MemberRecord } from "@/server/repositories/contracts/core";
 import type { OwnerTotalsRecord } from "@/server/repositories/contracts/stats";
 import { levelFor, points, rank, type Level, type StampFacts } from "@/lib/game";
@@ -28,6 +29,8 @@ export type LiveState = {
   weekKey: string;
   lastWeekPlace: 1 | 2 | 3 | null;
   leadTimes: string[];
+  /** Daily/weekly celebrations this person has already seen (any device), from the last ~10 days. */
+  seen: SeenCelebration[];
 };
 
 export type BoardPlace = { position: number | null; of: number; points: number; toNext: number | null };
@@ -67,7 +70,7 @@ const emptyTotals = (owner: string): BoardTotals => ({
 });
 
 export class GameService {
-  constructor(private readonly repos: RepoSlice<"stats" | "members" | "organizations">) {}
+  constructor(private readonly repos: RepoSlice<"stats" | "members" | "organizations" | "celebrationsSeen">) {}
 
   private async team(orgId: string): Promise<BoardPerson[]> {
     const members = await this.repos.members.listActive(orgId);
@@ -96,11 +99,12 @@ export class GameService {
     const lastMonday = new Date(startOfDayAgoIn(monday.getTime() + 12 * 3_600_000, 7, zone));
     const twoDays = new Date(now.getTime() - 2 * DAY);
 
-    const [team, week, last, held] = await Promise.all([
+    const [team, week, last, held, seen] = await Promise.all([
       this.team(who.orgId),
       this.repos.stats.countsByOwner(who.orgId, weekStart),
       this.repos.stats.countsByOwner(who.orgId, lastMonday, monday),
       this.repos.stats.leadTakenTimes(who.orgId, who.userId, twoDays),
+      this.repos.celebrationsSeen.recent(who.userId, who.orgId, new Date(now.getTime() - 10 * DAY)),
     ]);
 
     const place = (counts: typeof week) => {
@@ -116,6 +120,7 @@ export class GameService {
       weekKey: weekKeyIn(now.getTime(), zone),
       lastWeekPlace: lastPlace !== null && lastPlace <= 3 ? (lastPlace as 1 | 2 | 3) : null,
       leadTimes: held.map((d) => d.toISOString()),
+      seen,
     };
   }
 

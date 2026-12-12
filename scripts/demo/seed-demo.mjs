@@ -6,11 +6,15 @@ const DB = process.env.DATABASE_URL;
 if (!DB) throw new Error("DATABASE_URL is not set. Run with: node --env-file=.env scripts/demo/seed-demo.mjs");
 const PASSWORD = "northwind-demo-2026";
 const SLUG = "northwind-demo";
+const TERMS_VERSION = "2026-12-11"; // keep in step with src/lib/legal.ts
 
 const dbHost = new URL(DB).hostname;
 if (!["localhost", "127.0.0.1", "::1"].includes(dbHost)) throw new Error("Refusing to run: DATABASE_URL host is " + dbHost + ", not a local database.");
 const client = new pg.Client({ connectionString: DB });
 await client.connect();
+// Demo data only ever goes into a database on this machine.
+const host = new URL(DB).hostname;
+if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(host)) throw new Error("Refusing to run: database host is " + host + ", not localhost");
 const who = (await client.query("select current_database() d")).rows[0].d;
 console.log("Seeding database", who, "via", BASE);
 const q = (s, p) => client.query(s, p);
@@ -39,7 +43,7 @@ await q("delete from organizations where slug = $1", [SLUG]);
 const jars = {};
 for (const p of PEOPLE) {
   jars[p.email] = {};
-  const r = await api("/sign-up/email", { email: p.email, password: PASSWORD, name: p.name }, jars[p.email]);
+  const r = await api("/sign-up/email", { email: p.email, password: PASSWORD, name: p.name, termsVersion: TERMS_VERSION }, jars[p.email]);
   const s = await api("/sign-in/email", { email: p.email, password: PASSWORD }, jars[p.email]);
   if (!s.ok) throw new Error("sign-in failed for " + p.email + " " + JSON.stringify(s.json));
   console.log(p.email, "sign-up", r.status, "sign-in", s.status);
@@ -76,7 +80,7 @@ const atHour = (base, h, m = 0) => { const x = new Date(base); x.setHours(0, 0, 
 
 const used = new Set();
 const mk = () => {
-  for (;;) {
+  for (; ;) {
     const f = pick(FIRST), l = pick(LAST), [dom, company] = pick(CO);
     const email = `${f}.${l}@${dom}.example`.toLowerCase();
     if (!used.has(email)) { used.add(email); return { email, name: `${f} ${l}`, company }; }
@@ -171,6 +175,25 @@ for (const [kind, title, body, href, mins, read] of notes) {
 const sharable = emails.find((e) => e.owner === uid[PEOPLE[1].email] && e.age >= 2);
 await q("insert into shares (id, org_id, created_by, kind, target_id, recipient_user_id, message) values ($1,$2,$3,'email',$4,$5,$6)",
   [id(16), orgId, uid[PEOPLE[1].email], sharable.id, ownerId, "Got a quick reply on this one, worth copying the subject line."]);
+
+// Templates the "Log an email" form can start from.
+const TEMPLATES = [
+  ["Intro after a referral", "Quick intro from Northwind", "Hi [first_name],\n\n[referrer] mentioned [company] is planning a refresh. We help teams like yours ship a brand in six weeks.\n\nWorth a 20-minute call next week?"],
+  ["Proposal follow-up", "Following up on the proposal", "Hi [first_name],\n\nChecking in on the proposal for [company]. Happy to walk through the options on a call."],
+  ["Thanks for the meeting", "Thanks for today", "Hi [first_name],\n\nThanks for the time today. As promised, here are the next steps."],
+];
+for (const [name, subject, body] of TEMPLATES) {
+  await q("insert into email_templates (id, org_id, name, subject, body, created_by) values ($1,$2,$3,$4,$5,$6)", [id(16), orgId, name, subject, body, ownerId]);
+}
+
+// A campaign running now, with a team target and a target per person.
+const dayStr = (d) => { const x = new Date(NOW); x.setDate(x.getDate() + d); return x.toLocaleDateString("en-CA"); };
+const campId = id(16);
+await q("insert into campaigns (id, org_id, name, tag, starts_on, ends_on, created_by) values ($1,$2,$3,null,$4::date,$5::date,$6)", [campId, orgId, "December outreach push", dayStr(-14), dayStr(16), ownerId]);
+await q("insert into campaign_targets (id, campaign_id, kind, target) values ($1,$2,'email',140)", [id(16), campId]);
+for (const p of PEOPLE) {
+  await q("insert into campaign_member_targets (id, campaign_id, user_id, kind, target) values ($1,$2,$3,'email',$4)", [id(16), campId, uid[p.email], p.role === "owner" ? 30 : 36]);
+}
 
 const tot = (await q("select count(*) c, count(*) filter (where status = 'sent') s from emails where org_id=$1", [orgId])).rows[0];
 console.log("emails", tot, "demo email", star.id);

@@ -1,9 +1,28 @@
-import { and, desc, eq, exists, isNotNull, isNull, lte, notExists, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  exists,
+  isNotNull,
+  isNull,
+  lte,
+  notExists,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { type Db } from "@/db";
 import { emails, leads, users } from "@/db/schema";
 import { LEAD_HOLD_MS } from "@/lib/leads";
-import type { FollowUpRule, LastSentRecord, LeadLock, NewEmailInput, NewFollowUpInput, EmailComposer } from "../../contracts/email";
+import type {
+  FollowUpRule,
+  LastSentRecord,
+  LeadLock,
+  NewEmailInput,
+  NewFollowUpInput,
+  EmailComposer,
+} from "../../contracts/email";
 import { ownedBy } from "./shared";
 
 export class DrizzleEmailCompose implements EmailComposer {
@@ -13,24 +32,41 @@ export class DrizzleEmailCompose implements EmailComposer {
     const db = this.db;
     const cutoff = new Date(Date.now() - LEAD_HOLD_MS);
     const now = new Date();
-    const sameAddress = and(eq(leads.orgId, orgId), sql`lower(${leads.email}) = ${n.recipient}`)!;
-    const thisLead = n.leadId ? and(eq(leads.orgId, orgId), eq(leads.id, n.leadId))! : sameAddress;
+    const sameAddress = and(
+      eq(leads.orgId, orgId),
+      sql`lower(${leads.email}) = ${n.recipient}`,
+    )!;
+    const thisLead = n.leadId
+      ? and(eq(leads.orgId, orgId), eq(leads.id, n.leadId))!
+      : sameAddress;
 
     const claimed = db.$with("claimed").as(
       db
         .update(leads)
-        .set({ heldBy: n.ownerId, heldAt: now, emailId: n.id, contactedAt: null })
+        .set({
+          heldBy: n.ownerId,
+          heldAt: now,
+          emailId: n.id,
+          contactedAt: null,
+        })
         .where(
           and(
             thisLead,
             isNull(leads.contactedAt),
-            or(isNull(leads.heldBy), lte(leads.heldAt, cutoff), and(eq(leads.heldBy, n.ownerId), isNull(leads.emailId))),
+            or(
+              isNull(leads.heldBy),
+              lte(leads.heldAt, cutoff),
+              and(eq(leads.heldBy, n.ownerId), isNull(leads.emailId)),
+            ),
           ),
         )
         .returning({ email: leads.email, name: leads.name }),
     );
 
-    const row = (recipientEmail: SQL<string>, recipientName: SQL<string | null>) => ({
+    const row = (
+      recipientEmail: SQL<string>,
+      recipientName: SQL<string | null>,
+    ) => ({
       id: sql<string>`${n.id}::text`.as("id"),
       orgId: sql<string>`${orgId}::text`.as("orgId"),
       ownerId: sql<string>`${n.ownerId}::text`.as("ownerId"),
@@ -42,17 +78,27 @@ export class DrizzleEmailCompose implements EmailComposer {
       createdAt: sql<Date>`${now}::timestamptz`.as("createdAt"),
       sentAt: sql<Date | null>`NULL::timestamptz`.as("sentAt"),
       shareToken: sql<string | null>`NULL::text`.as("shareToken"),
+      shareTokenHash: sql<string | null>`NULL::text`.as("shareTokenHash"),
       notes: sql<string | null>`${n.notes}::text`.as("notes"),
       threadId: sql<string | null>`NULL::text`.as("threadId"),
       step: sql<number>`1`.as("step"),
       followUpAt: sql<Date | null>`NULL::timestamptz`.as("followUpAt"),
-      followUpIf: sql<FollowUpRule | null>`${n.followUpIf}::text`.as("followUpIf"),
+      followUpIf: sql<FollowUpRule | null>`${n.followUpIf}::text`.as(
+        "followUpIf",
+      ),
       followUpDoneAt: sql<Date | null>`NULL::timestamptz`.as("followUpDoneAt"),
       repliedAt: sql<Date | null>`NULL::timestamptz`.as("repliedAt"),
     });
 
     const wasClaimed = exists(db.select({ one: sql`1` }).from(claimed));
-    const notInList = n.leadId ? sql`false` : notExists(db.select({ one: sql`1` }).from(leads).where(sameAddress));
+    const notInList = n.leadId
+      ? sql`false`
+      : notExists(
+          db
+            .select({ one: sql`1` })
+            .from(leads)
+            .where(sameAddress),
+        );
     const saved = db.$with("saved").as(
       db
         .insert(emails)
@@ -70,16 +116,35 @@ export class DrizzleEmailCompose implements EmailComposer {
         .returning({ id: emails.id }),
     );
 
-    const rows = await db.with(claimed, saved).select({ id: saved.id }).from(saved);
+    const rows = await db
+      .with(claimed, saved)
+      .select({ id: saved.id })
+      .from(saved);
     return rows.length > 0;
   }
 
-  async leadLock(orgId: string, by: { leadId: string | null; recipient: string }): Promise<LeadLock | null> {
+  async leadLock(
+    orgId: string,
+    by: { leadId: string | null; recipient: string },
+  ): Promise<LeadLock | null> {
     const [lead] = await this.db
-      .select({ heldBy: leads.heldBy, heldAt: leads.heldAt, contactedAt: leads.contactedAt, emailId: leads.emailId, heldByName: users.name })
+      .select({
+        heldBy: leads.heldBy,
+        heldAt: leads.heldAt,
+        contactedAt: leads.contactedAt,
+        emailId: leads.emailId,
+        heldByName: users.name,
+      })
       .from(leads)
       .leftJoin(users, eq(users.id, leads.heldBy))
-      .where(and(eq(leads.orgId, orgId), by.leadId ? eq(leads.id, by.leadId) : sql`lower(${leads.email}) = ${by.recipient}`))
+      .where(
+        and(
+          eq(leads.orgId, orgId),
+          by.leadId
+            ? eq(leads.id, by.leadId)
+            : sql`lower(${leads.email}) = ${by.recipient}`,
+        ),
+      )
       .limit(1);
     return lead ?? null;
   }
@@ -89,7 +154,8 @@ export class DrizzleEmailCompose implements EmailComposer {
     const now = new Date();
     const p = alias(emails, "p");
     const chainOf = sql`coalesce(${p.threadId}, ${p.id})`;
-    const text = <T extends string | null>(v: T, name: string) => sql<T>`${v}::text`.as(name);
+    const text = <T extends string | null>(v: T, name: string) =>
+      sql<T>`${v}::text`.as(name);
 
     const saved = db.$with("saved").as(
       db
@@ -101,19 +167,30 @@ export class DrizzleEmailCompose implements EmailComposer {
               orgId: sql<string>`${p.orgId}`.as("orgId"),
               ownerId: text(n.ownerId, "ownerId"),
               token: text(n.token, "token"),
-              recipientEmail: sql<string>`${p.recipientEmail}`.as("recipientEmail"),
-              recipientName: sql<string | null>`${p.recipientName}`.as("recipientName"),
+              recipientEmail: sql<string>`${p.recipientEmail}`.as(
+                "recipientEmail",
+              ),
+              recipientName: sql<string | null>`${p.recipientName}`.as(
+                "recipientName",
+              ),
               label: text(n.label, "label"),
               status: sql<"draft">`'draft'::text`.as("status"),
               createdAt: sql<Date>`${now}::timestamptz`.as("createdAt"),
               sentAt: sql<Date | null>`NULL::timestamptz`.as("sentAt"),
               shareToken: sql<string | null>`NULL::text`.as("shareToken"),
+              shareTokenHash: sql<string | null>`NULL::text`.as(
+                "shareTokenHash",
+              ),
               notes: text(n.notes, "notes"),
               threadId: sql<string>`${chainOf}`.as("threadId"),
               step: sql<number>`${p.step} + 1`.as("step"),
               followUpAt: sql<Date | null>`NULL::timestamptz`.as("followUpAt"),
-              followUpIf: sql<FollowUpRule | null>`${n.followUpIf}::text`.as("followUpIf"),
-              followUpDoneAt: sql<Date | null>`NULL::timestamptz`.as("followUpDoneAt"),
+              followUpIf: sql<FollowUpRule | null>`${n.followUpIf}::text`.as(
+                "followUpIf",
+              ),
+              followUpDoneAt: sql<Date | null>`NULL::timestamptz`.as(
+                "followUpDoneAt",
+              ),
               repliedAt: sql<Date | null>`NULL::timestamptz`.as("repliedAt"),
             })
             .from(p)
@@ -128,7 +205,12 @@ export class DrizzleEmailCompose implements EmailComposer {
                   db
                     .select({ one: sql`1` })
                     .from(emails)
-                    .where(and(sql`${emails.threadId} = ${chainOf}`, sql`${emails.step} = ${p.step} + 1`)),
+                    .where(
+                      and(
+                        sql`${emails.threadId} = ${chainOf}`,
+                        sql`${emails.step} = ${p.step} + 1`,
+                      ),
+                    ),
                 ),
               ),
             ),
@@ -138,12 +220,24 @@ export class DrizzleEmailCompose implements EmailComposer {
     const done = db.$with("done").as(
       db
         .update(emails)
-        .set({ followUpDoneAt: sql`coalesce(${emails.followUpDoneAt}, ${now}::timestamptz)` })
-        .where(and(eq(emails.orgId, orgId), eq(emails.id, n.parentId), isNotNull(emails.followUpAt), exists(db.select({ one: sql`1` }).from(saved))))
+        .set({
+          followUpDoneAt: sql`coalesce(${emails.followUpDoneAt}, ${now}::timestamptz)`,
+        })
+        .where(
+          and(
+            eq(emails.orgId, orgId),
+            eq(emails.id, n.parentId),
+            isNotNull(emails.followUpAt),
+            exists(db.select({ one: sql`1` }).from(saved)),
+          ),
+        )
         .returning({ id: emails.id }),
     );
 
-    const rows = await db.with(saved, done).select({ id: saved.id }).from(saved);
+    const rows = await db
+      .with(saved, done)
+      .select({ id: saved.id })
+      .from(saved);
     return rows.length > 0;
   }
 
@@ -156,10 +250,20 @@ export class DrizzleEmailCompose implements EmailComposer {
     return row ?? null;
   }
 
-  async lastSentTo(orgId: string, ownerId: string, address: string): Promise<LastSentRecord | null> {
+  async lastSentTo(
+    orgId: string,
+    ownerId: string,
+    address: string,
+  ): Promise<LastSentRecord | null> {
     const next = alias(emails, "next");
     const [row] = await this.db
-      .select({ id: emails.id, step: emails.step, name: emails.recipientName, address: emails.recipientEmail, subject: emails.label })
+      .select({
+        id: emails.id,
+        step: emails.step,
+        name: emails.recipientName,
+        address: emails.recipientEmail,
+        subject: emails.label,
+      })
       .from(emails)
       .where(
         and(
@@ -171,13 +275,23 @@ export class DrizzleEmailCompose implements EmailComposer {
             this.db
               .select({ one: sql`1` })
               .from(next)
-              .where(and(sql`${next.threadId} = coalesce(${emails.threadId}, ${emails.id})`, sql`${next.step} = ${emails.step} + 1`)),
+              .where(
+                and(
+                  sql`${next.threadId} = coalesce(${emails.threadId}, ${emails.id})`,
+                  sql`${next.step} = ${emails.step} + 1`,
+                ),
+              ),
           ),
         ),
       )
       .orderBy(desc(emails.sentAt))
       .limit(1);
     if (!row) return null;
-    return { id: row.id, step: row.step, name: row.name?.trim().split(/\s+/)[0] || row.address, subject: row.subject };
+    return {
+      id: row.id,
+      step: row.step,
+      name: row.name?.trim().split(/\s+/)[0] || row.address,
+      subject: row.subject,
+    };
   }
 }

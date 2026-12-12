@@ -1,25 +1,21 @@
 import type { NextConfig } from "next";
 
-const dev = process.env.NODE_ENV !== "production";
-
-const CSP = [
+// Pages get a per-request nonce CSP from src/proxy.ts. These are the paths the proxy
+// matcher skips (API routes and static files); they serve no inline scripts, so they get
+// a fixed policy here. Keep this list in sync with the matcher in src/proxy.ts.
+const STATIC_CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
-  "font-src 'self'",
-  "media-src 'self'",
-  `connect-src 'self'${dev ? " ws: wss:" : ""}`,
-  "manifest-src 'self'",
-  "frame-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "object-src 'none'",
   "form-action 'self'",
 ].join("; ");
+const PROXY_SKIPPED = ["/api/:path*", "/_next/static/:path*", "/_next/image", "/favicon.ico", "/brand/:path*", "/fonts/:path*", "/landing/:path*"];
 
 const SECURITY_HEADERS = [
-  { key: "Content-Security-Policy", value: CSP },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -34,7 +30,10 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
+  headers: async () => [
+    { source: "/:path*", headers: SECURITY_HEADERS },
+    ...PROXY_SKIPPED.map((source) => ({ source, headers: [{ key: "Content-Security-Policy", value: STATIC_CSP }] })),
+  ],
   distDir: process.env.NEXT_DIST_DIR || ".next",
   serverExternalPackages: ["@electric-sql/pglite"],
   outputFileTracingIncludes: { "/**": ["./drizzle/**/*"] },

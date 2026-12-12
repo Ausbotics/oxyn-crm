@@ -1,4 +1,4 @@
-.adm { min-height: 100vh; background: var(--a-page); }
+.adm { min-height: 100vh; min-height: 100dvh; background: var(--a-page); }
 .adm-top {
   position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 12px 24px; background: var(--a-page); border-bottom: 1px solid var(--a-line);
@@ -46,13 +46,10 @@
   .adm .stats .stat:nth-child(odd):last-child { grid-column: 1 / -1; }
   .adm .stats .stat { border-bottom: 1px solid var(--a-line-soft); }
 }
-@media (max-width: 640px) {
-  .adm-top { padding: 10px 16px; }
-  .adm-brand .brand-name { display: none; }
-  .adm-who { display: none; }
-  .adm-main { padding: 20px 16px 64px; }
-  .adm-nav { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
-  .adm-nav a { text-align: center; }
+/* Tables turn into card rows below desktop: the organizations table has seven columns
+   and would otherwise scroll sideways at tablet widths with no cue. */
+@media (max-width: 960px) {
+  .adm-acts .role-select.input { font-size: 16px; }
   .adm-table thead { display: none; }
   .adm-table, .adm-table tbody, .adm-table tr, .adm-table td { display: block; width: 100%; }
   .adm-table tr { padding: 12px var(--pad); border-bottom: 1px solid var(--a-line-soft); }
@@ -65,4 +62,20 @@
   .adm-error, .adm-confirm p { text-align: left; }
   .adm-confirm { justify-content: flex-start; }
   .adm-search { max-width: none; }
+}
+@media (max-width: 640px) {
+  .adm-top { padding: 10px 16px; }
+  .adm-brand .brand-name { display: none; }
+  .adm-who { display: none; }
+  .adm-main { padding: 20px 16px 64px; }
+  .adm-nav { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .adm-nav a { text-align: center; }
+  .adm-search { flex-wrap: wrap; }
+  .adm-search .input { flex: 1 1 160px; min-width: 0; }
+  .adm-list > li { flex-wrap: wrap; }
+}
+@media (pointer: coarse) {
+  .adm-acts .btn, .adm-confirm .btn, .adm-pager .btn, .adm-search .btn, .adm-top .btn { min-height: 44px; }
+  .adm-acts .role-select.input, .adm-search .input { height: 44px; }
+  .adm-nav a { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 }
