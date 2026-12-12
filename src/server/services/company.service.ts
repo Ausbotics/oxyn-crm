@@ -2,6 +2,7 @@ import "server-only";
 import type { Repositories } from "@/server/repositories";
 import { cleanCompany, type CompanyInput, type CompanyListItem, type CompanyRecord } from "@/lib/companies";
 import type { LeadRecord } from "@/lib/leads";
+import type { CompanyChoices, CompanyListFilter } from "@/server/repositories/contracts/company";
 import type { Ctx } from "./base";
 
 export const COMPANIES_PAGE_SIZE = 50;
@@ -17,19 +18,22 @@ export type CompanyResult = { ok: true; company: CompanyRecord } | { ok: false; 
 export class CompanyService {
   constructor(private readonly repos: Repositories) {}
 
-  async list(ctx: Ctx, opts: { q?: string; country?: string; page?: number } = {}): Promise<{ total: number; page: number; rows: CompanyListItem[] }> {
+  async list(ctx: Ctx, opts: CompanyListFilter & { page?: number } = {}): Promise<{ total: number; page: number; rows: CompanyListItem[] }> {
     const page = Math.max(1, Math.floor(opts.page ?? 1));
+    const clip = (v: string | undefined) => v?.trim().slice(0, 100) || undefined;
     const res = await this.repos.companies.list(ctx.orgId, {
-      q: opts.q?.trim().slice(0, 100) || undefined,
-      country: opts.country?.trim().slice(0, 100) || undefined,
+      q: clip(opts.q),
+      industry: clip(opts.industry),
+      size: clip(opts.size),
+      country: clip(opts.country),
       limit: COMPANIES_PAGE_SIZE,
       offset: (page - 1) * COMPANIES_PAGE_SIZE,
     });
     return { ...res, page };
   }
 
-  countries(ctx: Ctx): Promise<{ value: string; n: number }[]> {
-    return this.repos.companies.countries(ctx.orgId);
+  choices(ctx: Ctx): Promise<CompanyChoices> {
+    return this.repos.companies.choices(ctx.orgId);
   }
 
   find(ctx: Ctx, id: string): Promise<CompanyRecord | null> {

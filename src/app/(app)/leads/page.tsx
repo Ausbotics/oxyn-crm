@@ -18,6 +18,8 @@ import { seenGuide } from "@/lib/tours/seen";
 import { isLeadNotice, leadFiltersQuery, readLeadFilters } from "@/lib/leads";
 import { ctxOf, service } from "@/server/services/base";
 import { LeadService } from "@/server/services/lead.service";
+import { OutreachService } from "@/server/services/outreach.service";
+import { logError } from "@/lib/log";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -33,7 +35,13 @@ export default async function LeadsPage({ searchParams }: { searchParams: SP }) 
   const me = await requireUser();
   const sp = await searchParams;
   const f = readLeadFilters(sp);
-  const [{ rows, matching, counts, myHeld, choices, people, isAdmin }, csv] = await Promise.all([(await service(LeadService)).page(ctxOf(me), f), (await service(PlanService)).has(me.orgId, "leadCsv")]);
+  const [{ rows: pageRows, matching, counts, myHeld, choices, people, isAdmin }, csv] = await Promise.all([(await service(LeadService)).page(ctxOf(me), f), (await service(PlanService)).has(me.orgId, "leadCsv")]);
+  // Outreach status per row; the list still shows without it if it can't be worked out.
+  const outreach = await (await service(OutreachService)).statuses(ctxOf(me), pageRows.map((r) => r.id)).catch((err) => {
+    logError("[leads] could not load outreach statuses", err);
+    return new Map();
+  });
+  const rows = pageRows.map((r) => ({ ...r, outreach: outreach.get(r.id) ?? null }));
 
   const total = counts.open + counts.held + counts.contacted;
   const chips = activeFilters(f, people, me.id);

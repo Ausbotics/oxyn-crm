@@ -8,6 +8,7 @@ export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 export type LeadState = "open" | "held" | "contacted";
 
 export { LEAD_STAGES, type LeadStage } from "@/domain/types";
+import type { OutreachStatus } from "@/lib/outreach/status";
 import { LEAD_STAGES, type LeadStage } from "@/domain/types";
 export const STAGE_LABEL: Record<LeadStage, string> = {
   replied: "Replied",
@@ -72,6 +73,8 @@ export type LeadRow = LeadRecord & {
   addedByName: string | null;
   followUp: LeadFollowUp | null;
   activities: number;
+  /** Outreach status (Verified, or the profile status); left out where it wasn't worked out. */
+  outreach?: OutreachStatus | null;
 };
 
 export type LeadPick = {

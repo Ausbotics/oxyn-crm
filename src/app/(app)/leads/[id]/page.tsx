@@ -122,7 +122,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
 
           <section className="card" aria-label="Email drafts">
             <CardHead title="Email drafts" aside={openDrafts ? `${openDrafts} open` : "None open"} />
-            <LeadDrafts leadId={lead.id} templates={templates.map((t) => ({ id: t.id, name: t.name }))} items={draftItems} keywords={keywords} mySignature={mySig ? { fullName: mySig.fullName, title: mySig.title, placeholder: mySig.placeholder } : null} />
+            <LeadDrafts leadId={lead.id} templates={templates.map((t) => ({ id: t.id, name: t.name, type: t.type }))} items={draftItems} keywords={keywords} mySignature={mySig ? { fullName: mySig.fullName, title: mySig.title, placeholder: mySig.placeholder } : null} />
           </section>
 
           <section className="card" aria-label="Interactions">

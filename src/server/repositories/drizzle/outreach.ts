@@ -12,6 +12,15 @@ export class DrizzleOutreachRepository implements OutreachRepository {
   constructor(private readonly db: Db) {}
 
   async leadsPage(orgId: string, offset: number, limit: number): Promise<OutreachLeadRow[]> {
+    return this.leadRows(orgId, { offset, limit });
+  }
+
+  async leadsByIds(orgId: string, ids: string[]): Promise<OutreachLeadRow[]> {
+    const unique = [...new Set(ids)];
+    return unique.length ? this.leadRows(orgId, { ids: unique, offset: 0, limit: unique.length }) : [];
+  }
+
+  private async leadRows(orgId: string, opts: { ids?: string[]; offset: number; limit: number }): Promise<OutreachLeadRow[]> {
     const rows = await this.db
       .select({
         id: leads.id, email: leads.email, name: leads.name, title: leads.title, country: leads.country, tags: leads.tags, stage: leads.stage,
@@ -21,10 +30,10 @@ export class DrizzleOutreachRepository implements OutreachRepository {
       })
       .from(leads)
       .leftJoin(companies, and(eq(companies.id, leads.companyId), eq(companies.orgId, leads.orgId)))
-      .where(eq(leads.orgId, orgId))
+      .where(and(eq(leads.orgId, orgId), opts.ids ? inArray(leads.id, opts.ids) : undefined))
       .orderBy(asc(leads.createdAt), asc(leads.id))
-      .limit(limit)
-      .offset(offset);
+      .limit(opts.limit)
+      .offset(opts.offset);
     const now = Date.now();
     return rows.map((r) => ({
       lead: {

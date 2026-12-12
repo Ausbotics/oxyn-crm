@@ -105,3 +105,22 @@
 @media (max-width: 640px) { .h-chart-svg .h-axis { font-size: 13px; } }
 @media (max-width: 520px) { .h-chart-svg .h-axis { font-size: 16px; } }
 @media (max-width: 420px) { .h-chart-svg .h-axis { font-size: 22px; } }
+
+/* Home fits the fixed-height shell: .main stops scrolling and each column scrolls on its own,
+   so the game column stays in view while the email list scrolls. Same breakpoint as the fixed-height shell. */
+@media (min-width: 961px) {
+  .shell > .main:has(> .h-home) { overflow: hidden; padding-bottom: 0; scrollbar-gutter: auto; }
+  .shell > .main > .h-home { flex: 1 1 0; min-height: 0; flex-wrap: nowrap; align-items: stretch; }
+  .h-home > .a-col-main,
+  .h-home > .a-col-side {
+    /* position: relative makes each column the containing block for absolute children (e.g. .sr-only labels in
+       Prizes and the streak card), so they are clipped by the column instead of stretching the document. */
+    position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    padding: 4px 6px 48px; margin: -4px -6px 0; box-sizing: border-box;
+  }
+  .h-home > .a-col-main > *, .h-home > .a-col-side > * { flex-shrink: 0; }
+  /* Columns never wrap here: the main column gives up width first, the game column keeps at least 260px. */
+  .h-home > .a-col-main { flex: 1 1 0; }
+  .h-home > .a-col-side { flex: 0 1 360px; min-width: 260px; }
+}
+@media (min-width: 961px) and (max-width: 1199px) { .shell > .main > .h-home { gap: 24px; } }

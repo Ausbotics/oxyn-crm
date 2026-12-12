@@ -8,7 +8,7 @@ export function LeadHero({ open, doneThisWeek, showGoal }: { open: number; doneT
   const goalPct = Math.min(100, Math.round((doneThisWeek / WEEKLY_GOAL) * 100));
   const shown = Math.min(doneThisWeek, WEEKLY_GOAL);
   return (
-    <section className="a-card lq-hero" aria-label="Leads overview" data-tour="leads-hero">
+    <section className="a-block a-c-green lq-hero" aria-label="Leads overview" data-tour="leads-hero">
       <div className="lq-hero-text">
         <h1 className="a-title a-title-xl">Leads</h1>
         <p>
@@ -26,7 +26,7 @@ export function LeadHero({ open, doneThisWeek, showGoal }: { open: number; doneT
               aria-valuemax={WEEKLY_GOAL}
               aria-valuenow={shown}
               aria-label="Leads contacted this week"
-              style={{ flex: 1, ["--a-fill" as string]: "var(--a-green)" }}
+              style={{ flex: 1, ["--a-fill" as string]: "#fff" }}
             >
               <span className="a-bar-fill" style={{ width: `${goalPct}%` }} />
             </div>

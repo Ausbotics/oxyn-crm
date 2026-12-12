@@ -19,7 +19,7 @@
 .lq-hero-text p {
   margin: 0;
   max-width: 460px;
-  color: var(--a-ink-3);
+  color: rgba(255, 255, 255, .88);
   font-size: 14px;
   line-height: 1.45;
 }
@@ -29,7 +29,7 @@
   min-width: 240px;
   padding: 14px 18px;
   border-radius: 18px;
-  background: var(--a-sunken);
+  background: var(--a-green-edge);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -37,7 +37,12 @@
 
 .lq-goal-title {
   font-weight: 600;
-  color: var(--a-ink);
+  color: #fff;
+}
+
+/* On the green hero the bar's track is a darker green; its fill is white (set inline). */
+.lq-goal .a-bar {
+  background: rgba(0, 0, 0, .18);
 }
 
 .lq-goal-line {
@@ -50,7 +55,7 @@
   flex: none;
   font-size: 13px;
   font-weight: 600;
-  color: var(--a-ink-2);
+  color: #fff;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -90,22 +95,35 @@
   gap: 0;
   min-width: 0;
   min-height: 0;
-  border: 1px solid var(--a-line);
+  border: 1px solid var(--a-orange-line);
   border-radius: 16px;
   background: var(--a-card);
   overflow: hidden;
 }
 
+/* Header: plain, with a divider; the count sits at the right. */
 .lq-quests .a-section-head {
   flex: none;
   align-items: center;
   padding: 12px 16px;
-  background: var(--a-sunken, var(--a-track));
-  border-bottom: 1px solid var(--a-line);
+  border-bottom: 1px solid var(--a-line-soft);
 }
 
 .lq-quests .a-section-head .a-title {
   font-size: 16px;
+}
+
+.lq-quests-n {
+  flex: none;
+  min-width: 24px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  background: var(--a-orange-wash);
+  color: var(--a-orange-ink);
 }
 
 .lq-quest-list {
@@ -116,7 +134,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  padding: 14px 16px 18px;
+  padding: 0;
+  gap: 0;
 }
 
 .lq-quest-list:focus-visible {
@@ -150,6 +169,18 @@
   padding: 16px 18px;
   border-color: var(--a-orange-line);
   box-shadow: 0 4px 0 var(--a-orange-line);
+}
+
+/* Inside the quests box the items are plain rows: the box carries the border, rows only a divider. */
+.lq-quest-list .lq-quest {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.lq-quest-list .lq-quest + .lq-quest {
+  border-top: 1px solid var(--a-line-soft);
 }
 
 .lq-quest .a-avatar {
@@ -1207,6 +1238,41 @@
   color: var(--a-ink-3);
 }
 
+/* Outreach status under the lead's state: the same small pill as the stage, coloured like the lead page's pills. */
+.lq-out {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--a-sunken);
+  color: var(--a-ink-2);
+}
+
+.lq-out-verified,
+.lq-out-ready {
+  background: var(--a-green-wash);
+  color: var(--a-green-ink);
+}
+
+.lq-out-research {
+  background: var(--a-orange-wash, var(--a-sunken));
+  color: var(--a-orange-ink);
+}
+
+.lq-out-waiting {
+  background: var(--a-blue-wash);
+  color: var(--a-blue-ink);
+}
+
+.lq-out-closed {
+  color: var(--a-ink-3);
+}
+
 .rm-head {
   padding: 8px 10px 2px;
   border-top: 1px solid var(--a-line-soft);
@@ -2072,174 +2138,18 @@
   margin-left: auto;
 }
 
-/* Companies list: a filter bar, then a table-like list. The whole row is the link's hit area. */
-.co-card {
-  overflow: visible;
+/* Companies list: the same toolbar, filter pills and list card as the leads list (.lq-*), with its own columns.
+   The whole row is the name link's hit area. */
+.co-toolbar {
+  justify-content: flex-end;
 }
 
-.co-bar {
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--a-line);
-}
-
-.co-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  transition: opacity .15s;
-}
-
-.co-filters .co-search {
-  flex: 1 1 260px;
-  min-width: 0;
-  height: 36px;
-}
-
-.co-country {
+.co-lrow {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex: 0 1 220px;
-  min-width: 160px;
-  height: 36px;
-  box-sizing: border-box;
-  border: 1px solid var(--a-line);
-  border-radius: 10px;
-  background: var(--a-card);
-  color: var(--a-ink-3);
-}
-
-.co-country:focus-within {
-  border-color: var(--a-blue-line);
-  box-shadow: 0 0 0 3px var(--a-blue-wash, transparent);
-}
-
-.co-country svg {
-  position: absolute;
-  left: 10px;
-  pointer-events: none;
-}
-
-.co-country select {
-  appearance: none;
-  width: 100%;
-  height: 100%;
-  padding: 0 30px 0 34px;
-  border: 0;
-  background: transparent;
-  color: var(--a-ink);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  outline: none;
-  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%;
-  background-size: 5px 5px;
-  background-repeat: no-repeat;
-}
-
-.co-filters[data-pending] .co-search svg {
-  animation: lq-search-wait 900ms ease-in-out infinite;
-}
-
-.co-table {
-  transition: opacity .15s;
-}
-
-.co-card:has(.co-filters[data-pending]) .co-table {
-  opacity: .55;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .co-filters[data-pending] .co-search svg {
-    animation: none;
-    opacity: .5;
-  }
-}
-
-.co-table {
-  display: grid;
-}
-
-.co-tr {
-  display: grid;
-  grid-template-columns: minmax(180px, 2.2fr) minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr) 64px;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 16px;
-}
-
-.co-sub {
-  display: none;
-  font-size: 12.5px;
-  color: var(--a-ink-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.co-sub:empty {
-  display: none !important;
-}
-
-.co-c-domain {
-  color: var(--a-ink-3);
-}
-
-.co-thead {
-  padding-block: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--a-ink-3);
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  background: var(--a-sunken);
-  border-bottom: 1px solid var(--a-line);
-}
-
-.co-row {
-  position: relative;
-  border-bottom: 1px solid var(--a-line-soft, var(--a-line));
-  transition: background .12s;
-}
-
-.co-row:last-child {
-  border-bottom: 0;
-}
-
-.co-row:hover {
-  background: var(--a-sunken);
-}
-
-.co-who {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.co-avatar {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  font-size: 14px;
-  border-radius: 10px;
-}
-
-.co-names {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
 }
 
 .co-name {
-  font-weight: 600;
-  color: var(--a-ink);
   text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .co-name::after {
@@ -2252,29 +2162,9 @@
   outline: none;
 }
 
-.co-row:has(.co-name:focus-visible) {
+.co-lrow:has(.co-name:focus-visible) {
   outline: 2px solid var(--a-focus);
   outline-offset: -2px;
-}
-
-.co-domain {
-  font-size: 12.5px;
-  color: var(--a-ink-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.co-cell {
-  font-size: 13.5px;
-  color: var(--a-ink-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.co-none {
-  color: var(--a-ink-4, var(--a-ink-3));
 }
 
 .co-num {
@@ -2299,44 +2189,15 @@
   color: var(--a-ink-3);
 }
 
-.co-foot {
-  border-top: 1px solid var(--a-line);
-}
-
-/* Narrower: drop columns from the right edge inward; the dropped details move under the name. */
-@media (max-width: 1240px) {
-  .co-tr {
-    grid-template-columns: minmax(180px, 2.2fr) minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1fr) 64px;
-  }
-
-  .co-c-size,
-  .co-c-city {
-    display: none;
+@media (min-width: 761px) {
+  .lq-list.co-list .a-list {
+    grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) max-content;
   }
 }
 
-@media (max-width: 900px) {
-  .co-tr {
-    grid-template-columns: minmax(0, 1fr) 64px;
-  }
-
-  .co-tr>.co-cell,
-  .co-thead> :not(:first-child):not(.co-num) {
-    display: none;
-  }
-
-  .co-sub {
-    display: block;
-  }
-}
-
-@media (max-width: 720px) {
-  .co-thead {
-    display: none;
-  }
-
-  .co-country {
-    flex: 1 1 100%;
+@media (max-width: 760px) {
+  .lq-list .co-lrow .co-num {
+    margin-left: auto;
   }
 }
 

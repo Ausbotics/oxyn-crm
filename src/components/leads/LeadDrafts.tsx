@@ -3,8 +3,10 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { createDraft, discardDraft, saveDraft, type DraftFormState } from "@/app/draft-actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { Select } from "@/components/Select";
 import { SubmitButton } from "@/components/SubmitButton";
 import { MAX_DRAFT_BODY, MAX_DRAFT_SUBJECT, type EmailDraftStatus } from "@/lib/email-drafts";
+import { templateTypeLabel, templateTypeOrder } from "@/lib/templates";
 
 export type DraftItem = {
   id: string;
@@ -34,12 +36,17 @@ export function LeadDrafts({
   keywords,
 }: {
   leadId: string;
-  templates: { id: string; name: string }[];
+  templates: { id: string; name: string; type: string }[];
   items: DraftItem[];
   mySignature: { fullName: string; title: string; placeholder?: boolean } | null;
   keywords: Keyword[];
 }) {
   const [state, action] = useActionState(createDraft.bind(null, leadId), {} as DraftFormState);
+  // Templates in sequence order (Initiate, Follow-ups, Close), each showing its type, then a blank email.
+  const templateOptions = [
+    ...[...templates].sort((a, b) => templateTypeOrder(a.type) - templateTypeOrder(b.type)).map((t) => ({ value: t.id, label: t.name, hint: templateTypeLabel(t.type) })),
+    { value: "", label: "Blank email" },
+  ];
   const [editing, setEditing] = useState<string | null>(null);
   // The "New draft" button: closing an editor or deleting a draft brings it back into view.
   const top = useRef<HTMLDivElement>(null);
@@ -53,15 +60,15 @@ export function LeadDrafts({
     <div className="tpl-pad">
       <form action={action} className="tpl-form">
         <div className="field">
-          <label htmlFor="draft-template">Start from</label>
-          <select id="draft-template" name="template_id" className="input" defaultValue={templates[0]?.id ?? ""}>
-            {templates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-            <option value="">Blank email</option>
-          </select>
+          <label id="draft-template-label" htmlFor="draft-template">Start from</label>
+          <Select
+            id="draft-template"
+            name="template_id"
+            aria-labelledby="draft-template-label"
+            defaultValue={templateOptions[0].value}
+            options={templateOptions}
+            searchPlaceholder="Find a template…"
+          />
           <span className="hint">
             The template is filled with this lead&apos;s details and signed with your signature. Edit it below; the agent then sends it as written.
           </span>

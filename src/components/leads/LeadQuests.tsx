@@ -10,6 +10,10 @@ export function LeadQuests({ held }: { held: LeadRecord[] }) {
     <section className="a-section lq-quests" aria-label="Your quest in progress" data-tour="leads-quest">
       <div className="a-section-head">
         <h2 className="a-title a-title-lg">{held.length === 1 ? "Your quest in progress" : "Your quests in progress"}</h2>
+        <span className="lq-quests-n">
+          {held.length}
+          <span className="sr-only"> {held.length === 1 ? "lead" : "leads"} in progress</span>
+        </span>
       </div>
       <div className="lq-quest-list" role="region" tabIndex={0} aria-label="Leads you are writing to">
       {held.map((h) => (

@@ -201,7 +201,11 @@ th { font-size: 13px; font-weight: 500; }
   .shell { background: var(--a-page); height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
   .side { background: transparent; border-right: 0; }
 
+  /* position: relative makes .main the containing block for absolute children (.sr-only labels, badges) that have
+     no positioned ancestor. Without it they are placed against the whole page, fall below the window and make the
+     page itself scroll, dragging the sidebar along; with it they are clipped by .main's own scroll. */
   .shell > .main {
+    position: relative;
     width: auto; max-width: none; margin: 10px 10px 10px 0; box-sizing: border-box;
     height: calc(100vh - 20px); height: calc(100dvh - 20px); min-height: 0;
     overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;

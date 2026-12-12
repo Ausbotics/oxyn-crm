@@ -4,7 +4,7 @@ import { companies, leads } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { COMPANY_FIELDS, type CompanyInput, type CompanyListItem, type CompanyRecord } from "@/lib/companies";
 import { rowsOf } from "./email-parts/shared";
-import type { CompanyClash, CompanyRepository } from "../contracts/company";
+import type { CompanyChoices, CompanyClash, CompanyListFilter, CompanyRepository } from "../contracts/company";
 
 const cols = {
   id: companies.id,
@@ -35,11 +35,13 @@ function clashOf(err: unknown): CompanyClash | null {
 export class DrizzleCompanyRepository implements CompanyRepository {
   constructor(private readonly db: Db) {}
 
-  async list(orgId: string, opts: { q?: string; country?: string; limit: number; offset: number }): Promise<{ total: number; rows: CompanyListItem[] }> {
+  async list(orgId: string, opts: CompanyListFilter & { limit: number; offset: number }): Promise<{ total: number; rows: CompanyListItem[] }> {
     const like = opts.q ? `%${escapeLike(opts.q)}%` : null;
     const where = and(
       eq(companies.orgId, orgId),
       like ? or(ilike(companies.name, like), ilike(companies.domain, like)) : undefined,
+      opts.industry ? eq(companies.industry, opts.industry) : undefined,
+      opts.size ? eq(companies.size, opts.size) : undefined,
       opts.country ? eq(companies.country, opts.country) : undefined,
     );
     // Outer columns spelled out: in a one-table select Drizzle leaves ${companies.id} unqualified, and inside the subquery "id" would mean l.id.
@@ -51,16 +53,20 @@ export class DrizzleCompanyRepository implements CompanyRepository {
     return { total: Number(count?.n ?? 0), rows: rows.map((r) => ({ ...r, leads: Number(r.leads ?? 0) })) };
   }
 
-  async countries(orgId: string): Promise<{ value: string; n: number }[]> {
-    const n = sql<number>`count(*)::int`;
-    const rows = await this.db
-      .select({ value: companies.country, n })
-      .from(companies)
-      .where(and(eq(companies.orgId, orgId), isNotNull(companies.country), sql`${companies.country} <> ''`))
-      .groupBy(companies.country)
-      .orderBy(desc(n), asc(companies.country))
-      .limit(300);
-    return rows.map((r) => ({ value: r.value!, n: Number(r.n) }));
+  async choices(orgId: string): Promise<CompanyChoices> {
+    const used = async (col: typeof companies.industry | typeof companies.size | typeof companies.country) => {
+      const n = sql<number>`count(*)::int`;
+      const rows = await this.db
+        .select({ value: col, n })
+        .from(companies)
+        .where(and(eq(companies.orgId, orgId), isNotNull(col), sql`${col} <> ''`))
+        .groupBy(col)
+        .orderBy(desc(n), asc(col))
+        .limit(300);
+      return rows.map((r) => r.value!);
+    };
+    const [industries, sizes, countries] = await Promise.all([used(companies.industry), used(companies.size), used(companies.country)]);
+    return { industries, sizes, countries };
   }
 
   async find(orgId: string, id: string): Promise<CompanyRecord | null> {

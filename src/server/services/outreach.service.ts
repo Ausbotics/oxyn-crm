@@ -8,6 +8,7 @@ import { REGIONS, RULEBOOK_VERSION, STAFF_RANGE, type Spelling, type Step } from
 import { TEMPLATES, slotsOf, templateByKey } from "@/lib/outreach/templates";
 import { NO_SIGNATURE, signatureFor, signatureOut, type Signature } from "@/lib/outreach/signatures";
 import { emailHtml, signatureHtml } from "@/lib/outreach/signature-html";
+import type { OutreachStatus } from "@/lib/outreach/status";
 import type { Ctx } from "./base";
 
 export class OutreachError extends Error {}
@@ -147,6 +148,29 @@ export class OutreachService {
       }
     }
     return { items: picked, nextCursor: exhausted ? null : String(offset) };
+  }
+
+  /**
+   * The outreach status of each given lead, for the leads list: "verified" when someone vouched for the lead,
+   * otherwise the profile status (research, ready, waiting, closed), the same as on the lead page.
+   */
+  async statuses(ctx: Ctx, leadIds: string[]): Promise<Map<string, OutreachStatus>> {
+    const out = new Map<string, OutreachStatus>();
+    const rows = await this.repos.outreach.leadsByIds(ctx.orgId, leadIds);
+    if (!rows.length) return out;
+    const [services, history] = await Promise.all([
+      this.repos.outreach.servicesFor(ctx.orgId, rows.flatMap((r) => (r.company ? [r.company.id] : []))),
+      this.repos.outreach.historyFor(ctx.orgId, rows.map((r) => ({ id: r.lead.id, email: r.lead.email }))),
+    ]);
+    for (const row of rows) {
+      if (row.lead.verified) {
+        out.set(row.lead.id, "verified");
+        continue;
+      }
+      const svc = row.company ? (services.get(row.company.id) ?? []) : [];
+      out.set(row.lead.id, statusOf(assess(row.lead, row.company, svc, history.get(row.lead.id) ?? { sent: [], drafts: [] }, null, {})));
+    }
+    return out;
   }
 
   /**

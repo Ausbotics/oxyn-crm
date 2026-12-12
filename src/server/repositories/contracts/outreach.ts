@@ -29,6 +29,8 @@ export type OutreachLeadRow = { lead: OutreachLead & { company: string | null; c
 export interface OutreachRepository {
   /** One page of the organization's leads with their companies, oldest first, for the outreach batch. */
   leadsPage(orgId: string, offset: number, limit: number): Promise<OutreachLeadRow[]>;
+  /** The same rows for the given leads only (any order); ids from another organization are left out. */
+  leadsByIds(orgId: string, ids: string[]): Promise<OutreachLeadRow[]>;
   /** Services for many companies at once, by company id. */
   servicesFor(orgId: string, companyIds: string[]): Promise<Map<string, CompanyServiceFact[]>>;
   /** Sent emails and drafts for many leads at once, by lead id. */
