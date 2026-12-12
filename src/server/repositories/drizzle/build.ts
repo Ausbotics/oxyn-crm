@@ -24,6 +24,7 @@ import { DrizzleShareRepository } from "./share";
 import { DrizzlePaymentStore } from "./payments";
 import { DrizzleStatsRepository } from "./stats";
 import { DrizzleTemplateRepository } from "./template";
+import { DrizzleEmailDraftRepository } from "./email-draft";
 
 export async function buildDrizzleRepositories(): Promise<Repositories> {
   const db = await getDb();
@@ -45,6 +46,7 @@ export async function buildDrizzleRepositories(): Promise<Repositories> {
     resetLinks: new DrizzleResetLinkRepository(db),
     rateLimits: new DrizzleRateLimitRepository(db),
     templates: new DrizzleTemplateRepository(db),
+    emailDrafts: new DrizzleEmailDraftRepository(db),
     payments: new DrizzlePaymentStore(db),
     interactions: new DrizzleInteractionRepository(db),
     campaigns: new DrizzleCampaignRepository(db),

@@ -1,7 +1,7 @@
 import "server-only";
 import type { Repositories } from "@/server/repositories";
 import { asNotes, cleanTemplate, fillTemplate, MAX_TEMPLATES, type MergeField, type MergeValues, type TemplateRecord } from "@/lib/templates";
-import { isManager, type Ctx } from "./base";
+import type { Ctx } from "./base";
 
 export type FilledTemplate = { subject: string; body: string; notes: string; missing: MergeField[] };
 
@@ -14,19 +14,19 @@ export class TemplateService {
     return this.repos.templates.list(ctx.orgId, MAX_TEMPLATES);
   }
 
-  async create(ctx: Ctx, raw: { name?: unknown; subject?: unknown; body?: unknown }): Promise<TemplateResult> {
+  async create(ctx: Ctx, raw: { name?: unknown; type?: unknown; subject?: unknown; body?: unknown }): Promise<TemplateResult> {
     const c = cleanTemplate(raw);
     if (!c.ok) return c;
     if ((await this.repos.templates.count(ctx.orgId)) >= MAX_TEMPLATES) return { ok: false, error: `A team can keep ${MAX_TEMPLATES} templates. Delete one you don't use first.` };
     return { ok: true, template: await this.repos.templates.create(ctx.orgId, ctx.userId, c.value) };
   }
 
-  async update(ctx: Ctx, id: string, raw: { name?: unknown; subject?: unknown; body?: unknown }): Promise<TemplateResult> {
+  async update(ctx: Ctx, id: string, raw: { name?: unknown; type?: unknown; subject?: unknown; body?: unknown }): Promise<TemplateResult> {
     const c = cleanTemplate(raw);
     if (!c.ok) return c;
     const t = await this.repos.templates.find(ctx.orgId, id);
     if (!t) return { ok: false, error: "That template is gone." };
-    if (!this.canChange(ctx, t)) return { ok: false, error: "Only the person who wrote it, or an owner or admin, can change it." };
+    if (!this.canChange(ctx, t)) return { ok: false, error: "Only the person who wrote it can change it." };
     if (!(await this.repos.templates.update(ctx.orgId, id, c.value))) return { ok: false, error: "That template is gone." };
     return { ok: true, template: { ...t, ...c.value, updatedAt: new Date() } };
   }
@@ -53,6 +53,6 @@ export class TemplateService {
   }
 
   private canChange(ctx: Ctx, t: TemplateRecord): boolean {
-    return t.createdBy === ctx.userId || isManager(ctx);
+    return t.createdBy === ctx.userId;
   }
 }

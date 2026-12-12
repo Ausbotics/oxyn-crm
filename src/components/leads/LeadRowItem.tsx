@@ -125,6 +125,7 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
               title: r.title,
               phone: r.phone,
               website: r.website,
+              linkedin: r.linkedin,
               city: r.city,
               country: r.country,
               industry: r.industry,

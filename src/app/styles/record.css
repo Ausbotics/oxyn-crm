@@ -1,0 +1,98 @@
+/* Record pages: one lead, one company. A main column and a side column of facts. */
+.rec-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pill-ok { background: var(--a-green-wash); color: var(--a-green-ink); }
+.pill-warn { background: var(--amber-wash); color: var(--a-yellow-ink); }
+.pill-blue { background: var(--a-blue-wash); color: var(--a-blue-ink); }
+
+.rec-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.rec-quick > a, .rec-quick > span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--a-line); border-radius: 999px; font-size: 13.5px; color: var(--a-ink-2); background: var(--a-card); text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-quick > a:hover { border-color: var(--a-blue-line); color: var(--a-blue-ink); }
+.rec-quick-icon { flex: none; color: var(--a-ink-3); }
+.rec-quick > a:hover .rec-quick-icon { color: var(--a-blue-ink); }
+.rec-quick > .rec-quick-copy { overflow: visible; padding-right: 6px; gap: 4px; }
+.rec-quick-copy > a, .rec-quick-copy > span { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rec-quick-copy:has(> a:hover) { border-color: var(--a-blue-line); }
+.rec-quick-copy > a:hover, .rec-quick-copy > a:hover .rec-quick-icon { color: var(--a-blue-ink); }
+.rec-quick .k { color: var(--a-ink-3); font-size: 12px; padding: 0; border: 0; background: none; }
+
+.rec-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.rec-col { display: grid; gap: 20px; min-width: 0; }
+@media (max-width: 960px) { .rec-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.rec-pad { padding: 16px 20px 20px; display: grid; gap: 16px; }
+.rec-group { display: grid; gap: 8px; }
+.rec-group + .rec-group { padding-top: 16px; border-top: 1px solid var(--a-line-soft); }
+.rec-group h3 { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--a-ink-3); }
+.rec-fields { margin: 0; display: grid; gap: 8px; }
+.rec-fields > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.rec-fields dt { font-size: 13px; color: var(--a-ink-3); }
+.rec-fields dd { margin: 0; font-size: 14px; color: var(--a-ink); overflow-wrap: anywhere; white-space: pre-wrap; }
+.rec-fields dd.none { color: var(--a-ink-3); }
+.rec-notes { margin: 0; font-size: 14px; color: var(--a-ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.rec-status { display: flex; align-items: center; gap: 10px; }
+.rec-status strong { font-size: 15px; }
+.rec-meter { height: 6px; border-radius: 99px; background: var(--a-track); overflow: hidden; }
+.rec-meter span { display: block; height: 100%; border-radius: 99px; background: var(--a-green); }
+.rec-missing { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rec-missing li { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 13.5px; color: var(--a-ink-2); }
+.rec-missing li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--a-orange); transform: translateY(-1px); }
+.rec-missing code { font-size: 12px; color: var(--a-ink); }
+
+.rec-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rec-chip { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--a-line); border-radius: 12px; background: var(--a-sunken); min-width: 0; max-width: 100%; }
+.rec-chip strong { font-size: 13.5px; }
+.rec-chip span { font-size: 12.5px; color: var(--a-ink-3); }
+.rec-chip a { font-size: 12.5px; }
+
+.rec-timeline { list-style: none; margin: 0; padding: 4px 20px 20px; display: grid; }
+.rec-timeline li { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 12px; padding: 10px 0; position: relative; }
+.rec-timeline li::before { content: ""; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--a-blue); box-shadow: 0 0 0 3px var(--a-blue-wash); }
+.rec-timeline li + li { border-top: 1px dashed var(--a-line-soft); }
+.rec-timeline .t-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; font-size: 13px; color: var(--a-ink-3); }
+.rec-timeline .t-head strong { color: var(--a-ink); font-size: 14px; text-transform: capitalize; }
+.rec-timeline p { margin: 4px 0 0; font-size: 14px; color: var(--a-ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.rec-people .a-row { padding: 12px 20px; }
+
+
+/* Draft editor: a tall text box and keyword chips under it. */
+.draft-body { min-height: 380px; line-height: 1.55; }
+.draft-keywords { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--a-line); border-radius: 12px; background: var(--a-sunken); }
+.draft-kw-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.draft-kw-group { width: 72px; flex: none; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--a-ink-3); }
+.draft-kw { font: inherit; font-size: 13px; padding: 4px 10px; border: 1px solid var(--a-line); border-radius: 999px; background: var(--a-card); color: var(--a-ink); cursor: pointer; }
+.draft-kw:hover { border-color: var(--a-blue-line); background: var(--a-blue-wash); color: var(--a-blue-ink); }
+
+
+/* The "New draft" row is the scroll target: it lands this far below the top of the window, not at the very top. */
+.draft-top { scroll-margin-top: 100px; }
+
+/* Lead and company pages: the left panel scrolls with the page; the right panel stays in view and scrolls on its own. */
+.lead-split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.lead-pane { display: grid; gap: 20px; align-content: start; min-width: 0; }
+@media (min-width: 961px) {
+  .lead-pane-side {
+    position: sticky; top: 24px;
+    max-height: calc(100vh - 48px); overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; padding: 2px 4px 2px 2px;
+  }
+}
+@media (max-width: 960px) {
+  .lead-split { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Each draft under the "New draft" button: no box, just a rule above it. (Templates keep their boxed .tpl-item.) */
+.tpl-item.draft-item { border: 0; border-top: 1px solid var(--a-line); border-radius: 0; padding: 16px 0 0; background: transparent; }
+
+/* Edit pencils on the lead and company Details cards: no hover wash. Edit modals (lead and company): a two-column form that fits without scrolling. */
+.lq-icon.edit-plain:hover { background: transparent; color: var(--a-ink-3); }
+.edit-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; }
+.edit-col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.edit-col + .edit-col { border-left: 1px solid var(--a-line-soft); padding-left: 28px; }
+.edit-notes, .edit-notes textarea { flex: 1; }
+.edit-notes textarea { resize: vertical; min-height: 120px; }
+@media (max-width: 760px) {
+  .edit-cols { grid-template-columns: minmax(0, 1fr); }
+  .edit-col + .edit-col { border-left: 0; padding-left: 0; }
+}

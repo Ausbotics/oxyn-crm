@@ -39,31 +39,57 @@ function CopyFace({ s, label, failedLabel, up, said }: { s: CopyState; label: st
       </span>
       {s.failed && failedLabel ? failedLabel : label}
       {s.on && (
-        <span className={`sm-pill${up ? " tt-pill-up" : ""}`} key={s.n} aria-hidden="true">
+        <span className={`sm-pill${up ? " tt-pill-up" : ""}`} key={`pill-${s.n}`} aria-hidden="true">
           Copied
         </span>
       )}
-      {s.on && <Announce key={s.n} text={said} delay={0} />}
+      {s.on && <Announce key={`say-${s.n}`} text={said} delay={0} />}
     </>
   );
 }
 
 
-export function CopyTextButton({ text, label = "Copy" }: { text: string; label?: string }) {
+export function CopyTextButton({ text, label = "Copy", onCopy, className = "btn btn-sm", tip }: { text: string; label?: string; onCopy?: () => void; className?: string; tip?: string }) {
   const [s, run] = useCopied();
   return (
     <button
       type="button"
-      className={`btn btn-sm sm-copy tt-copy ${s.on ? "done" : ""}`}
+      className={`${className} sm-copy tt-copy ${s.on ? "done" : ""}`}
       data-on={s.on ? "" : undefined}
-      onClick={() =>
+      title={tip}
+      onClick={() => {
+        onCopy?.();
         run(async () => {
           await navigator.clipboard.writeText(text);
           return true;
-        })
-      }
+        });
+      }}
     >
       <CopyFace s={s} label={label} failedLabel="Try again" up said="Copied" />
+    </button>
+  );
+}
+
+/** A small icon-only copy button, for sitting beside a value such as an email address. */
+export function CopyIconButton({ text, label = "Copy", className }: { text: string; label?: string; className?: string }) {
+  const [s, run] = useCopied();
+  return (
+    <button
+      type="button"
+      className={`copy-ico sm-copy tt-copy${className ? ` ${className}` : ""}`}
+      data-on={s.on ? "" : undefined}
+      aria-label={s.failed ? `${label}: try again` : label}
+      title={s.failed ? "Couldn't copy, try again" : label}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        run(async () => {
+          await navigator.clipboard.writeText(text);
+          return true;
+        });
+      }}
+    >
+      <CopyFace s={s} label="" up said="Copied" />
     </button>
   );
 }

@@ -14,6 +14,7 @@ import type { ShareRepository } from "./contracts/share";
 import type { PaymentRecordStore } from "@/server/payments/gateway";
 import type { StatsRepository } from "./contracts/stats";
 import type { TemplateRepository } from "./contracts/template";
+import type { EmailDraftRepository } from "./contracts/email-draft";
 
 export interface Repositories {
   users: UserRepository;
@@ -33,6 +34,7 @@ export interface Repositories {
   resetLinks: ResetLinkRepository;
   rateLimits: RateLimitRepository;
   templates: TemplateRepository;
+  emailDrafts: EmailDraftRepository;
   payments: PaymentRecordStore;
   interactions: InteractionRepository;
   campaigns: CampaignRepository;

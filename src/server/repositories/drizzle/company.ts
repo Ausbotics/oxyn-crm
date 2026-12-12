@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { companies, leads } from "@/db/schema";
 import { newId } from "@/lib/ids";
@@ -35,15 +35,32 @@ function clashOf(err: unknown): CompanyClash | null {
 export class DrizzleCompanyRepository implements CompanyRepository {
   constructor(private readonly db: Db) {}
 
-  async list(orgId: string, opts: { q?: string; limit: number; offset: number }): Promise<{ total: number; rows: CompanyListItem[] }> {
+  async list(orgId: string, opts: { q?: string; country?: string; limit: number; offset: number }): Promise<{ total: number; rows: CompanyListItem[] }> {
     const like = opts.q ? `%${escapeLike(opts.q)}%` : null;
-    const where = and(eq(companies.orgId, orgId), like ? or(ilike(companies.name, like), ilike(companies.domain, like)) : undefined);
-    const leadCount = sql<number>`(select count(*) from ${leads} l where l.org_id = ${companies.orgId} and l.company_id = ${companies.id})::int`;
+    const where = and(
+      eq(companies.orgId, orgId),
+      like ? or(ilike(companies.name, like), ilike(companies.domain, like)) : undefined,
+      opts.country ? eq(companies.country, opts.country) : undefined,
+    );
+    // Outer columns spelled out: in a one-table select Drizzle leaves ${companies.id} unqualified, and inside the subquery "id" would mean l.id.
+    const leadCount = sql<number>`(select count(*) from ${leads} l where l.org_id = "companies"."org_id" and l.company_id = "companies"."id")::int`;
     const [[count], rows] = await Promise.all([
       this.db.select({ n: sql<number>`count(*)::int` }).from(companies).where(where),
       this.db.select({ ...cols, leads: leadCount }).from(companies).where(where).orderBy(asc(sql`lower(${companies.name})`), asc(companies.id)).limit(opts.limit).offset(opts.offset),
     ]);
     return { total: Number(count?.n ?? 0), rows: rows.map((r) => ({ ...r, leads: Number(r.leads ?? 0) })) };
+  }
+
+  async countries(orgId: string): Promise<{ value: string; n: number }[]> {
+    const n = sql<number>`count(*)::int`;
+    const rows = await this.db
+      .select({ value: companies.country, n })
+      .from(companies)
+      .where(and(eq(companies.orgId, orgId), isNotNull(companies.country), sql`${companies.country} <> ''`))
+      .groupBy(companies.country)
+      .orderBy(desc(n), asc(companies.country))
+      .limit(300);
+    return rows.map((r) => ({ value: r.value!, n: Number(r.n) }));
   }
 
   async find(orgId: string, id: string): Promise<CompanyRecord | null> {

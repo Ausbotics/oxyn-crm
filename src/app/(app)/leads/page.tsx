@@ -11,11 +11,11 @@ import { LeadStartHere } from "@/components/leads/LeadStartHere";
 import { LeadTable } from "@/components/leads/LeadTable";
 import { LeadToolsProvider } from "@/components/leads/LeadTools";
 import { leadsHref } from "@/components/leads/lead-format";
-import { ChipTabs } from "@/components/touch/ChipTabs";
+import { PeoplePicker } from "@/components/ui";
 import { LeadsGuide } from "@/components/tour/PageGuides";
 import { requireUser } from "@/lib/auth";
 import { seenGuide } from "@/lib/tours/seen";
-import { LEAD_TABS, isLeadNotice, leadFiltersQuery, readLeadFilters } from "@/lib/leads";
+import { isLeadNotice, leadFiltersQuery, readLeadFilters } from "@/lib/leads";
 import { ctxOf, service } from "@/server/services/base";
 import { LeadService } from "@/server/services/lead.service";
 
@@ -61,25 +61,30 @@ export default async function LeadsPage({ searchParams }: { searchParams: SP }) 
             </p>
           )}
 
-          <LeadHero open={counts.open} doneThisWeek={counts.mineSince} showGoal={!fresh} />
+          <div className={`lq-top${!fresh && myHeld.length > 0 ? " lq-top-2" : ""}`}>
+            {!fresh && <LeadQuests held={myHeld} />}
+            <LeadHero open={counts.open} doneThisWeek={counts.mineSince} showGoal={!fresh} />
+          </div>
 
           {fresh ? (
             <LeadStartHere suggestions={choices} />
           ) : (
             <>
-              <LeadQuests held={myHeld} />
 
               <section className="a-section lq-section" aria-label="Leads">
                 <h2 className="sr-only">{TAB_TITLE[f.tab] ?? "Leads"}</h2>
                 <LeadStats counts={counts} />
                 <div className="lq-toolbar">
-                  <ChipTabs
-                    className="lq-tabs"
-                    tour="leads-tabs"
-                    label="Show leads"
-                    current={f.tab}
-                    tabs={LEAD_TABS.map((t) => ({ key: t.key, label: t.label, href: leadsHref(f, { show: t.key === "all" ? "" : t.key, page: "" }) }))}
-                  />
+                  <div className="lq-people" data-tour="leads-people">
+                    <PeoplePicker
+                      people={[...people].sort((a, b) => (a.id === me.id ? -1 : b.id === me.id ? 1 : a.name.localeCompare(b.name)))}
+                      meId={me.id}
+                      viewing={f.by ?? ""}
+                      label="Show leads held or contacted by"
+                      everyone={{ href: leadsHref(f, { show: "", by: "", page: "" }), current: !f.by }}
+                      hrefFor={(id) => leadsHref(f, { show: "", by: id, page: "" })}
+                    />
+                  </div>
                   <LeadSearch f={f} />
                 </div>
                 <div data-tour="leads-filters">{filters}</div>

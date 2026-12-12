@@ -6,6 +6,8 @@ import { assess, fill, firstNameOf, isSendable, researchFlags, statusOf, type As
 import type { OutreachLeadRow } from "@/server/repositories/contracts/outreach";
 import { REGIONS, RULEBOOK_VERSION, STAFF_RANGE, type Spelling, type Step } from "@/lib/outreach/rulebook";
 import { TEMPLATES, slotsOf, templateByKey } from "@/lib/outreach/templates";
+import { NO_SIGNATURE, signatureFor, signatureOut, type Signature } from "@/lib/outreach/signatures";
+import { emailHtml, signatureHtml } from "@/lib/outreach/signature-html";
 import type { Ctx } from "./base";
 
 export class OutreachError extends Error {}
@@ -17,7 +19,7 @@ const SCAN_MAX = 5000;
 
 /** What a complete profile needs, for the profile agent (§2, §6, §7). */
 const PROFILE_RULES = {
-  lead: { name: "Full name; the greeting uses the first name.", title: "Current job title. Only founders/MDs/CEOs and operations heads/COOs are emailed; say what the title is even if it rules them out." },
+  lead: { linkedin: "The person's LinkedIn profile URL (linkedin.com/in/...), if you can find it with confidence. Optional: leave it out rather than guess.", name: "Full name; the greeting uses the first name.", title: "Current job title. Only founders/MDs/CEOs and operations heads/COOs are emailed; say what the title is even if it rules them out." },
   company: {
     link: "Every lead needs a company: give company.name if it has none.",
     size: `Staff count or range, e.g. "11-50". We email ${STAFF_RANGE.min} to ${STAFF_RANGE.max} staff.`,
@@ -29,7 +31,7 @@ const PROFILE_RULES = {
 };
 
 const profileLead = (l: OutreachLeadRow["lead"]) => ({
-  id: l.id, email: l.email, name: l.name, title: l.title, company: l.company, country: l.country, city: l.city, phone: l.phone, website: l.website, tags: l.tags,
+  id: l.id, email: l.email, name: l.name, title: l.title, company: l.company, country: l.country, city: l.city, phone: l.phone, website: l.website, linkedin: l.linkedin, tags: l.tags,
 });
 
 const isUrl = (v: string) => /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(v) && v.length <= 500;
@@ -71,8 +73,17 @@ export class OutreachService {
     return this.repos.outreach.companyServices(ctx.orgId, companyId);
   }
 
-  private sender(ctx: Ctx, title: string | null): Sender {
-    return { userId: ctx.userId, firstName: firstNameOf(ctx.userName) ?? ctx.userName.trim(), fullName: ctx.userName.trim(), title: title?.trim() || null };
+  /**
+   * The sender and their signature. A hardcoded signature (lib/outreach/signatures) wins; without one, a title
+   * passed by the agent is used with the account name. With neither there is no signature, and nothing is drafted.
+   */
+  private async sender(ctx: Ctx, title: string | null): Promise<{ sender: Sender; signature: Signature | null }> {
+    const user = await this.repos.users.findById(ctx.userId);
+    const sig = signatureFor(user?.email, user?.name ?? ctx.userName);
+    if (sig) return { sender: { userId: ctx.userId, firstName: sig.firstName, fullName: sig.fullName, title: sig.title }, signature: sig };
+    const fullName = ctx.userName.trim();
+    const sender: Sender = { userId: ctx.userId, firstName: firstNameOf(ctx.userName) ?? fullName, fullName, title: title?.trim() || null };
+    return { sender, signature: sender.title ? { email: user?.email ?? "", firstName: sender.firstName, fullName, title: sender.title } : null };
   }
 
   private async loadOne(ctx: Ctx, leadId: string) {
@@ -160,7 +171,7 @@ export class OutreachService {
       profileRules: PROFILE_RULES,
       services: (await this.catalog()).map((x) => ({ id: x.id, name: x.name, category: x.category, description: x.description })),
       howToUse:
-        "Research each lead and its company on the web, then call save_lead_profile once per lead with what you found: lead fields, company fields and services. Always read the company's website for what it offers and save every matching catalogue service (with the page that shows it, if you have it); a profile is not complete without at least one. Only write what research shows; leave a field out rather than guess. The result says whether the profile is now complete.",
+        "Research each lead and its company on the web, then call save_lead_profile once per lead with what you found: lead fields, company fields and services. Always read the company's website for what it offers and save every matching catalogue service (with the page that shows it, if you have it); a profile is not complete without at least one. Also save lead.linkedin (their LinkedIn profile URL) whenever you can find it, even though a profile is complete without it. Only write what research shows; leave a field out rather than guess. The result says whether the profile is now complete.",
     };
   }
 
@@ -187,13 +198,13 @@ export class OutreachService {
    * company details and everything that goes into that email. Leads still being researched are never here.
    */
   async batch(ctx: Ctx, input: { limit?: number; cursor?: string | null; step?: Step | null; senderTitle: string | null; opts?: MapOptions }) {
-    const sender = this.sender(ctx, input.senderTitle);
-    if (!sender.title) throw new OutreachError("Give the sender's job title (sender_title). The signature is never invented (§14).");
+    const { sender, signature } = await this.sender(ctx, input.senderTitle);
+    if (!signature) throw new OutreachError(`${NO_SIGNATURE(ctx.userName)} Or pass sender_title.`);
     const { items, nextCursor } = await this.scan(ctx, input, sender, input.opts ?? {}, (row, svc, a) => {
       if (statusOf(a) !== "ready" || (input.step && a.sequence.next !== input.step)) return null;
       const l = row.lead;
       return {
-        lead: { id: l.id, name: l.name, firstName: a.firstName, title: l.title, email: l.email, country: l.country, city: l.city, phone: l.phone, website: l.website },
+        lead: { id: l.id, name: l.name, firstName: a.firstName, title: l.title, email: l.email, country: l.country, city: l.city, phone: l.phone, website: l.website, linkedin: l.linkedin },
         company: row.company,
         services: svc.map((x) => ({ service: x.name, source: x.sourceUrl, evidence: x.evidence })),
         role: a.role,
@@ -205,9 +216,10 @@ export class OutreachService {
       leads: items,
       count: items.length,
       nextCursor,
+      signature: { ...signatureOut(signature)!, html: signatureHtml(signature) },
       templates: TEMPLATES.map((t) => ({ key: t.key, step: t.step, problem: t.problem, opener: t.opener, subject: t.subject, text: t.paragraphs.join("\n\n"), slots: slotsOf(t), note: t.note })),
       howToUse:
-        "For each lead, email.step says which email is next. Pick any template with that step; for email 1 and 2 use a problem from email.problems. Every {{slot}} is in email.slots or in that problem's slots ({{fact}} only if you pass a sourced fact to outreach_draft). Start with email.greeting, end with email.signOff; email 1's subject is the problem's subject, emails 2 and 3 use email.threadSubject. Then call outreach_draft with the lead and template to run the rulebook checks and log it; send only when ready is true.",
+        "signature is the sender's hardcoded sign-off; email.signOff already uses it. For each lead, email.step says which email is next. Pick any template with that step; for email 1 and 2 use a problem from email.problems. Every {{slot}} is in email.slots or in that problem's slots ({{fact}} only if you pass a sourced fact to outreach_draft). Start with email.greeting, end with email.signOff; email 1's subject is the problem's subject, emails 2 and 3 use email.threadSubject. Then call outreach_draft with the lead and template to run the rulebook checks and log it; send only when ready is true.",
       rulebook: RULEBOOK_VERSION,
     };
   }
@@ -219,8 +231,8 @@ export class OutreachService {
   async draft(ctx: Ctx, leadId: string, templateKey: string, senderTitle: string | null, opts: MapOptions = {}) {
     const t = templateByKey(templateKey);
     if (!t) throw new OutreachError(`Unknown template "${templateKey}". See the templates in get_outreach_batch.`);
-    const sender = this.sender(ctx, senderTitle);
-    if (!sender.title) throw new OutreachError("Give the sender's job title (sender_title). The signature is never invented (§14).");
+    const { sender, signature } = await this.sender(ctx, senderTitle);
+    if (!signature) throw new OutreachError(`${NO_SIGNATURE(ctx.userName)} Or pass sender_title.`);
     const d = await this.loadOne(ctx, leadId);
     const a = assess(d.lead, d.company, d.services, d.history, sender, opts);
     const flags = a.flags.map((f) => ({ level: f.level, on: `${f.on}.${f.field}`, message: f.message, section: f.section }));
@@ -237,6 +249,9 @@ export class OutreachService {
       ready: f.ready,
       subject: f.subject ?? "(reply in the email 1 thread)",
       email: f.email,
+      /** The same email as HTML, ending with the HTML signature (logo, name, title). Send this when sending HTML. */
+      emailHtml: emailHtml(f.email, signature),
+      signature: { ...signatureOut(signature)!, html: signatureHtml(signature) },
       factsUsed: f.facts.map((x) => ({ fact: x.text, source: x.sourceUrl })),
       whyThisAngle: f.whyThisAngle,
       checklist: { passed: `${f.passed} of ${f.total}`, words: f.words, failed: f.checks.filter((c) => !c.pass).map((c) => ({ rule: `§${c.section} ${c.label}`, detail: c.detail })) },

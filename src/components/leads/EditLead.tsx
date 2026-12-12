@@ -32,7 +32,7 @@ export function EditLead(props: Props) {
           Edit details
         </button>
       ) : (
-        <button type="button" className="lq-icon lead-edit" aria-label={`Edit ${props.label}`} data-tip="Edit" onClick={() => setOpen(true)}>
+        <button type="button" className="lq-icon edit-plain" aria-label={`Edit ${props.label}`} onClick={() => setOpen(true)}>
           {pencil}
         </button>
       )}
@@ -59,7 +59,7 @@ function EditDialog({ id, label, open, details, suggestions, note, onClose }: Pr
       pendingText="Saving…"
       error={state.field ? undefined : state.error}
     >
-      <LeadFields idPrefix={`edit-lead-${id}`} state={state} values={values} set={set} suggestions={suggestions} lockEmail={!open} autoFocusEmail={false} />
+      <LeadFields idPrefix={`edit-lead-${id}`} state={state} values={values} set={set} suggestions={suggestions} lockEmail={!open} autoFocusEmail={false} layout="split" />
     </FormModal>
   );
 }

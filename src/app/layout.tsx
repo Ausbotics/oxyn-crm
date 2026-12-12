@@ -36,6 +36,7 @@ import "./styles/tour.css";
 import "./styles/consent.css";
 import "./styles/skeleton.css";
 import "./styles/search.css";
+import "./styles/record.css";
 
 export const metadata: Metadata = {
   title: "OxynCRM",

@@ -24,7 +24,7 @@ export type DraftRow = {
   createdBy: string | null;
 };
 
-export type OutreachLeadRow = { lead: OutreachLead & { company: string | null; city: string | null; phone: string | null; website: string | null; createdAt: Date }; company: OutreachCompany | null };
+export type OutreachLeadRow = { lead: OutreachLead & { company: string | null; city: string | null; phone: string | null; website: string | null; linkedin: string | null; createdAt: Date }; company: OutreachCompany | null };
 
 export interface OutreachRepository {
   /** One page of the organization's leads with their companies, oldest first, for the outreach batch. */

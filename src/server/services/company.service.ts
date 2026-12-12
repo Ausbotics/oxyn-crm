@@ -17,10 +17,19 @@ export type CompanyResult = { ok: true; company: CompanyRecord } | { ok: false; 
 export class CompanyService {
   constructor(private readonly repos: Repositories) {}
 
-  async list(ctx: Ctx, opts: { q?: string; page?: number } = {}): Promise<{ total: number; page: number; rows: CompanyListItem[] }> {
+  async list(ctx: Ctx, opts: { q?: string; country?: string; page?: number } = {}): Promise<{ total: number; page: number; rows: CompanyListItem[] }> {
     const page = Math.max(1, Math.floor(opts.page ?? 1));
-    const res = await this.repos.companies.list(ctx.orgId, { q: opts.q?.trim().slice(0, 100) || undefined, limit: COMPANIES_PAGE_SIZE, offset: (page - 1) * COMPANIES_PAGE_SIZE });
+    const res = await this.repos.companies.list(ctx.orgId, {
+      q: opts.q?.trim().slice(0, 100) || undefined,
+      country: opts.country?.trim().slice(0, 100) || undefined,
+      limit: COMPANIES_PAGE_SIZE,
+      offset: (page - 1) * COMPANIES_PAGE_SIZE,
+    });
     return { ...res, page };
+  }
+
+  countries(ctx: Ctx): Promise<{ value: string; n: number }[]> {
+    return this.repos.companies.countries(ctx.orgId);
   }
 
   find(ctx: Ctx, id: string): Promise<CompanyRecord | null> {

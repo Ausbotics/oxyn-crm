@@ -21,6 +21,7 @@ import {
   type Problem, type Reader, type Region, type Spelling, type Step, type Voice,
 } from "./rulebook";
 import { NEOVATION_LINES, NEOVATION_SAFE_LINE, workLine, type OutreachTemplate } from "./templates";
+import { signatureBlock } from "./signatures";
 
 export type OutreachLead = {
   id: string; email: string; name: string | null; title: string | null; country: string | null; tags: string | null; stage: string | null;
@@ -294,7 +295,7 @@ export function assess(lead: OutreachLead, company: OutreachCompany | null, serv
     content = {
       step: next,
       greeting: `Hi ${firstName},`,
-      signOff: sender?.title ? `${sender.firstName}\n${sender.fullName}, ${sender.title}, Oxyn` : null,
+      signOff: sender?.title ? signatureBlock({ firstName: sender.firstName, fullName: sender.fullName, title: sender.title }) : null,
       threadSubject: next > 1 && firstSubject ? `Re: ${firstSubject.replace(/^re:\s*/i, "")}` : null,
       spelling,
       wordLimit: { min: STEPS[next].words[0], max: STEPS[next].words[1], hardLimit: STEPS[next].hardLimit },

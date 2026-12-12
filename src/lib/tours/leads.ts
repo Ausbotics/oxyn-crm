@@ -40,8 +40,8 @@ export function leadsOverview(f: LeadsFlags): TourStep[] {
       description: "<b>Add lead</b> types one person in. <b>Import CSV</b> adds many at once from a spreadsheet saved as CSV.",
       side: "bottom",
     },
-    { anchor: "leads-tabs", title: "Show the leads you need", description: "<b>Open</b> leads are free to email. <b>Held</b> are being written to by someone. <b>Contacted</b> have had an email sent. <b>Mine</b> are the ones you picked.", side: "bottom" },
-    { anchor: "leads-search", title: "Search", description: "Type a name, an email address or a company, then press Enter.", side: "bottom" },
+    { anchor: "leads-people", title: "Leads by teammate", description: "Press a name to see the leads that person is writing to or has emailed. <b>You</b> shows your own. <b>Everyone</b> shows the whole list.", side: "bottom" },
+    { anchor: "leads-search", title: "Search", description: "Type a name, an email address or a company. The list narrows as you type.", side: "bottom" },
     { anchor: "leads-filters", title: "Narrow it down", description: "Filter by company, industry, country, source, tag, or who emailed or added the lead. The filters you pick show as small tags. Press one to remove it.", side: "left" },
     { anchor: "leads-filters-m", title: "Narrow it down", description: "Open <b>Filters</b> to narrow the list by company, industry, country, source, tag, or who emailed or added the lead.", side: "bottom" },
     {
@@ -88,7 +88,7 @@ export function importLeadsGuide(tools: LeadTools, f: LeadsFlags): TourStep[] {
 
 export function emailLeadGuide(): TourStep[] {
   return [
-    { anchor: "leads-search", title: "Find someone to write to", description: "Search, or use the tabs and filters. Leads that are free to email are in the <b>Open</b> tab.", side: "bottom", prepare: closeDialogs },
+    { anchor: "leads-search", title: "Find someone to write to", description: "Search, or use the teammate pills and filters. Leads with no lock are free to email.", side: "bottom", prepare: closeDialogs },
     { anchor: "leads-email", title: "Press Email", description: `The Log an email form opens with the person filled in. Saving it holds the lead for you for ${LEAD_HOLD_DAYS} days and nobody else can email them.`, side: "left" },
     { anchor: "leads-finish", title: "Finish a draft later", description: "If you logged an email but have not sent it yet, <b>Finish draft</b> takes you back to that email's page to mark it sent.", side: "left" },
     { anchor: "leads-held-lock", title: "A lock means someone else has it", description: `When a teammate is writing to a lead you see their name and when it frees up. It frees automatically if they do not send within ${LEAD_HOLD_DAYS} days.`, side: "left" },
@@ -97,7 +97,7 @@ export function emailLeadGuide(): TourStep[] {
 
 export function findLeadsGuide(f: LeadsFlags): TourStep[] {
   return [
-    { anchor: "leads-tabs", title: "Start with a tab", description: "<b>All</b>, <b>Open</b>, <b>Held</b>, <b>Contacted</b> or <b>Mine</b>. The totals above the tabs show how many are in each.", side: "bottom", prepare: closeDialogs },
+    { anchor: "leads-people", title: "Start with a teammate", description: "Press a name to see the leads they are writing to or have emailed, or <b>Everyone</b> for the whole list. The totals above show how many leads are open, held and contacted.", side: "bottom", prepare: closeDialogs },
     { anchor: "leads-search", title: "Search", description: "Looks through names, email addresses and companies.", side: "bottom" },
     { anchor: f.fresh ? "leads-start" : "leads-filters", title: "Add filters", description: "Choose a company, country, industry, source, tag, or a teammate. Several filters work together. Press the small x on a chip to remove one, or <b>Clear all</b>.", side: "left" },
     { anchor: "leads-filters-m", title: "Add filters", description: "Open <b>Filters</b> and choose from the lists. Several filters work together.", side: "bottom" },

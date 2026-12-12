@@ -35,7 +35,7 @@ export type LeadsPageData = {
   counts: LeadCounts;
   myHeld: LeadRecord[];
   choices: LeadChoices;
-  people: { id: string; name: string }[];
+  people: { id: string; name: string; role: string }[];
   isAdmin: boolean;
 };
 
@@ -75,7 +75,7 @@ export class LeadService {
       counts,
       myHeld,
       choices,
-      people: people.map((p) => ({ id: p.userId, name: p.name })),
+      people: people.map((p) => ({ id: p.userId, name: p.name, role: p.role })),
       isAdmin: this.isAdmin(ctx),
     };
   }

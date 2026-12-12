@@ -9,7 +9,7 @@ export type TemplateFormState = { error?: string; saved?: number };
 
 export async function saveTemplate(id: string, _prev: TemplateFormState, form: FormData): Promise<TemplateFormState> {
   const user = await requireUser();
-  const raw = { name: form.get("name"), subject: form.get("subject"), body: form.get("body") };
+  const raw = { name: form.get("name"), type: form.get("type"), subject: form.get("subject"), body: form.get("body") };
   try {
     const t = await service(TemplateService);
     const r = id ? await t.update(ctxOf(user), id, raw) : await t.create(ctxOf(user), raw);
@@ -28,8 +28,8 @@ export async function deleteTemplate(id: string): Promise<void> {
   revalidatePath("/templates");
 }
 
-export async function templatesForTrack(): Promise<{ me: string; templates: { id: string; name: string; subject: string; body: string }[] }> {
+export async function templatesForTrack(): Promise<{ me: string; templates: { id: string; name: string; type: string; subject: string; body: string }[] }> {
   const user = await requireUser();
   const list = await (await service(TemplateService)).list(ctxOf(user));
-  return { me: user.name, templates: list.map(({ id, name, subject, body }) => ({ id, name, subject, body })) };
+  return { me: user.name, templates: list.map(({ id, name, type, subject, body }) => ({ id, name, type, subject, body })) };
 }

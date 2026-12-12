@@ -72,6 +72,7 @@ const cols = {
   title: leads.title,
   phone: leads.phone,
   website: leads.website,
+  linkedin: leads.linkedin,
   city: leads.city,
   country: leads.country,
   industry: leads.industry,
@@ -102,6 +103,7 @@ const details = (v: LeadInput) => ({
   title: v.title,
   phone: v.phone,
   website: v.website,
+  linkedin: v.linkedin,
   city: v.city,
   country: v.country,
   industry: v.industry,
@@ -469,7 +471,7 @@ export class DrizzleLeadRepository implements LeadRepository {
 
   async cold(orgId: string, opts: { before: Date; since?: Date; limit: number; heldBy?: string }): Promise<{ total: number; fresh: number; rows: LeadRecord[] }> {
     const all = and(eq(leads.orgId, orgId), isNotNull(leads.contactedAt), lte(leads.contactedAt, opts.before), isNull(leads.stage), opts.heldBy ? eq(leads.heldBy, opts.heldBy) : undefined,
-      sql`not exists (select 1 from ${leadInteractions} li where li.lead_id = ${leads.id} and li.org_id = ${leads.orgId} and li.happened_at > ${opts.before.toISOString()}::timestamptz)`);
+      sql`not exists (select 1 from ${leadInteractions} li where li.lead_id = "leads"."id" and li.org_id = "leads"."org_id" and li.happened_at > ${opts.before.toISOString()}::timestamptz)`);
     const listed = opts.since ? and(all, gt(leads.contactedAt, opts.since)) : all;
     const [[count], [fresh], rows] = await Promise.all([
       this.db.select({ n: sql<number>`count(*)::int` }).from(leads).where(all),

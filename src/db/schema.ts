@@ -27,6 +27,7 @@ import {
   STATUSES,
   type NotifyPrefs,
 } from "@/domain/types";
+import type { TemplateType } from "@/lib/templates";
 
 export * from "@/domain/types";
 
@@ -280,6 +281,8 @@ export const leads = pgTable(
     title: text("title"),
     phone: text("phone"),
     website: text("website"),
+    /** The person's LinkedIn profile URL. */
+    linkedin: text("linkedin"),
     city: text("city"),
     country: text("country"),
     industry: text("industry"),
@@ -448,6 +451,8 @@ export const emailTemplates = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    /** One of TEMPLATE_TYPES in lib/templates: initiate, follow-up-1..3, close. */
+    type: text("type").$type<TemplateType>().notNull().default("initiate"),
     subject: text("subject").notNull().default(""),
     body: text("body").notNull().default(""),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
@@ -671,5 +676,42 @@ export const outreachDrafts = pgTable(
     check("outreach_drafts_step_check", sql`${t.step} between 1 and 3`),
     index("outreach_drafts_lead_idx").on(t.orgId, t.leadId, sql`${t.createdAt} desc`),
     index("outreach_drafts_org_time_idx").on(t.orgId, sql`${t.createdAt} desc`),
+  ],
+);
+
+/** Discarding a draft deletes it. */
+export const EMAIL_DRAFT_STATUSES = ["draft", "sent"] as const;
+
+/**
+ * Emails a person wrote in the app for one lead, usually started from a saved template. The agent sends a
+ * draft as written (with its author's hardcoded signature) instead of writing one, then marks it sent.
+ */
+export const emailDrafts = pgTable(
+  "email_drafts",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    leadId: text("lead_id")
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    templateId: text("template_id").references(() => emailTemplates.id, { onDelete: "set null" }),
+    /** The template's name when the draft was made, kept if the template is later deleted. */
+    templateName: text("template_name"),
+    subject: text("subject").notNull().default(""),
+    /** The text without the signature; the author's signature is added when it is handed to the agent. */
+    body: text("body").notNull().default(""),
+    status: text("status").notNull().default("draft"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    sentBy: text("sent_by").references(() => users.id, { onDelete: "set null" }),
+    sentAt: ts("sent_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("email_drafts_status_check", sql`${t.status} in (${list(EMAIL_DRAFT_STATUSES)})`),
+    index("email_drafts_org_status_idx").on(t.orgId, t.status, sql`${t.createdAt} desc`),
+    index("email_drafts_lead_idx").on(t.orgId, t.leadId, sql`${t.createdAt} desc`),
   ],
 );

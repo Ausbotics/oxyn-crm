@@ -24,6 +24,11 @@ import { OutreachError, OutreachService } from "@/server/services/outreach.servi
 import { PROBLEM_KEYS, isProblem, isVoice, type Spelling, type Step } from "@/lib/outreach/rulebook";
 import { slotsOf } from "@/lib/outreach/templates";
 import type { MapOptions } from "@/lib/outreach/mapping";
+import { EmailDraftService } from "@/server/services/email-draft.service";
+import { NO_SIGNATURE, signatureFor, signatureOut } from "@/lib/outreach/signatures";
+import { signatureHtml } from "@/lib/outreach/signature-html";
+import { EMAIL_DRAFT_STATUSES } from "@/db/schema";
+import type { EmailDraftStatus } from "@/lib/email-drafts";
 
 export const dynamic = "force-dynamic";
 
@@ -99,7 +104,7 @@ const badLeadEmail = (email: string) =>
   !email ? "Add an email address." : !isEmail(email) || email.length > 254 ? "That email address doesn't look right. It should look like priya@acme.com." : null;
 
 const leadOut = (l: LeadRecord) => ({
-  id: l.id, email: l.email, name: l.name, company: l.company, companyId: l.companyId ?? null, title: l.title, phone: l.phone, website: l.website,
+  id: l.id, email: l.email, name: l.name, company: l.company, companyId: l.companyId ?? null, title: l.title, phone: l.phone, website: l.website, linkedin: l.linkedin,
   city: l.city, country: l.country, industry: l.industry, source: l.source, tags: l.tags, notes: l.notes,
   state: l.state, stage: l.stage, dealValue: l.dealValue, createdAt: iso(l.createdAt), contactedAt: iso(l.contactedAt),
   verified: Boolean(l.verifiedAt), verifiedAt: iso(l.verifiedAt),
@@ -293,15 +298,21 @@ const TOOLS: Tool[] = [
   },
   {
     name: "list_templates",
-    description: "The team's saved email templates (subject and text with merge fields like {{first_name}}).",
+    description: "The team's saved email templates (subject and text with merge fields like {{first_name}}). type says where in a lead's sequence each is meant to go: initiate, follow-up-1, follow-up-2, follow-up-3 or close.",
     inputSchema: obj(),
-    run: async (ctx) => (await (await service(TemplateService)).list(ctx)).map((t) => ({ id: t.id, name: t.name, subject: t.subject, body: t.body })),
+    run: async (ctx) => (await (await service(TemplateService)).list(ctx)).map((t) => ({ id: t.id, name: t.name, type: t.type, subject: t.subject, body: t.body })),
   },
   {
     name: "fill_template",
-    description: "Fills a saved template in for one lead (their name, company, city) and your name, ready to paste into Gmail. It does not send anything.",
+    description: "Fills a saved template in for one lead (their name, company, city) and your name, ready to paste into Gmail, with your hardcoded signature to end it. It does not send anything. To send what a person drafted in the app, use list_email_drafts instead.",
     inputSchema: obj({ template_id: { type: "string" }, lead_id: { type: "string" } }, ["template_id", "lead_id"]),
-    run: async (ctx, a) => (await (await service(TemplateService)).fill(ctx, str(a.template_id, 80), { leadId: str(a.lead_id, 80) })) ?? "That template or lead wasn't found.",
+    run: async (ctx, a) => {
+      const filled = await (await service(TemplateService)).fill(ctx, str(a.template_id, 80), { leadId: str(a.lead_id, 80) });
+      if (!filled) return "That template or lead wasn't found.";
+      const me = await (await getRepositories()).users.findById(ctx.userId);
+      const sig = signatureFor(me?.email, me?.name ?? ctx.userName);
+      return { ...filled, signature: sig ? { ...signatureOut(sig)!, html: signatureHtml(sig) } : NO_SIGNATURE(ctx.userName) };
+    },
   },
   {
     name: "mark_follow_up_done",
@@ -600,14 +611,14 @@ const TOOLS: Tool[] = [
   {
     name: "get_outreach_batch",
     description:
-      "For the sending agent. Everything needed to write outreach emails, in one call. Returns up to `limit` leads that are complete and due for their next email; leads still being researched, blocked, replied, held by a teammate or not yet due are never returned. Each lead comes with its lead and company details, services (with sources where known), role (founder/MD/CEO or operations head/COO: what they care about, what to avoid, voice), and `email`: which email is next, greeting, sign-off, thread subject, spelling, word limit, slots, and the role-relevant problems with their subject line, bank question, slots and sourced facts. The templates are included once. Fill any template with the slots, then outreach_draft to check and log it. Pass nextCursor back for the next batch.",
+      "For the sending agent. Everything needed to write outreach emails, in one call. Returns up to `limit` leads that are complete and due for their next email; leads still being researched, blocked, replied, held by a teammate or not yet due are never returned. Each lead comes with its lead and company details, services (with sources where known), role (founder/MD/CEO or operations head/COO: what they care about, what to avoid, voice), and `email`: which email is next, greeting, sign-off (from your hardcoded signature, also returned as `signature`), thread subject, spelling, word limit, slots, and the role-relevant problems with their subject line, bank question, slots and sourced facts. The templates are included once. Fill any template with the slots, then outreach_draft to check and log it. Pass nextCursor back for the next batch.",
     inputSchema: obj({
-      sender_title: { type: "string", description: "Your job title for the signature, e.g. 'Co-founder'. Required; never invented." },
+      sender_title: { type: "string", description: "Only when you have no hardcoded signature: your job title for it, e.g. 'Co-founder'. Never invented." },
       limit: { type: "number", description: "Leads to return, 1 to 50 (default 20)" },
       cursor: { type: "string", description: "nextCursor from the previous batch" },
       step: { type: "number", enum: [1, 2, 3], description: "Only leads whose next email is this one" },
       ...OUTREACH_PROPS,
-    }, ["sender_title"]),
+    }),
     run: async (ctx, a) => {
       const opts = outreachOpts(a);
       if (typeof opts === "string") return opts;
@@ -624,9 +635,9 @@ const TOOLS: Tool[] = [
     inputSchema: obj({
       lead_id: { type: "string" },
       template_key: { type: "string", description: "A template for the lead's next email, from get_outreach_batch." },
-      sender_title: { type: "string", description: "Your job title for the signature, e.g. 'Co-founder'. Required; never invented." },
+      sender_title: { type: "string", description: "Only when you have no hardcoded signature: your job title for it, e.g. 'Co-founder'. Never invented." },
       ...OUTREACH_PROPS,
-    }, ["lead_id", "template_key", "sender_title"]),
+    }, ["lead_id", "template_key"]),
     run: async (ctx, a) => {
       const opts = outreachOpts(a);
       return typeof opts === "string" ? opts : (await service(OutreachService)).draft(ctx, str(a.lead_id, 80), str(a.template_key, 60), str(a.sender_title, 80), opts);
@@ -661,6 +672,49 @@ const TOOLS: Tool[] = [
     description: "How outreach is doing (rulebook §18): draft quality (ready first time, rules that fail most) and reply rate per hundred prospects by problem, voice, reader, region, template and step, with sample-size warnings.",
     inputSchema: obj({ days: { type: "number", description: "Only drafts from the last N days (default: all)" } }),
     run: async (ctx, a) => (await service(OutreachService)).metrics(ctx, Number(a.days) > 0 ? Math.min(3650, Number(a.days)) : null),
+  },
+
+  // ---------- Email drafts: written by people in the app, sent by the agent as written ----------
+  {
+    name: "get_signature",
+    description: "Your email signature (hardcoded per sender, rulebook §14): first name, full name, title, the plain-text block that ends every email, and `html`: the HTML signature with the company logo for HTML emails. placeholder: true means a stand-in until the real one is added. Never invent one.",
+    inputSchema: obj(),
+    run: async (ctx) => {
+      const me = await (await getRepositories()).users.findById(ctx.userId);
+      const sig = signatureFor(me?.email, me?.name ?? ctx.userName);
+      return sig ? { ...signatureOut(sig)!, html: signatureHtml(sig) } : NO_SIGNATURE(ctx.userName);
+    },
+  },
+  {
+    name: "list_email_drafts",
+    description:
+      "Emails people drafted in the app from templates, waiting to be sent. Each comes with the lead (email, name), company, the author, subject, body, the author's signature and `email`: the full text to send (body plus signature). Send drafts as written instead of writing your own; only those with ready true. Then mark_email_draft_sent. Status defaults to open drafts.",
+    inputSchema: obj({
+      lead_id: { type: "string", description: "Only drafts for this lead" },
+      status: { type: "string", enum: [...EMAIL_DRAFT_STATUSES], description: "Default: draft (open, not yet sent)" },
+      limit: { type: "number", description: "1 to 50 (default 20)" },
+    }),
+    run: async (ctx, a) => {
+      const status = a.status === undefined ? "draft" : (EMAIL_DRAFT_STATUSES as readonly string[]).includes(a.status as string) ? (a.status as EmailDraftStatus) : null;
+      if (!status) return `status must be one of ${EMAIL_DRAFT_STATUSES.join(", ")}.`;
+      return (await service(EmailDraftService)).forAgent(ctx, { leadId: a.lead_id === undefined ? null : str(a.lead_id, 80), status, limit: Number(a.limit) || 20 });
+    },
+  },
+  {
+    name: "get_email_draft",
+    description: "One email draft by id (from list_email_drafts), with the lead, company, author's signature and the full `email` to send.",
+    inputSchema: obj({ draft_id: { type: "string" } }, ["draft_id"]),
+    run: async (ctx, a) => (await (await service(EmailDraftService)).oneForAgent(ctx, str(a.draft_id, 80))) ?? "That draft wasn't found.",
+  },
+  {
+    name: "mark_email_draft_sent",
+    description: "Record that you sent an email draft (as written, with its signature). It leaves the open list and can't be edited after. This tool does not send anything itself.",
+    write: true,
+    inputSchema: obj({ draft_id: { type: "string" } }, ["draft_id"]),
+    run: async (ctx, a) => {
+      const r = await (await service(EmailDraftService)).markSent(ctx, str(a.draft_id, 80));
+      return r.ok ? "Marked as sent." : r.error;
+    },
   },
 
   // ---------- Users: get / create / update (owners and admins) ----------
@@ -753,7 +807,7 @@ async function handle(msg: Rpc): Promise<Response> {
         protocolVersion: PROTOCOL,
         capabilities: { tools: {} },
         serverInfo: { name: "oxyn-crm", version: "1.0.0" },
-        instructions: "OxynCRM, scoped to one organization: emails logged, the shared lead list, users, follow-ups, templates and the team league. Leads: search_leads / get_lead to read, create_lead and update_lead to write. Companies: list_companies / get_company to read, create_company and update_company to write; a lead's company text and its company_id always match. Outreach runs as two separate jobs. Profiles: get_research_batch gives leads with incomplete profiles and what is missing; save_lead_profile saves what research found, one lead per call. Sending: get_outreach_batch gives only complete, due leads with everything to put in each email; then outreach_draft with the template you choose (send only when ready), check_outreach_email for hand edits, outreach_metrics for results; set_company_services with source links gives the facts. Users (owners/admins only): list_users / get_user to read, create_user (sends back an invite link) and update_user to write. Tools that change things work on one record by id; look the id up first. Nothing is ever deleted or emailed.",
+        instructions: "OxynCRM, scoped to one organization: emails logged, the shared lead list, users, follow-ups, templates and the team league. Leads: search_leads / get_lead to read, create_lead and update_lead to write. Companies: list_companies / get_company to read, create_company and update_company to write; a lead's company text and its company_id always match. Outreach runs as two separate jobs. Profiles: get_research_batch gives leads with incomplete profiles and what is missing; save_lead_profile saves what research found, one lead per call. Sending: get_outreach_batch gives only complete, due leads with everything to put in each email; then outreach_draft with the template you choose (send only when ready), check_outreach_email for hand edits, outreach_metrics for results. Email drafts: people write drafts from templates in the app; list_email_drafts gives each with its full text and its author's signature, send it as written, then mark_email_draft_sent. get_signature gives your own signature; set_company_services with source links gives the facts. Users (owners/admins only): list_users / get_user to read, create_user (sends back an invite link) and update_user to write. Tools that change things work on one record by id; look the id up first. Nothing is ever deleted or emailed.",
       });
     case "ping":
       return reply(id, {});

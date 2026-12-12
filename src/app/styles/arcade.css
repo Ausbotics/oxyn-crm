@@ -197,16 +197,20 @@ th { font-size: 13px; font-weight: 500; }
 .input, input.input, select.input, textarea.input { border-width: 1px; }
 
 @media (min-width: 961px) {
-  .shell { background: var(--a-page); }
+  /* The shell is exactly one window tall; only the main card scrolls, so no page content can drag the sidebar along. */
+  .shell { background: var(--a-page); height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
   .side { background: transparent; border-right: 0; }
 
-  .main {
+  .shell > .main {
     width: auto; max-width: none; margin: 10px 10px 10px 0; box-sizing: border-box;
-    min-height: calc(100vh - 20px);
+    height: calc(100vh - 20px); height: calc(100dvh - 20px); min-height: 0;
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
     padding: 36px max(36px, calc((100% - 1120px) / 2)) 72px;
     background: var(--a-card); border-radius: 16px;
     box-shadow: 0 0 0 1px var(--a-line), 0 1px 3px light-dark(rgba(0, 0, 0, .05), rgba(0, 0, 0, .35));
   }
+  /* .main is a fixed-height flex column now: keep its sections at their full height instead of squeezing them. */
+  .shell > .main > * { flex-shrink: 0; }
   .main .a-card, .main .card, .main .a-tile:not(.a-filled) { box-shadow: none; }
 }
 

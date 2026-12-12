@@ -9,7 +9,7 @@ import { ctxOf, service } from "@/server/services/base";
 import { LeadService } from "@/server/services/lead.service";
 import { PlanLimitError } from "@/server/plans/plan.service";
 
-const FIELDS = ["name", "company", "title", "phone", "website", "city", "country", "industry", "source", "tags", "notes"] as const;
+const FIELDS = ["name", "company", "title", "phone", "website", "linkedin", "city", "country", "industry", "source", "tags", "notes"] as const;
 
 export async function importLeads(_prev: ImportState, form: FormData): Promise<ImportState> {
   const user = await requireUser();

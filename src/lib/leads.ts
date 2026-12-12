@@ -33,6 +33,7 @@ export const LEAD_FIELDS = [
   { key: "title", label: "Job title" },
   { key: "phone", label: "Phone" },
   { key: "website", label: "Website" },
+  { key: "linkedin", label: "LinkedIn" },
   { key: "city", label: "City" },
   { key: "country", label: "Country" },
   { key: "industry", label: "Industry" },

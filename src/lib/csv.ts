@@ -69,6 +69,7 @@ const ALIASES: Record<Exclude<HeaderKind, null>, string[]> = {
   title: ["title", "jobtitle", "position", "role", "designation", "jobrole"],
   phone: ["phone", "mobile", "phonenumber", "contactnumber", "telephone", "tel", "mobilenumber", "cell"],
   website: ["website", "url", "domain", "site", "web", "companywebsite"],
+  linkedin: ["linkedin", "linkedinurl", "linkedinprofile", "linkedinprofileurl", "personlinkedinurl", "li"],
   city: ["city", "town"],
   country: ["country"],
   industry: ["industry", "sector"],

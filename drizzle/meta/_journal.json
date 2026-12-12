@@ -155,6 +155,34 @@
       "when": 1796995679599,
       "tag": "0021_lead_verified",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797100000000,
+      "tag": "0022_email_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797200000000,
+      "tag": "0023_delete_discarded_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797300000000,
+      "tag": "0024_lead_linkedin",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797400000000,
+      "tag": "0025_template_type",
+      "breakpoints": true
     }
   ]
 }
