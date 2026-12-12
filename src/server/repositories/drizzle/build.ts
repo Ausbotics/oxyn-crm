@@ -22,6 +22,7 @@ import { DrizzleShareRepository } from "./share";
 import { DrizzlePaymentStore } from "./payments";
 import { DrizzleStatsRepository } from "./stats";
 import { DrizzleTemplateRepository } from "./template";
+import { DrizzleCelebrationSeenRepository, DrizzleMaintenanceRepository, DrizzlePersonalDataRepository } from "./compliance";
 
 export async function buildDrizzleRepositories(): Promise<Repositories> {
   const db = await getDb();
@@ -46,5 +47,8 @@ export async function buildDrizzleRepositories(): Promise<Repositories> {
     campaigns: new DrizzleCampaignRepository(db),
     goals: new DrizzleGoalRepository(db),
     reports: new DrizzleReportRepository(db),
+    personalData: new DrizzlePersonalDataRepository(db),
+    maintenance: new DrizzleMaintenanceRepository(db),
+    celebrationsSeen: new DrizzleCelebrationSeenRepository(db),
   };
 }

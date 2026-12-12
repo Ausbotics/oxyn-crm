@@ -7,7 +7,11 @@ import { ownedBy } from "./shared";
 export class DrizzleEmailLifecycle implements EmailLifecycle {
   constructor(private readonly db: Db) {}
 
-  async markSent(orgId: string, emailId: string, ownerId: string | null): Promise<string[]> {
+  async markSent(
+    orgId: string,
+    emailId: string,
+    ownerId: string | null,
+  ): Promise<string[]> {
     const db = this.db;
     const sentTime = sql`coalesce(${emails.sentAt}, ${at(new Date())})`;
     const ownersDays = sql`(select ${users.followUpDays} from ${users} where ${users.id} = ${emails.ownerId})`;
@@ -26,19 +30,34 @@ export class DrizzleEmailLifecycle implements EmailLifecycle {
       db
         .update(leads)
         .set({ contactedAt: new Date() })
-        .where(and(eq(leads.orgId, orgId), inArray(leads.emailId, db.select({ id: done.id }).from(done)), isNull(leads.contactedAt), isNotNull(leads.heldAt)))
+        .where(
+          and(
+            eq(leads.orgId, orgId),
+            inArray(leads.emailId, db.select({ id: done.id }).from(done)),
+            isNull(leads.contactedAt),
+            isNotNull(leads.heldAt),
+          ),
+        )
         .returning({ id: leads.id }),
     );
     const rows = await db.with(done, lead).select({ id: done.id }).from(done);
     return rows.map((r) => r.id);
   }
 
-  async markNotSent(orgId: string, emailId: string, ownerId: string | null): Promise<string[]> {
+  async markNotSent(
+    orgId: string,
+    emailId: string,
+    ownerId: string | null,
+  ): Promise<string[]> {
     const db = this.db;
     const done = db.$with("done").as(
       db
         .update(emails)
-        .set({ sentAt: null, status: "draft", followUpAt: sql`CASE WHEN ${emails.followUpDoneAt} is null THEN NULL ELSE ${emails.followUpAt} END` })
+        .set({
+          sentAt: null,
+          status: "draft",
+          followUpAt: sql`CASE WHEN ${emails.followUpDoneAt} is null THEN NULL ELSE ${emails.followUpAt} END`,
+        })
         .where(ownedBy(orgId, emailId, ownerId))
         .returning({ id: emails.id }),
     );
@@ -46,24 +65,48 @@ export class DrizzleEmailLifecycle implements EmailLifecycle {
       db
         .update(leads)
         .set({ contactedAt: null, heldAt: new Date() })
-        .where(and(eq(leads.orgId, orgId), inArray(leads.emailId, db.select({ id: done.id }).from(done)), isNotNull(leads.contactedAt)))
+        .where(
+          and(
+            eq(leads.orgId, orgId),
+            inArray(leads.emailId, db.select({ id: done.id }).from(done)),
+            isNotNull(leads.contactedAt),
+          ),
+        )
         .returning({ id: leads.id }),
     );
     const rows = await db.with(done, lead).select({ id: done.id }).from(done);
     return rows.map((r) => r.id);
   }
 
-  async delete(orgId: string, emailId: string, ownerId: string | null): Promise<boolean> {
+  async delete(
+    orgId: string,
+    emailId: string,
+    ownerId: string | null,
+  ): Promise<boolean> {
     const db = this.db;
     const allowed = ownedBy(orgId, emailId, ownerId);
     const freed = db.$with("freed").as(
       db
         .update(leads)
         .set({ heldBy: null, heldAt: null, emailId: null })
-        .where(and(eq(leads.orgId, orgId), eq(leads.emailId, emailId), isNull(leads.contactedAt), exists(db.select({ one: sql`1` }).from(emails).where(allowed))))
+        .where(
+          and(
+            eq(leads.orgId, orgId),
+            eq(leads.emailId, emailId),
+            isNull(leads.contactedAt),
+            exists(
+              db
+                .select({ one: sql`1` })
+                .from(emails)
+                .where(allowed),
+            ),
+          ),
+        )
         .returning({ id: leads.id }),
     );
-    const gone = db.$with("gone").as(db.delete(emails).where(allowed).returning({ id: emails.id }));
+    const gone = db
+      .$with("gone")
+      .as(db.delete(emails).where(allowed).returning({ id: emails.id }));
     const rows = await db.with(freed, gone).select({ id: gone.id }).from(gone);
     return rows.length > 0;
   }

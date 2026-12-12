@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import { banUser, deleteUserForever, makeResetLinkForUser, prepareViewAs, setPlatformRole } from "@/app/admin/admin-actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -17,7 +18,7 @@ export function UserActions({ id, name, banned, role, isMe, active }: { id: stri
   const [, startTransition] = useTransition();
   const [shownRole, showRole] = useOptimistic<PlatformRole, PlatformRole>(role, (_before, next) => next);
   const [asking, setAsking] = useState<PlatformRole | null>(null);
-  const roleBox = useRef<HTMLSelectElement>(null);
+  const roleBox = useRef<HTMLButtonElement>(null);
 
   if (isMe) return <span className="adm-muted">That&apos;s you</span>;
 
@@ -42,7 +43,7 @@ export function UserActions({ id, name, banned, role, isMe, active }: { id: stri
     setBusy("view");
     try {
       const r = await prepareViewAs(id);
-      const problem = r.error ?? (await viewAs(id));
+      const problem = r.error ?? (await viewAs());
       if (problem) {
         setBusy("");
         setError(problem);
@@ -73,10 +74,19 @@ export function UserActions({ id, name, banned, role, isMe, active }: { id: stri
     <div className="adm-acts" data-tour="admin-user-acts">
       <label className="adm-role">
         <span className="sr-only">Platform role of {name}</span>
-        <select ref={roleBox} className="input role-select" value={asking ?? shownRole} disabled={busy !== ""} onChange={(e) => pickRole(e.target.value as PlatformRole)}>
-          <option value="user">Normal user</option>
-          <option value="superadmin">Platform admin</option>
-        </select>
+        <Select
+          ref={roleBox}
+          size="sm"
+          aria-label="Platform role"
+          value={asking ?? shownRole}
+          disabled={busy !== ""}
+          menuMinWidth={170}
+          onChange={(v) => pickRole(v as PlatformRole)}
+          options={[
+            { value: "user", label: "Normal user" },
+            { value: "superadmin", label: "Platform admin", hint: "Full access to every organization" },
+          ]}
+        />
       </label>
       {banned ? (
         <button type="button" className="btn btn-sm" data-tip="Lets them sign in again" onClick={() => act("ban", () => banUser(id, false))} disabled={busy !== ""} aria-busy={busy === "ban" || undefined}>

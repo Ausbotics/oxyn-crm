@@ -8,15 +8,22 @@ import type { LastSent } from "@/lib/lead-claim";
 import { ctxOf, service } from "@/server/services/base";
 import { EmailService } from "@/server/services/email.service";
 import { FollowUpService } from "@/server/services/follow-up.service";
+import { logError } from "@/lib/log";
 
 function text(form: FormData, key: string): string {
   const v = form.get(key);
   return typeof v === "string" ? v.trim() : "";
 }
 
-export type TrackState = { errors?: { recipient?: string; notes?: string }; message?: string };
+export type TrackState = {
+  errors?: { recipient?: string; notes?: string };
+  message?: string;
+};
 
-export async function createEmail(_prev: TrackState, form: FormData): Promise<TrackState> {
+export async function createEmail(
+  _prev: TrackState,
+  form: FormData,
+): Promise<TrackState> {
   const user = await requireUser();
   try {
     const emails = await service(EmailService);
@@ -38,12 +45,17 @@ export async function createEmail(_prev: TrackState, form: FormData): Promise<Tr
     return { errors: r.errors, message: r.message };
   } catch (err) {
     if (isRedirectError(err)) throw err;
-    console.error("[emails] could not save email", err);
-    return { message: "Couldn't save just now. Nothing was lost, so please try again." };
+    logError("[emails] could not save email", err);
+    return {
+      message: "Couldn't save just now. Nothing was lost, so please try again.",
+    };
   }
 }
 
-export async function trackSettings(): Promise<{ auto: boolean; days: number }> {
+export async function trackSettings(): Promise<{
+  auto: boolean;
+  days: number;
+}> {
   const user = await requireUser();
   return (await service(EmailService)).trackSettings(ctxOf(user));
 }
@@ -55,14 +67,16 @@ export async function findLastSent(address: string): Promise<LastSent> {
 
 export async function markSent(emailId: string) {
   const user = await requireUser();
-  if (!(await (await service(EmailService)).markSent(ctxOf(user), emailId))) redirect("/");
+  if (!(await (await service(EmailService)).markSent(ctxOf(user), emailId)))
+    redirect("/");
   revalidatePath(`/emails/${emailId}`);
   revalidatePath("/leads");
 }
 
 export async function markNotSent(emailId: string) {
   const user = await requireUser();
-  if (!(await (await service(EmailService)).markNotSent(ctxOf(user), emailId))) redirect("/");
+  if (!(await (await service(EmailService)).markNotSent(ctxOf(user), emailId)))
+    redirect("/");
   revalidatePath(`/emails/${emailId}`);
   revalidatePath("/leads");
 }

@@ -3,7 +3,9 @@ import type { LeadCounts } from "@/server/repositories/contracts/lead";
 import { Bolt } from "./LeadIcons";
 import { nf } from "./lead-format";
 
-const PAY = [{ n: 1, label: "You log the email", pts: POINTS_SENT, c: "a-c-blue" }];
+const PAY = [
+  { n: 1, label: "You log the email", pts: POINTS_SENT, c: "a-c-blue" },
+];
 
 export function LeadPayNote() {
   return (

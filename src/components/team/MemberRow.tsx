@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import Link from "next/link";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import { changeRole, makeResetLink, removeMember, setActive } from "@/app/team-actions";
@@ -26,7 +27,7 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
   const [error, setError] = useState("");
   const [saving, startTransition] = useTransition();
   const [asking, setAsking] = useState<Role | null>(null);
-  const roleBox = useRef<HTMLSelectElement>(null);
+  const roleBox = useRef<HTMLButtonElement>(null);
 
   if (gone) return null;
 
@@ -129,13 +130,16 @@ export function MemberRow({ m, isMe, myRole, owners }: { m: Member; isMe: boolea
         {canChangeRole ? (
           <label className="role-pick act-role" data-tour="team-role">
             <span className="sr-only">Role of {shown.name}</span>
-            <select ref={roleBox} className="input role-select" value={asking ?? role} disabled={saving} onChange={(e) => pickRole(e.target.value as Role)}>
-              {(roleChoices.includes(role) ? roleChoices : [role, ...roleChoices]).map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABEL[r]}
-                </option>
-              ))}
-            </select>
+            <Select
+              ref={roleBox}
+              size="sm"
+              aria-label="Role"
+              value={asking ?? role}
+              disabled={saving}
+              menuMinWidth={150}
+              onChange={(v) => pickRole(v as Role)}
+              options={(roleChoices.includes(role) ? roleChoices : [role, ...roleChoices]).map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
+            />
           </label>
         ) : (
           <span className="act-role role-fixed" data-tour="team-role-fixed" data-tip={lastOwner ? "Every organization needs an owner" : undefined}>

@@ -34,8 +34,8 @@ export function PaceCard({ times, olderSends }: { times: string[]; olderSends: b
       ) : !pace.any ? (
         <p className="h-trend-empty">
           {olderSends
-            ? "Nothing sent in the last 8 weeks. Log an email to get going again."
-            : "Nothing sent yet. Once you send emails, each week shows up here, along with how this week compares with your usual."}
+            ? "Nothing sent in 8 weeks."
+            : "Nothing sent yet. Weekly totals show here."}
         </p>
       ) : (
         <PaceBody pace={pace} />
@@ -63,8 +63,8 @@ function PaceBody({ pace }: { pace: Pace }) {
       </div>
       <p className="h-trend-sub">
         {usual !== null
-          ? `By ${pace.pointLabel} you have usually sent ${formatCount(usual)}, on average over your last ${pace.usualWeeks === 1 ? "week" : `${pace.usualWeeks} weeks`}.`
-          : "After your first full week, you'll see how each week compares with your usual."}
+          ? `Usually ${formatCount(usual)} by ${pace.pointLabel} (last ${pace.usualWeeks === 1 ? "week" : `${pace.usualWeeks} weeks`}).`
+          : "Comparison starts after your first full week."}
       </p>
 
       <div className="h-pace" role="img" aria-label={summary}>

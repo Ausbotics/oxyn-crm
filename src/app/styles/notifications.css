@@ -13,7 +13,7 @@
 .shell[data-side="closed"] .nt-bell[data-tip]::after { left: calc(100% + 10px); }
 
 .nt-panel {
-  position: fixed; z-index: 80; width: min(380px, calc(100vw - 24px)); max-height: min(440px, calc(100vh - 24px));
+  position: fixed; z-index: 80; width: min(380px, calc(100vw - 24px)); max-height: min(440px, calc(100vh - 24px)); max-height: min(440px, calc(100dvh - 24px));
   display: flex; flex-direction: column; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 16px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, .16); overflow: hidden; animation: nt-panel-in .14s ease-out;
 }
@@ -62,7 +62,15 @@ a.nt-item:hover, button.nt-item:hover { background: var(--a-sunken); }
 .nt-row:hover .nt-acts, .nt-acts:focus-within { opacity: 1; }
 .nt-act.btn { width: 32px; height: 32px; padding: 0; }
 .nt-more { padding: 14px; display: flex; justify-content: center; border-top: 1px solid var(--a-line-soft); }
-@media (max-width: 600px) { .nt-acts { opacity: 1; } }
+@media (max-width: 600px), (hover: none) { .nt-acts { opacity: 1; } }
+/* Below desktop the panel opens under the top bar, so keep its bottom on screen. */
+@media (max-width: 960px) { .nt-panel { max-height: min(440px, calc(100dvh - 80px)); } }
+@media (pointer: coarse) {
+  .nt-act.btn { width: 44px; height: 44px; }
+  .nt-link { min-height: 44px; padding: 4px 10px; }
+  .nt-chip { min-height: 44px; }
+  .nt-all { padding-block: 13px; }
+}
 @media (prefers-reduced-motion: reduce) { .nt-badge, .nt-pop svg, .nt-panel { animation: none; } }
 
 .nt-bell[aria-expanded="true"]::after { display: none !important; }

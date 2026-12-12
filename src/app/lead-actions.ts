@@ -10,6 +10,7 @@ import { ctxOf, service } from "@/server/services/base";
 import { InteractionService } from "@/server/services/interaction.service";
 import { LeadDenied, LeadService } from "@/server/services/lead.service";
 import { PlanLimitError } from "@/server/plans/plan.service";
+import { logError } from "@/lib/log";
 
 const TAKEN = "That email is already in your organization's lead list.";
 const BAD_EMAIL = "That email address doesn't look right. It should look like priya@acme.com.";
@@ -63,7 +64,7 @@ export async function addLead(_prev: LeadFormState, form: FormData): Promise<Lea
     if ((await leads.add(ctx, input)) === "taken") return { error: TAKEN, field: "email", values };
   } catch (err) {
     if (err instanceof PlanLimitError) return { error: err.message, values };
-    console.error("[oxyn] could not add lead", err);
+    logError("[oxyn] could not add lead", err);
     return { error: TRY_AGAIN, values };
   }
   revalidatePath("/leads");
@@ -81,7 +82,7 @@ export async function updateLead(leadId: string, _prev: LeadFormState, form: For
     if (res === "locked") return { error: LOCKED, field: "email", values };
     if (res === "missing") return { error: "That lead is no longer in the list.", values };
   } catch (err) {
-    console.error("[oxyn] could not update lead", err);
+    logError("[oxyn] could not update lead", err);
     return { error: TRY_AGAIN, values };
   }
   revalidatePath("/leads");
@@ -165,7 +166,7 @@ export async function logInteraction(leadId: string, _prev: InteractionFormState
   try {
     r = await (await service(InteractionService)).log(ctx, leadId, { channel: form.get("channel"), note: form.get("note"), on: form.get("on"), remindOn: form.get("remindOn"), requestId: form.get("requestId") });
   } catch (err) {
-    console.error("[oxyn] could not log touchpoint", err);
+    logError("[oxyn] could not log touchpoint", err);
     return { error: TRY_AGAIN };
   }
   if (r !== "saved") return { error: INTERACTION_ERRORS[r] };

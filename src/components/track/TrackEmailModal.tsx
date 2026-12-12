@@ -15,10 +15,10 @@ export function TrackEmailModal() {
       title={followUp ? `Follow-up ${followUp.step} to ${followUp.name}` : "Log an email"}
       description={
         followUp
-          ? "Note down the next email you send to the same person in Gmail. It's joined to your earlier email."
+          ? "Log the next email you sent to the same person."
           : lead
-            ? "Note down the email you send this lead from Gmail. They're held for you once you save, and you'll get points and a reminder to follow up."
-            : "Note down an email you send from Gmail. You'll get points and a reminder to follow up."
+            ? "Log the email you sent this lead."
+            : "Log an email you sent from Gmail."
       }
       size="full"
       action={t.action}
@@ -32,7 +32,7 @@ export function TrackEmailModal() {
       submitLabel="Log email"
       pendingText="Saving…"
       error={fresh ? state.message : undefined}
-      note={`Earns ${POINTS_SENT} point once sent.`}
+      note={`+${POINTS_SENT} point`}
     >
       <TrackEmailForm t={t} />
     </FormModal>

@@ -3,6 +3,9 @@ export interface ResetLinkRepository {
 }
 
 export interface RateLimitRepository {
-  hit(id: string, windowSeconds: number): Promise<{ count: number; secondsLeft: number }>;
+  hit(
+    id: string,
+    windowSeconds: number,
+  ): Promise<{ count: number; secondsLeft: number }>;
   purgeEnded(idPrefix: string): Promise<void>;
 }

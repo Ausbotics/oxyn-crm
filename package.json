@@ -8,12 +8,14 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
     "@dodopayments/nextjs": "0.3.10",
     "@electric-sql/pglite": "^0.5.16",
     "@neondatabase/serverless": "^1.2.1",
+    "@tabler/icons-react": "^3.57.0",
     "bcryptjs": "^3.0.3",
     "better-auth": "^1.7.29",
     "date-fns": "^4.4.0",

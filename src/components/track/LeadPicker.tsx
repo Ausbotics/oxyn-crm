@@ -18,14 +18,7 @@ export function LeadPicker({ lead, followUp, onDrop }: { lead: LeadPick | null; 
           </div>
         </>
       )}
-      {followUp && (
-        <>
-          <input type="hidden" name="followUpOf" value={followUp.parentId} />
-          <div className="modal-lead">
-            <span className="small">Follow-up {followUp.step} to {followUp.name}</span>
-          </div>
-        </>
-      )}
+      {followUp && <input type="hidden" name="followUpOf" value={followUp.parentId} />}
     </>
   );
 }

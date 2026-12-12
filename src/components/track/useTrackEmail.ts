@@ -31,17 +31,17 @@ function helperText(o: {
   last: LastSent | null | undefined;
 }): string {
   const { followUp, lead, kind, reminder, address, looking, lookupReady, lookFailed, last } = o;
-  if (followUp) return `Follow-up ${followUp.step} to ${followUp.name}${followUp.subject?.trim() ? ` · after “${followUp.subject.trim()}”` : ""}`;
+  if (followUp) return followUp.subject?.trim() ? `After “${followUp.subject.trim()}”` : "";
   if (lead || kind === "new") {
     if (!reminder) return "";
-    if (!reminder.auto) return "No follow-up reminder (you turned it off in Settings)";
-    return `We'll remind you to follow up in ${reminder.days} ${reminder.days === 1 ? "day" : "days"}.`;
+    if (!reminder.auto) return "Follow-up reminders are off in Settings.";
+    return `Reminder in ${reminder.days} ${reminder.days === 1 ? "day" : "days"}.`;
   }
-  if (!isEmail(address)) return "Type their email address and we'll find your earlier email to them.";
-  if (lookFailed) return "Couldn't look that up. Click out of the address box to try again.";
-  if (looking || !lookupReady) return "Looking for your earlier email…";
+  if (!isEmail(address)) return "Enter an address to check for an earlier email.";
+  if (lookFailed) return "Lookup failed. Click out of the field to retry.";
+  if (looking || !lookupReady) return "Checking for an earlier email…";
   if (last) return `Follow-up ${last.step + 1} to ${last.name}${last.subject?.trim() ? ` · after “${last.subject.trim()}”` : ""}`;
-  return "You haven't emailed this person yet, so this will be a new email";
+  return "No earlier email, so this is a new one.";
 }
 
 export function useTrackEmail() {

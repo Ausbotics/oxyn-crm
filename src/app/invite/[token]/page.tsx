@@ -65,7 +65,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           </span>
         </div>
         <form action={logout}>
-          <input type="hidden" name="next" value={`/invite/${invite.id}`} />
+          <input type="hidden" name="next" value={`/invite/${token}`} />
           <button type="submit" className="btn btn-primary btn-lg auth-wide-btn">
             Sign out and continue
           </button>

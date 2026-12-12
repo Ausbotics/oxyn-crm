@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { SubmitButton } from "./SubmitButton";
 
 export function FormModal({
@@ -57,29 +63,62 @@ export function FormModal({
         pressedOnBackdrop.current = false;
       }}
     >
-      <form noValidate action={action} onSubmit={onSubmit} className="modal-form">
+      <form
+        noValidate
+        action={action}
+        onSubmit={onSubmit}
+        className="modal-form"
+      >
         <header className="modal-head">
           <div className="modal-titles">
             <h2 id={titleId}>{title}</h2>
             {description && <p className="modal-desc">{description}</p>}
           </div>
-          <button type="button" className="btn btn-quiet modal-x" aria-label="Close" onClick={onClose}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <button
+            type="button"
+            className="btn btn-quiet modal-x"
+            aria-label="Close"
+            onClick={onClose}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
         </header>
-        <div className="modal-body" data-tour="modal-body">{children}</div>
+        <div className="modal-body" data-tour="modal-body">
+          {children}
+        </div>
         <footer className="modal-foot" data-tour="modal-foot">
           {error ? (
-            <p className="modal-error" role="alert">{error}</p>
+            <p className="modal-error" role="alert">
+              {error}
+            </p>
           ) : (
-            <p className="modal-note"><span className="req" aria-hidden="true">*</span> Required{note ? <span className="modal-note-more">. {note}</span> : null}</p>
+            <p className="modal-note">
+              <span className="req" aria-hidden="true">
+                *
+              </span>{" "}
+              Required
+              {note ? <span className="modal-note-more">. {note}</span> : null}
+            </p>
           )}
           <button type="button" className="a-btn a-btn-ghost" onClick={onClose}>
             Cancel
           </button>
-          <SubmitButton className="a-btn" pendingText={pendingText} disabled={submitDisabled}>
+          <SubmitButton
+            className="a-btn"
+            pendingText={pendingText}
+            disabled={submitDisabled}
+          >
             {submitLabel}
           </SubmitButton>
         </footer>
@@ -88,7 +127,15 @@ export function FormModal({
   );
 }
 
-export function FormSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+export function FormSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
   return (
     <section className="form-section">
       <header>
@@ -100,6 +147,12 @@ export function FormSection({ title, description, children }: { title: string; d
   );
 }
 
-export function FormRow({ columns = 2, children }: { columns?: 2 | 3; children: ReactNode }) {
+export function FormRow({
+  columns = 2,
+  children,
+}: {
+  columns?: 2 | 3;
+  children: ReactNode;
+}) {
   return <div className={`form-row form-row-${columns}`}>{children}</div>;
 }

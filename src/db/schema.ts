@@ -10,6 +10,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -47,8 +48,6 @@ export const users = pgTable(
     banReason: text("ban_reason"),
     banExpires: ts("ban_expires"),
     active: boolean("active").notNull().default(true),
-    lastIp: text("last_ip"),
-    lastIpAt: ts("last_ip_at"),
     onboardedAt: ts("onboarded_at"),
     followUpAuto: boolean("follow_up_auto").notNull().default(true),
     followUpDays: integer("follow_up_days").notNull().default(3),
@@ -56,6 +55,9 @@ export const users = pgTable(
     dailyGoal: integer("daily_goal").notNull().default(3),
     seenGuides: text("seen_guides").array().notNull().default(sql`'{}'::text[]`),
     notifyPrefs: jsonb("notify_prefs").$type<NotifyPrefs>().notNull().default(sql`'{}'::jsonb`),
+    // When this person agreed to the Terms and Privacy Policy, and which version.
+    termsAcceptedAt: ts("terms_accepted_at"),
+    termsVersion: text("terms_version"),
   },
   (t) => [
     check("users_role_check", sql`${t.role} in (${list(PLATFORM_ROLES)})`),
@@ -168,11 +170,13 @@ export const invitations = pgTable(
     email: text("email").notNull(),
     role: text("role").notNull().default("member"),
     status: text("status").notNull().default("pending"),
-    teamId: text("team_id"),
     inviterId: text("inviter_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     expiresAt: ts("expires_at").notNull(),
+    // The invite link's token: SHA-256 for lookups, and encrypted so the Team page can show the link again.
+    tokenHash: text("token_hash").unique(),
+    tokenSealed: text("token_sealed"),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [index("invitations_org_idx").on(t.organizationId, t.status), index("invitations_email_idx").on(sql`lower(${t.email})`)],
@@ -188,6 +192,7 @@ export const emails = pgTable(
     ownerId: text("owner_id")
       .notNull()
       .references(() => users.id),
+    // SHA-256 of the old link-forwarding token; the raw token is never stored.
     token: text("token").notNull().unique(),
     recipientEmail: text("recipient_email").notNull(),
     recipientName: text("recipient_name"),
@@ -195,7 +200,9 @@ export const emails = pgTable(
     status: text("status", { enum: STATUSES }).notNull().default("draft"),
     createdAt: ts("created_at").notNull().defaultNow(),
     sentAt: ts("sent_at"),
+    // Legacy share link: `shareToken` is encrypted, `shareTokenHash` is used for lookups.
     shareToken: text("share_token"),
+    shareTokenHash: text("share_token_hash"),
     notes: text("notes"),
     threadId: text("thread_id"),
     step: integer("step").notNull().default(1),
@@ -207,9 +214,8 @@ export const emails = pgTable(
   (t) => [
     check("emails_status_check", sql`${t.status} in (${list(STATUSES)})`),
     index("emails_owner_recent_idx").on(t.ownerId, sql`coalesce(${t.sentAt}, ${t.createdAt}) desc`),
-    index("emails_owner_status_idx").on(t.ownerId, t.status),
-    index("emails_org_recent_idx").on(t.orgId, sql`coalesce(${t.sentAt}, ${t.createdAt}) desc`),
     uniqueIndex("emails_share_idx").on(t.shareToken).where(sql`${t.shareToken} is not null`),
+    uniqueIndex("emails_share_hash_idx").on(t.shareTokenHash).where(sql`${t.shareTokenHash} is not null`),
     foreignKey({ columns: [t.threadId], foreignColumns: [t.id], name: "emails_thread_id_emails_id_fk" }).onDelete("set null"),
     check("emails_follow_up_if_check", sql`${t.followUpIf} in (${list(FOLLOW_UP_RULES)})`),
     index("emails_follow_up_idx").on(t.ownerId, t.followUpAt).where(sql`${t.followUpAt} is not null and ${t.followUpDoneAt} is null`),
@@ -452,7 +458,9 @@ export const shares = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     kind: text("kind", { enum: SHARE_KINDS }).notNull(),
     targetId: text("target_id"),
+    // `token` holds the link token encrypted (secret-box); lookups use `tokenHash` (SHA-256).
     token: text("token").unique(),
+    tokenHash: text("token_hash").unique(),
     recipientUserId: text("recipient_user_id").references(() => users.id, { onDelete: "cascade" }),
     message: text("message"),
     expiresAt: ts("expires_at"),
@@ -473,22 +481,26 @@ export const auditLogs = pgTable(
   "audit_logs",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
-    orgId: text("org_id").references(() => organizations.id, { onDelete: "cascade" }),
+    // No foreign key on purpose: the audit trail must outlive the organization it describes.
+    orgId: text("org_id"),
     actorId: text("actor_id").references(() => users.id, { onDelete: "set null" }),
     action: text("action").notNull(),
     targetType: text("target_type"),
     targetId: text("target_id"),
     meta: jsonb("meta").$type<Record<string, unknown>>(),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
-  (t) => [index("audit_logs_org_recent_idx").on(t.orgId, sql`${t.createdAt} desc`)],
+  (t) => [index("audit_logs_created_idx").on(t.createdAt), index("audit_logs_org_recent_idx").on(t.orgId, sql`${t.createdAt} desc`)],
 );
 
 export const payCustomers = pgTable(
   "pay_customers",
   {
     id: text("id").primaryKey(),
-    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    // No foreign key: billing records are kept for tax and accounting after the organization is deleted.
+    orgId: text("org_id").notNull(),
     provider: text("provider").notNull(),
     email: text("email").notNull(),
     name: text("name"),
@@ -501,7 +513,8 @@ export const payPayments = pgTable(
   "pay_payments",
   {
     id: text("id").primaryKey(),
-    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    // No foreign key: billing records are kept for tax and accounting after the organization is deleted.
+    orgId: text("org_id").notNull(),
     provider: text("provider").notNull(),
     customerId: text("customer_id"),
     amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
@@ -521,7 +534,7 @@ export const payRefunds = pgTable(
   "pay_refunds",
   {
     id: text("id").primaryKey(),
-    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    orgId: text("org_id").notNull(),
     paymentId: text("payment_id").notNull(),
     amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
     currency: text("currency").notNull(),
@@ -536,7 +549,8 @@ export const paySubscriptions = pgTable(
   "pay_subscriptions",
   {
     id: text("id").primaryKey(),
-    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    // No foreign key: billing records are kept for tax and accounting after the organization is deleted.
+    orgId: text("org_id").notNull(),
     provider: text("provider").notNull(),
     customerId: text("customer_id").notNull(),
     planId: text("plan_id").notNull(),
@@ -556,3 +570,25 @@ export const payWebhookEvents = pgTable("pay_webhook_events", {
   provider: text("provider").notNull(),
   processedAt: ts("processed_at").notNull().defaultNow(),
 }, (t) => [index("pay_webhook_events_processed_idx").on(t.processedAt)]);
+
+/** Daily/weekly celebration animations: once one has played for a period, it never plays again for it. */
+export const CELEBRATIONS_SEEN_KINDS = ["streak", "goals", "medal"] as const;
+export type SeenCelebrationKind = (typeof CELEBRATIONS_SEEN_KINDS)[number];
+
+export const celebrationsSeen = pgTable(
+  "celebrations_seen",
+  {
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    // streak = today's streak animation, goals = today's achievement (daily goals met), medal = last week's medal.
+    kind: text("kind", { enum: CELEBRATIONS_SEEN_KINDS }).notNull(),
+    // The day (YYYY-MM-DD, the person's local day) or, for medals, the week's Monday (YYYY-MM-DD).
+    period: date("period", { mode: "string" }).notNull(),
+    seenAt: ts("seen_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "celebrations_seen_pk", columns: [t.userId, t.orgId, t.kind, t.period] }),
+    check("celebrations_seen_kind_check", sql`${t.kind} in (${list(CELEBRATIONS_SEEN_KINDS)})`),
+    index("celebrations_seen_at_idx").on(t.seenAt),
+  ],
+);

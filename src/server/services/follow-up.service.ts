@@ -7,7 +7,14 @@ import type { Ctx } from "./base";
 export const DUE_LIST_LIMIT = 50;
 const DAY = 86_400_000;
 
-export const asDue = (r: { id: string; email: string; name: string | null; subject: string | null; dueAt: Date; step: number }): DueItem => ({
+export const asDue = (r: {
+  id: string;
+  email: string;
+  name: string | null;
+  subject: string | null;
+  dueAt: Date;
+  step: number;
+}): DueItem => ({
   ...r,
   dueAt: r.dueAt.toISOString(),
 });
@@ -19,31 +26,66 @@ export class FollowUpService {
     const when = new Date(at);
     const now = Date.now();
     if (Number.isNaN(when.getTime())) return false;
-    if (when.getTime() < now - 2 * DAY || when.getTime() > now + 730 * DAY) return false;
-    return this.repos.emails.setFollowUp(ctx.orgId, ctx.userId, emailId, "always", when);
+    if (when.getTime() < now - 2 * DAY || when.getTime() > now + 730 * DAY)
+      return false;
+    return this.repos.emails.setFollowUp(
+      ctx.orgId,
+      ctx.userId,
+      emailId,
+      "always",
+      when,
+    );
   }
 
   async snooze(ctx: Ctx, emailId: string, days: number): Promise<boolean> {
     if (days !== 1 && days !== 3) return false;
-    return this.repos.emails.snoozeFollowUp(ctx.orgId, ctx.userId, emailId, new Date(Date.now() + days * DAY));
+    return this.repos.emails.snoozeFollowUp(
+      ctx.orgId,
+      ctx.userId,
+      emailId,
+      new Date(Date.now() + days * DAY),
+    );
   }
 
   async done(ctx: Ctx, emailId: string): Promise<boolean> {
     return this.repos.emails.doneFollowUp(ctx.orgId, ctx.userId, emailId);
   }
 
-  async due(ctx: Pick<Ctx, "orgId" | "userId">, opts: { now?: Date; limit?: number } = {}): Promise<DueItem[]> {
-    const rows = await this.repos.emails.listDue(ctx.orgId, ctx.userId, opts.now ?? new Date(), opts.limit ?? DUE_LIST_LIMIT);
+  async due(
+    ctx: Pick<Ctx, "orgId" | "userId">,
+    opts: { now?: Date; limit?: number } = {},
+  ): Promise<DueItem[]> {
+    const rows = await this.repos.emails.listDue(
+      ctx.orgId,
+      ctx.userId,
+      opts.now ?? new Date(),
+      opts.limit ?? DUE_LIST_LIMIT,
+    );
     return rows.map(asDue);
   }
 
-  async onTime(ctx: Pick<Ctx, "orgId" | "userId">, now: Date = new Date()): Promise<string[]> {
-    const rows = await this.repos.emails.onTimeFollowUps(ctx.orgId, ctx.userId, new Date(now.getTime() - 2 * DAY));
+  async onTime(
+    ctx: Pick<Ctx, "orgId" | "userId">,
+    now: Date = new Date(),
+  ): Promise<string[]> {
+    const rows = await this.repos.emails.onTimeFollowUps(
+      ctx.orgId,
+      ctx.userId,
+      new Date(now.getTime() - 2 * DAY),
+    );
     return rows.map((t) => t.toISOString());
   }
 
-  async followThrough(ctx: Pick<Ctx, "orgId" | "userId">, now: Date = new Date()): Promise<FollowThrough> {
-    const r = await this.repos.stats.followThrough(ctx.orgId, ctx.userId, new Date(now.getTime() - FOLLOW_THROUGH_DAYS * DAY), now);
+  async followThrough(
+    ctx: Pick<Ctx, "orgId" | "userId">,
+    now: Date = new Date(),
+  ): Promise<FollowThrough> {
+    const r = await this.repos.stats.followThrough(
+      ctx.orgId,
+      ctx.userId,
+      new Date(now.getTime() - FOLLOW_THROUGH_DAYS * DAY),
+      now,
+    );
     const waiting = Math.max(0, r.started - r.followedUp1);
     const closed = Math.max(0, waiting - r.drafted - r.due - r.upcoming);
     return {

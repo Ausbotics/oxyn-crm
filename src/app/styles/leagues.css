@@ -14,15 +14,56 @@
 .lg-badge[data-state="later"] { filter: saturate(.55); opacity: .5; }
 .lg-badge[data-state="next"] { filter: saturate(.8); opacity: .8; }
 
-.lg-path { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 6px; margin: 14px 0 0; padding: 0; list-style: none; }
-.lg-step { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border: 1px solid transparent; border-radius: 12px; text-align: center; }
+.lg-card { border-radius: 24px; }
+.lg-now { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 14px 16px; border-radius: 20px; background: var(--a-sunken); }
+.lg-now-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lg-now-text b { font-family: var(--font-game); font-size: 20px; font-weight: 600; color: var(--a-ink); }
+.lg-now-text span { font-size: 13px; color: var(--a-ink-3); }
+
+.lg-path { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.lg-step { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 10px; border: 1px solid transparent; border-radius: 999px; }
 .lg-step[aria-current="step"] { border-color: var(--a-sel-line); background: var(--a-sel-wash); }
-.lg-step-name { font-size: 13px; font-weight: 500; color: var(--a-ink); font-family: var(--font-game); }
+.lg-step-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; color: var(--a-ink); font-family: var(--font-game); }
 .lg-step[data-state="later"] .lg-step-name { color: var(--a-ink-3); }
-.lg-step-sub { font-size: 12px; color: var(--a-ink-3); }
+.lg-step-sub { font-size: 12px; color: var(--a-ink-3); white-space: nowrap; }
+.lg-pips { display: inline-flex; gap: 4px; }
+.lg-pips i { width: 8px; height: 8px; border-radius: 50%; background: var(--a-track); }
+.lg-pips i[data-on] { background: var(--a-ink-2); }
+
+@media (max-width: 420px) {
+  .lg-step { flex-wrap: wrap; row-gap: 2px; border-radius: 18px; }
+  .lg-step-name { overflow-wrap: anywhere; }
+  .lg-step-sub { order: 5; flex-basis: 100%; padding-left: 42px; }
+  .lg-now { padding: 12px; gap: 12px; }
+}
 
 .lg-inline { display: inline-flex; align-items: center; margin-left: 6px; }
 
 .h-league { display: inline-flex; align-items: center; gap: 8px; }
 .h-league .lg-badge { background: rgba(255, 255, 255, .92); border-radius: 10px; padding: 3px 4px; box-sizing: content-box; }
 .h-league-name { font-family: var(--font-game); font-weight: 500; font-size: 15px; }
+
+/* Micro-interactions */
+.lg-badge { transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), filter .2s, opacity .2s; }
+.lg-now .lg-badge { animation: lg-float 4s ease-in-out infinite; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .14)); }
+.lg-now { transition: background-color .2s; }
+.lg-step { transition: background-color .15s, border-color .15s, transform .15s cubic-bezier(.2, .7, .3, 1); animation: lg-in .4s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.lg-step:active { transform: scale(.985); }
+.lg-step-name { transition: color .15s; }
+.lg-pips i { transition: background-color .2s, transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.lg-pips i[data-on] { animation: lg-pop .45s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(var(--i, 0) * 40ms + 200ms); }
+.lg-step[aria-current="step"] .lg-pips i[data-on]:last-child { box-shadow: 0 0 0 3px color-mix(in oklab, var(--a-ink-2) 22%, transparent); }
+@media (hover: hover) {
+  .lg-step:hover { background: var(--a-sunken); }
+  .lg-step[aria-current="step"]:hover { background: var(--a-sel-wash); }
+  .lg-step:hover .lg-badge { transform: translateY(-2px) scale(1.12) rotate(-3deg); }
+  .lg-step[data-state="later"]:hover .lg-badge { opacity: .85; filter: saturate(.85); }
+  .lg-step[data-state="later"]:hover .lg-step-name { color: var(--a-ink); }
+}
+@keyframes lg-float { 50% { transform: translateY(-3px); } }
+@keyframes lg-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes lg-pop { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .lg-now .lg-badge, .lg-step, .lg-pips i[data-on] { animation: none; }
+  .lg-badge, .lg-step { transition: none; }
+}

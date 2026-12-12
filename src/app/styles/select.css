@@ -1,0 +1,70 @@
+/* Select (src/components/Select.tsx): the trigger looks like .input; the popup is a floating card in the top layer. */
+.sel {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  text-align: left; cursor: pointer; padding: 0 12px 0 14px;
+}
+.sel:disabled { cursor: not-allowed; opacity: .6; }
+.sel:focus-visible { outline: 2px solid var(--a-focus); outline-offset: 1px; border-color: var(--a-focus); }
+.sel[data-open] { border-color: var(--a-focus); }
+.sel-sm { height: 32px; padding: 0 8px 0 10px; font-size: var(--fs-small); font-weight: 500; border-radius: 10px; width: auto; }
+.sel-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel-placeholder { color: var(--ink-3); }
+.sel-chev { flex: none; color: var(--ink-3); transition: transform .15s ease; }
+.sel[data-open] .sel-chev { transform: rotate(180deg); }
+
+.sel-pop {
+  /* undo the UA popover centring */
+  position: fixed; inset: auto; margin: 0; padding: 0;
+  display: none; flex-direction: column; overflow: hidden;
+  background: var(--a-card, var(--card)); color: var(--ink);
+  border: 1px solid var(--rule-strong); border-radius: 12px;
+  box-shadow: 0 12px 32px -8px var(--shadow), 0 2px 6px var(--shadow);
+  font-size: var(--fs-ui);
+}
+.sel-pop:popover-open { display: flex; animation: sel-in .12s ease-out; }
+.sel-pop[data-side="top"]:popover-open { animation-name: sel-in-up; }
+@keyframes sel-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@keyframes sel-in-up { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+
+.sel-search {
+  flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  border-bottom: 1px solid var(--rule); color: var(--ink-3);
+}
+.sel-search input {
+  flex: 1; min-width: 0; height: 40px; border: 0; outline: 0; background: transparent;
+  font: inherit; font-size: 14.5px; color: var(--ink);
+}
+.sel-search input::placeholder { color: var(--ink-3); }
+
+.sel-list { list-style: none; margin: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; outline: 0; }
+.sel-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 36px; padding: 7px 10px; border-radius: 8px; cursor: pointer; user-select: none;
+}
+.sel-opt.is-active { background: var(--a-sunken, var(--paper-2)); }
+.sel-opt[aria-selected="true"] { color: var(--a-sel-ink, var(--blue-ink)); font-weight: 600; }
+.sel-opt[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.sel-opt-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sel-opt-label { overflow-wrap: anywhere; }
+.sel-opt-hint { font-size: 12.5px; font-weight: 400; color: var(--ink-3); line-height: 1.4; }
+.sel-check { flex: none; visibility: hidden; color: var(--a-sel-ink, var(--blue)); }
+.sel-opt[aria-selected="true"] .sel-check { visibility: visible; }
+.sel-empty { padding: 14px 10px; color: var(--ink-3); font-size: var(--fs-small); text-align: center; }
+
+.sel-pop-sm { font-size: var(--fs-small); }
+.sel-pop-sm .sel-opt { min-height: 32px; padding: 6px 8px; }
+
+@media (pointer: coarse) {
+  .sel { font-size: 16px; }
+  .sel-sm { height: 40px; }
+  .sel-opt, .sel-pop-sm .sel-opt { min-height: 44px; }
+  .sel-search input { font-size: 16px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sel-pop:popover-open { animation: none; }
+  .sel-chev { transition: none; }
+}
+
+/* Filter pills are buttons now: take the page font. */
+button.lq-fpill { font: inherit; font-size: 13px; font-weight: 500; }
+button.lq-fpill:focus-visible { outline: 2px solid var(--a-focus); outline-offset: 1px; }

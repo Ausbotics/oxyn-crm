@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import { FormSection } from "../FormModal";
 import { MarkdownTextarea } from "../MarkdownTextarea";
 import { ordinal } from "@/lib/follow-up-time";
@@ -17,8 +18,7 @@ export function TrackEmailForm({ t }: { t: TrackEmailApi }) {
   return (
     <div className="form-cols">
       <div className="form-main" ref={t.bodyRef}>
-          <div data-tour="track-kind">
-          <FormSection title="What kind of email">
+          <div className="form-kind" data-tour="track-kind">
             <div className="segmented" role="group" aria-label="What kind of email">
               {(["new", "follow"] as const).map((k) => {
                 const on = t.asFollowUp ? k === "follow" : k === "new";
@@ -37,10 +37,9 @@ export function TrackEmailForm({ t }: { t: TrackEmailApi }) {
             </div>
             <p className="form-read faint" aria-live="polite">{t.helper}</p>
             {t.earlier && <input type="hidden" name="followUpOf" value={t.earlier.id} />}
-          </FormSection>
           </div>
 
-          <FormSection title="Who it's for" description={followUp ? `The same person as your ${ordinal(followUp.step - 1)} email, so the address can't change.` : lead ? "This lead is held for you once you save, so nobody else on the team emails them." : "Each email you log is for one person."}>
+          <FormSection title="Who it's for" description={followUp ? `Same person as your ${ordinal(followUp.step - 1)} email.` : lead ? "Held for you once saved." : undefined}>
             <div className="field" data-tour="track-recipient">
               <label htmlFor="track-recipient">
                 Their email address<span className="req" aria-hidden="true"> *</span>
@@ -73,30 +72,23 @@ export function TrackEmailForm({ t }: { t: TrackEmailApi }) {
           </FormSection>
 
           {t.templates.length > 0 && (
-            <FormSection title="Start from a template" description="Fills in their name, company and city, and replaces what is in the notes below.">
-              <div className="tpl-pick">
-                <select
-                  className="input"
-                  aria-label="Template"
+            <div className="tpl-pick">
+                <Select
+                  aria-label="Start from a template. Fills in their name, company and city, and replaces the notes"
                   value=""
-                  onChange={(e) => {
-                    if (e.target.value) t.applyTemplate(e.target.value);
+                  placeholder="Start from a template…"
+                  searchPlaceholder="Find a template…"
+                  options={t.templates.map((x) => ({ value: x.id, label: x.name }))}
+                  onChange={(v) => {
+                    if (v) t.applyTemplate(v);
                   }}
-                >
-                  <option value="">Pick a template…</option>
-                  {t.templates.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.name}
-                    </option>
-                  ))}
-                </select>
+                />
                 {t.tplMissing.length > 0 && <p className="form-read faint">Fill in the [brackets] yourself: we don&apos;t have their {t.tplMissing.join(", ").replace(/_/g, " ")}.</p>}
-              </div>
-            </FormSection>
+            </div>
           )}
 
           <div data-tour="track-notes">
-          <FormSection title="Notes" description="Optional. Their name, what the email is about, anything you want to remember.">
+          <FormSection title="Notes" description="Optional. Name, topic, anything to remember.">
             <MarkdownTextarea
               label="Notes"
               hideLabel
@@ -112,7 +104,7 @@ export function TrackEmailForm({ t }: { t: TrackEmailApi }) {
           </div>
         </div>
       <aside className="form-side" aria-label="What will be saved" data-tour="track-side">
-          <FormSection title="Subject" description="Shown in your list of emails. It is the first line of your notes.">
+          <FormSection title="Subject" description="The first line of your notes.">
             <p className={t.subject ? "form-read" : "form-read faint"}>{t.subject || "No subject yet"}</p>
           </FormSection>
       </aside>

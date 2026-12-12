@@ -8,6 +8,7 @@ import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, type ImportState, type LeadInput } f
 import { ctxOf, service } from "@/server/services/base";
 import { LeadService } from "@/server/services/lead.service";
 import { PlanLimitError } from "@/server/plans/plan.service";
+import { logError } from "@/lib/log";
 
 const FIELDS = ["name", "company", "title", "phone", "website", "city", "country", "industry", "source", "tags", "notes"] as const;
 
@@ -72,7 +73,7 @@ export async function importLeads(_prev: ImportState, form: FormData): Promise<I
     return { added, duplicates, skipped, done: Date.now() };
   } catch (err) {
     if (err instanceof PlanLimitError) return { error: err.message };
-    console.error("[oxyn] lead import failed", err);
+    logError("[oxyn] lead import failed", err);
     return { error: "Couldn't save just now. Nothing was added, so please try again." };
   }
 }

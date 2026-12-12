@@ -5,14 +5,12 @@ import { DrizzleFollowUps } from "./email-parts/follow-ups";
 import { DrizzleReplies } from "./email-parts/replies";
 import { DrizzleEmailLifecycle } from "./email-parts/lifecycle";
 import { DrizzleEmailReads } from "./email-parts/reads";
-import { DrizzleEmailTracking } from "./email-parts/tracking";
 
 export class DrizzleEmailRepository implements EmailRepository {
   private readonly composer: DrizzleEmailCompose;
   private readonly lifecycle: DrizzleEmailLifecycle;
   private readonly followUps: DrizzleFollowUps;
   private readonly replies: DrizzleReplies;
-  private readonly tracking: DrizzleEmailTracking;
   private readonly reads: DrizzleEmailReads;
 
   constructor(db: Db) {
@@ -20,7 +18,6 @@ export class DrizzleEmailRepository implements EmailRepository {
     this.lifecycle = new DrizzleEmailLifecycle(db);
     this.followUps = new DrizzleFollowUps(db);
     this.replies = new DrizzleReplies(db);
-    this.tracking = new DrizzleEmailTracking(db);
     this.reads = new DrizzleEmailReads(db);
   }
 
@@ -43,8 +40,6 @@ export class DrizzleEmailRepository implements EmailRepository {
 
   markReplied: EmailRepository["markReplied"] = (...a) => this.replies.markReplied(...a);
   clearReplied: EmailRepository["clearReplied"] = (...a) => this.replies.clearReplied(...a);
-
-  findLink: EmailRepository["findLink"] = (...a) => this.tracking.findLink(...a);
 
   detail: EmailRepository["detail"] = (...a) => this.reads.detail(...a);
   totals: EmailRepository["totals"] = (...a) => this.reads.totals(...a);

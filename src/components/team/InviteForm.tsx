@@ -1,9 +1,11 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import { useActionState, useEffect, useState } from "react";
 import { inviteMember, type InviteState } from "@/app/team-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { InviteNotice } from "./InviteNotice";
+import { CardHead } from "@/components/ui";
 
 export function InviteForm({ canInviteOwner }: { canInviteOwner: boolean }) {
   const [state, action] = useActionState<InviteState, FormData>(inviteMember, {});
@@ -18,11 +20,12 @@ export function InviteForm({ canInviteOwner }: { canInviteOwner: boolean }) {
     <div className="stack-sm">
       {state.link && state.email && hidden !== state.at && <InviteNotice email={state.email} url={state.link} onHide={() => setHidden(state.at)} />}
       <section className="card invite-card" aria-labelledby="invite-title" data-tour="invite-form">
-        <div className="card-head">
-          <h2 id="invite-title">Invite someone</h2>
-        </div>
+        <CardHead
+          id="invite-title"
+          title="Invite someone"
+          sub="You get a link to send them yourself. OxynCRM never emails anyone for you."
+        />
         <form key={formKey} action={action} className="form invite-form">
-          <p className="small muted invite-lead">You&apos;ll get a link to send them. OxynCRM never emails anyone for you.</p>
           {state.error && (
             <div className="notice notice-error invite-error" role="alert">
               {state.error}
@@ -43,11 +46,16 @@ export function InviteForm({ canInviteOwner }: { canInviteOwner: boolean }) {
           </div>
           <div className="field" data-tour="invite-role">
             <label htmlFor="invite-role">They join as</label>
-            <select id="invite-role" name="role" className="input" defaultValue="member">
-              <option value="member">Member: sees their own emails and the leaderboard</option>
-              <option value="admin">Admin: can also manage the team</option>
-              {canInviteOwner && <option value="owner">Owner: can do everything</option>}
-            </select>
+            <Select
+              id="invite-role"
+              name="role"
+              defaultValue="member"
+              options={[
+                { value: "member", label: "Member", hint: "Sees their own emails and the leaderboard" },
+                { value: "admin", label: "Admin", hint: "Can also manage the team" },
+                ...(canInviteOwner ? [{ value: "owner", label: "Owner", hint: "Can do everything" }] : []),
+              ]}
+            />
           </div>
           <SubmitButton className="btn btn-primary" pendingText="Making link…" data-tour="invite-make">
             Make invite link

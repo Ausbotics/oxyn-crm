@@ -34,7 +34,6 @@ export type LeadLock = {
 
 export type LastSentRecord = { id: string; step: number; name: string; subject: string | null };
 
-export type OldLinkTarget = { url: string };
 
 export type EmailListRow = {
   id: string;
@@ -131,10 +130,6 @@ export interface EmailReplies {
   clearReplied(orgId: string, emailId: string, ownerId: string | null): Promise<boolean>;
 }
 
-export interface OldLinkForwarding {
-  findLink(token: string, position: number): Promise<OldLinkTarget | null>;
-}
-
 export interface EmailReads {
   detail(orgId: string, emailId: string): Promise<EmailDetailRecord | null>;
   totals(orgId: string, ownerId: string): Promise<EmailTotalsRecord>;
@@ -142,4 +137,4 @@ export interface EmailReads {
   list(orgId: string, ownerId: string, q: EmailListQuery): Promise<EmailListRow[]>;
 }
 
-export interface EmailRepository extends EmailComposer, EmailLifecycle, FollowUpStore, EmailReplies, OldLinkForwarding, EmailReads {}
+export interface EmailRepository extends EmailComposer, EmailLifecycle, FollowUpStore, EmailReplies, EmailReads {}

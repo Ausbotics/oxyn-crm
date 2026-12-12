@@ -1,16 +1,12 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { admin, organization } from "better-auth/plugins";
-import { createAccessControl } from "better-auth/plugins/access";
-import {
-  adminAc,
-  defaultStatements,
-  userAc,
-} from "better-auth/plugins/admin/access";
-import { getDb, type Db } from "@/db";
+import { db, type Db } from "@/db";
+import { env } from "@/env";
 import * as schema from "@/db/schema";
 import { getRepositories } from "@/server/repositories";
 import type { Repositories } from "@/server/repositories";
@@ -25,50 +21,55 @@ import { deliverResetLink, dropResetLinks } from "./reset-links";
 import { beforeSessionCreate } from "./session-rules";
 import { ensureSuperAdmin } from "./super-admin";
 import { PlanService } from "@/server/plans/plan.service";
+import { TERMS_VERSION } from "@/lib/legal";
+import { clientIp } from "@/lib/request";
+import { logError } from "@/lib/log";
+import {
+  CLOSED_PATHS,
+  COOKIE_PREFIX,
+  INVITATION_TTL,
+  PASSWORD_LENGTH,
+  platformAc,
+  platformRoles,
+  RATE_RULES,
+  RESET_LINK_TTL,
+  SESSION_COOKIE_CACHE,
+  SESSION_REFRESH_AFTER,
+  SESSION_TTL,
+  SIGN_IN_PER_EMAIL,
+} from "./consts";
 
-const platformAc = createAccessControl(defaultStatements);
-const platformRoles = {
-  superadmin: platformAc.newRole(adminAc.statements),
-  user: platformAc.newRole(userAc.statements),
-};
+const RESET_PREFIX = "reset-password:";
+const sha256 = (v: string) => createHash("sha256").update(v, "utf8").digest("hex");
 
-const CLOSED_PATHS = [
-  "/organization/update",
-  "/organization/remove-member",
-  "/organization/invite-member",
-  "/organization/update-member-role",
-  "/organization/cancel-invitation",
-  "/organization/reject-invitation",
-  "/organization/get-full-organization",
-  "/organization/list-members",
-  "/organization/list-invitations",
-  "/organization/list-user-invitations",
-  "/organization/get-invitation",
-  "/organization/get-active-member",
-  "/organization/get-active-member-role",
-  "/organization/get-organization",
-  "/organization/list",
-  "/organization/check-slug",
-  "/organization/has-permission",
-  "/update-user",
-  "/request-password-reset",
-];
+/**
+ * Verification identifiers carry the secret token (e.g. "reset-password:<token>"), so only a hash is stored.
+ * The "reset-password:" prefix is kept so reset links can still be found and dropped per user.
+ */
+async function hashVerificationIdentifier(identifier: string): Promise<string> {
+  return identifier.startsWith(RESET_PREFIX)
+    ? `${RESET_PREFIX}sha256:${sha256(identifier.slice(RESET_PREFIX.length))}`
+    : `sha256:${sha256(identifier)}`;
+}
 
 function build(db: Db, repos: Repositories) {
-  const prod = process.env.NODE_ENV === "production";
+  const prod = env.isProd;
+  const { secret, baseURL, trustedOrigins } = env.auth;
   const limiter = databaseRateLimit(repos.rateLimits);
+  const audit = (entry: Parameters<Repositories["audit"]["record"]>[0]) => repos.audit.record(entry);
   return betterAuth({
     appName: "OxynCRM",
-    baseURL: process.env.BETTER_AUTH_URL || process.env.APP_URL || undefined,
-    secret:
-      process.env.BETTER_AUTH_SECRET ||
-      (prod ? undefined : "dev-only-secret-change-me-dev-only-secret"),
-    trustedOrigins: [
-      process.env.APP_URL,
-      process.env.BETTER_AUTH_URL,
-      prod ? null : "http://localhost:3000",
-    ].filter(Boolean) as string[],
+    baseURL,
+    secret,
+    trustedOrigins,
     disabledPaths: CLOSED_PATHS,
+    verification: { storeIdentifier: { hash: hashVerificationIdentifier } },
+    user: {
+      additionalFields: {
+        termsVersion: { type: "string", required: false, input: true },
+        termsAcceptedAt: { type: "date", required: false, input: false },
+      },
+    },
     database: drizzleAdapter(db as never, {
       provider: "pg",
       schema: {
@@ -83,24 +84,25 @@ function build(db: Db, repos: Repositories) {
     }),
     emailAndPassword: {
       enabled: true,
-      minPasswordLength: 8,
-      maxPasswordLength: 128,
+      minPasswordLength: PASSWORD_LENGTH.min,
+      maxPasswordLength: PASSWORD_LENGTH.max,
       autoSignIn: true,
       password: { hash: hashPassword, verify: verifyPassword },
       sendResetPassword: deliverResetLink,
-      resetPasswordTokenExpiresIn: 60 * 60 * 24,
+      resetPasswordTokenExpiresIn: RESET_LINK_TTL,
       revokeSessionsOnPasswordReset: true,
       onPasswordReset: async ({ user }) => {
         await dropResetLinks(repos.resetLinks, user.id);
+        await audit({ orgId: null, actorId: user.id, action: "auth.password_reset", targetType: "user", targetId: user.id });
       },
     },
     session: {
-      expiresIn: 60 * 60 * 24 * 30,
-      updateAge: 60 * 60 * 24,
-      cookieCache: { enabled: true, maxAge: 60 },
+      expiresIn: SESSION_TTL,
+      updateAge: SESSION_REFRESH_AFTER,
+      cookieCache: { enabled: true, maxAge: SESSION_COOKIE_CACHE },
     },
     advanced: {
-      cookiePrefix: "oxyn",
+      cookiePrefix: COOKIE_PREFIX,
       defaultCookieAttributes: prod
         ? { sameSite: "lax", secure: true }
         : { sameSite: "lax" },
@@ -108,13 +110,7 @@ function build(db: Db, repos: Repositories) {
     rateLimit: {
       enabled: prod,
       customStorage: limiter,
-      customRules: {
-        "/sign-in/email": { window: 60, max: 10 },
-        "/sign-up/email": { window: 60 * 60, max: 20 },
-        "/reset-password": { window: 5 * 60, max: 10 },
-        "/change-password": { window: 5 * 60, max: 5 },
-        "/organization/accept-invitation": { window: 5 * 60, max: 20 },
-      },
+      customRules: RATE_RULES,
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
@@ -125,15 +121,24 @@ function build(db: Db, repos: Repositories) {
           typeof body.email === "string" &&
           body.email.trim()
         ) {
+          // Keyed on email *and* IP: someone guessing at an address from their own IP only blocks
+          // themselves, never the real owner signing in from elsewhere. The per-IP limit still applies.
+          const ip = (ctx.headers && clientIp(ctx.headers)) || "unknown";
           const { allowed } = await limiter.consume(
-            `sign-in|${body.email.trim().toLowerCase()}`,
-            { window: 15 * 60, max: 10 },
+            `sign-in|${body.email.trim().toLowerCase()}|${ip}`,
+            SIGN_IN_PER_EMAIL,
           );
           if (!allowed)
             throw new APIError("TOO_MANY_REQUESTS", {
               message:
                 "Too many sign-in tries for this email. Wait a few minutes, then try again.",
             });
+        }
+        if (ctx.path === "/sign-up/email" && ctx.request && body.termsVersion !== TERMS_VERSION) {
+          throw new APIError("BAD_REQUEST", {
+            message: "Agree to the Terms of Service and Privacy Policy to create an account.",
+            code: "TERMS_NOT_ACCEPTED",
+          });
         }
         const fresh =
           ctx.path === "/sign-up/email"
@@ -155,15 +160,48 @@ function build(db: Db, repos: Repositories) {
           });
         }
       }),
+      // Security events for the audit log. A failure here must never break signing in.
+      after: createAuthMiddleware(async (ctx) => {
+        const failed = ctx.context.returned instanceof APIError;
+        const body = (ctx.body ?? {}) as Record<string, unknown>;
+        try {
+          if (ctx.path === "/sign-in/email") {
+            if (!failed && ctx.context.newSession) {
+              const id = ctx.context.newSession.user.id;
+              await audit({ orgId: null, actorId: id, action: "auth.sign_in", targetType: "user", targetId: id });
+            } else if (failed && typeof body.email === "string") {
+              // Only for real accounts, so the log doesn't fill with guessed addresses.
+              const u = await repos.users.findByEmail(body.email.trim().toLowerCase());
+              if (u) await audit({ orgId: null, actorId: null, action: "auth.sign_in_failed", targetType: "user", targetId: u.id });
+            }
+          } else if (ctx.path === "/sign-up/email" && !failed && ctx.context.newSession) {
+            const id = ctx.context.newSession.user.id;
+            await audit({ orgId: null, actorId: id, action: "auth.sign_up", targetType: "user", targetId: id, meta: { termsVersion: TERMS_VERSION } });
+          } else if (ctx.path === "/change-password" && !failed && ctx.context.session) {
+            const id = ctx.context.session.user.id;
+            await audit({ orgId: null, actorId: id, action: "auth.password_change", targetType: "user", targetId: id });
+          }
+        } catch (err) {
+          logError("[oxyn] could not record an auth event", err);
+        }
+      }),
     },
     databaseHooks: {
       session: { create: { before: beforeSessionCreate(getRepositories) } },
+      user: {
+        create: {
+          before: async (user) =>
+            (user as { termsVersion?: string | null }).termsVersion
+              ? { data: { ...user, termsAcceptedAt: new Date() } }
+              : undefined,
+        },
+      },
     },
     plugins: [
       organization({
         allowUserToCreateOrganization: true,
         creatorRole: "owner",
-        invitationExpiresIn: 60 * 60 * 24 * 7,
+        invitationExpiresIn: INVITATION_TTL,
         cancelPendingInvitationsOnReInvite: true,
         disableOrganizationDeletion: true,
         organizationHooks: {
@@ -178,20 +216,18 @@ function build(db: Db, repos: Repositories) {
             });
           },
           beforeAcceptInvitation: async ({ invitation }) => {
-            if (
-              (
-                await (
-                  await getRepositories()
-                ).invitations.findDetail(invitation.id)
-              )?.orgSuspended
-            ) {
+            const repos = await getRepositories();
+            const detail = await repos.invitations.findDetailById(invitation.id);
+            if (detail?.orgSuspended) {
               throw new APIError("FORBIDDEN", {
                 message:
                   "This organization is paused and can't take new people right now.",
               });
             }
-            // Invites can be sent while there's room and accepted later, so check the plan's user limit again here.
-            const full = await new PlanService(await getRepositories()).roomForOneMore(invitation.organizationId);
+
+            const full = await new PlanService(repos).roomForOneMore(
+              invitation.organizationId,
+            );
             if (full) {
               throw new APIError("FORBIDDEN", {
                 message: `This organization has no free places right now. ${full.replace(/ An owner or admin can.*$/, "")} Ask whoever invited you to make room.`,
@@ -220,7 +256,7 @@ export function getAuth(): Promise<Auth> {
   if (!g.__oxynAuth) {
     g.__oxynAuth = (async () => {
       const repos = await getRepositories();
-      const auth = build(await getDb(), repos);
+      const auth = build(db, repos);
       await ensureSuperAdmin((input) => auth.api.signUpEmail(input), repos);
       return auth;
     })().catch((err) => {

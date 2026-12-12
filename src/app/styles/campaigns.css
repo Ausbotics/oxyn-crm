@@ -1,0 +1,78 @@
+/* Campaigns and team goals. These rules used to live only in leads.css, which loads on /leads alone,
+   so /campaigns and the team goals form were unstyled on a direct visit. */
+
+.tpl-pad { padding: 4px 20px 20px; display: grid; gap: 12px; }
+.tpl-pad p { margin: 0; }
+.tpl-form { display: grid; gap: 12px; }
+.tpl-form textarea { resize: vertical; font-family: inherit; }
+
+.cp-when { display: grid; gap: 6px; }
+.cp-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cp-note { margin: 0; font-size: 13px; color: var(--a-ink-2); font-variant-numeric: tabular-nums; }
+.cp-note-bad { color: var(--red-ink); }
+.cp-optional { font-weight: 400; color: var(--ink-3); margin-left: 4px; }
+.cp-targets { border: 1px solid var(--a-line-soft); border-radius: 12px; padding: 4px 14px 14px; margin: 0; display: grid; gap: 10px; min-width: 0; }
+.cp-targets legend { font-size: var(--fs-small); font-weight: 600; padding: 0 6px; margin-left: -6px; color: var(--a-ink-2); }
+.cp-targets-hint { margin: 0; }
+.cp-targets-need { color: var(--a-ink-2); }
+.cp-target-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 8px 20px; }
+.cp-target { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label input" "pace pace"; align-items: center; column-gap: 10px; }
+.cp-target label { grid-area: label; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.cp-target .ns { grid-area: input; }
+.cp-pace { grid-area: pace; justify-self: end; min-height: 16px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) { .cp-dates { grid-template-columns: 1fr; } }
+.cp-bars { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 14px 24px; }
+.cp-bar-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; font-size: 13.5px; margin-bottom: 4px; }
+.cp-bar-head strong { min-width: 0; overflow-wrap: anywhere; }
+.cp-bar-head span { font-variant-numeric: tabular-nums; }
+.cp-bar { height: 8px; border-radius: 99px; background: var(--a-line-soft); overflow: hidden; }
+.cp-bar span { display: block; height: 100%; background: var(--a-ink); border-radius: 99px; }
+.cp-people { width: 100%; font-size: 13.5px; border-collapse: collapse; margin-bottom: 12px; }
+.cp-people th, .cp-people td { text-align: left; padding: 6px 0; border-top: 1px solid var(--a-line-soft); font-weight: 400; overflow-wrap: anywhere; }
+.cp-people :is(th, td) + :is(th, td) { padding-left: 10px; }
+.cp-people th { font-weight: 600; }
+.cp-spark { color: var(--a-ink-2); max-width: 100%; }
+.cp-metric-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-bottom: 12px; }
+.cp-big { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.1; }
+.cp-change { margin: 0; font-size: 15px; font-weight: 600; }
+.cp-up { color: var(--a-green-ink); }
+.cp-down { color: var(--red-ink); }
+.cp-flat { color: var(--a-ink-2); }
+.cp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 10px; margin: 0 0 12px; }
+.cp-stats dt { font-size: 12.5px; color: var(--a-ink-2); }
+.cp-stats dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; }
+.cp-log { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 14px 0; }
+.cp-log-msg { flex-basis: 100%; margin: 0; }
+.cp-log .field { flex: 1 1 150px; min-width: 0; }
+.cp-history { margin: 8px 0 12px; }
+.cp-history summary { cursor: pointer; font-size: 13.5px; font-weight: 600; margin-bottom: 8px; }
+.cp-history td { padding: 6px 0; border-top: 1px solid var(--a-line-soft); }
+.cp-fields { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.cp-fields > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--a-line-soft); font-size: 14px; }
+.cp-fields dt { color: var(--a-ink-2); }
+.cp-fields dt { flex: none; max-width: 45%; overflow-wrap: anywhere; }
+.cp-fields dd { margin: 0; font-weight: 500; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.cp-fields-edit li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cp-field-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1 1 320px; min-width: 0; }
+.cp-field-row .input { flex: 1 1 140px; min-width: 0; }
+.cp-teasers { list-style: none; margin: 8px 0; padding: 0; font-size: 13.5px; color: var(--a-ink-2); display: grid; gap: 2px; }
+.cp-open { font-size: 13.5px; font-weight: 600; text-decoration: underline; }
+.cp-state.cp-running { color: var(--a-green-ink); }
+.cp-state.cp-ended { color: var(--a-ink-3); }
+.cp-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--a-line-soft); }
+.cp-who { margin: 4px 0 0; }
+.cp-who summary { cursor: pointer; font-size: 13.5px; font-weight: 600; padding: 4px 0; }
+.cp-who .cp-people { margin: 6px 0 0; }
+
+@media (max-width: 960px) {
+  .tpl-pad { padding: 4px var(--pad) var(--pad); }
+  .cp-big { font-size: 30px; }
+}
+@media (max-width: 480px) {
+  .cp-foot > * { flex: 1 1 0; }
+  .cp-foot .a-btn { width: 100%; }
+}
+@media (pointer: coarse) {
+  .tpl-pad .a-btn-sm, .tpl-form .a-btn-sm { min-height: 44px; }
+  .cp-history > summary, .cp-who > summary { padding-block: 12px; margin-bottom: 0; }
+}

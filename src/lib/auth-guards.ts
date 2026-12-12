@@ -5,7 +5,10 @@ import type { User, Viewer } from "./auth-types";
 export async function requireUser(): Promise<User> {
   const v = await getViewer();
   if (!v) redirect("/login");
-  if (!v.orgId) redirect(v.platformRole === "superadmin" ? "/admin" : "/signup/organization");
+  if (!v.orgId)
+    redirect(
+      v.platformRole === "superadmin" ? "/admin" : "/signup/organization",
+    );
   return v as User;
 }
 

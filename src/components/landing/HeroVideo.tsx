@@ -7,7 +7,7 @@ import { PauseGlyph, PlayGlyph } from "./Icons";
 import { ProductMock } from "./ProductMock";
 import { useCalm } from "./useCalm";
 
-const V = "2026-11-30c";
+const V = "2026-12-11a";
 
 export type HeroMedia = {
   mp4: boolean;

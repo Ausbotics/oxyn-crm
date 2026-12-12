@@ -1,8 +1,19 @@
-import type { AuditRepository, InvitationRepository, MemberRepository, OrganizationRepository, PlatformUserRepository, UserRepository } from "./contracts/core";
-import type { RateLimitRepository, ResetLinkRepository } from "./contracts/auth";
+import type {
+  AuditRepository,
+  InvitationRepository,
+  MemberRepository,
+  OrganizationRepository,
+  PlatformUserRepository,
+  UserRepository,
+} from "./contracts/core";
+import type {
+  RateLimitRepository,
+  ResetLinkRepository,
+} from "./contracts/auth";
 import type { CampaignRepository } from "./contracts/campaign";
 import type { GoalRepository } from "./contracts/goal";
 import type { ReportRepository } from "./contracts/report";
+import type { CelebrationSeenRepository, MaintenanceRepository, PersonalDataRepository } from "./contracts/compliance";
 import type { EmailRepository } from "./contracts/email";
 import type { InteractionRepository } from "./contracts/interaction";
 import type { InsightsRepository } from "./contracts/insights";
@@ -34,4 +45,7 @@ export interface Repositories {
   campaigns: CampaignRepository;
   goals: GoalRepository;
   reports: ReportRepository;
+  personalData: PersonalDataRepository;
+  maintenance: MaintenanceRepository;
+  celebrationsSeen: CelebrationSeenRepository;
 }

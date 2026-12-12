@@ -8,8 +8,9 @@ export class InvitationViewService {
     return this.repos.invitations.findDetail(token);
   }
 
-  async joinMode(email: string): Promise<"signin" | "setpassword" | "signup"> {
+  async joinMode(email: string): Promise<"signin" | "needlink" | "signup"> {
     if (await this.repos.users.hasPassword(email)) return "signin";
-    return (await this.repos.users.findByEmail(email)) ? "setpassword" : "signup";
+    // A passwordless account must get a reset link; the invite link must never set its password.
+    return (await this.repos.users.findByEmail(email)) ? "needlink" : "signup";
   }
 }

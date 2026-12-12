@@ -1,3 +1,4 @@
+import { openToken } from "@/server/crypto/link-token";
 import { and, asc, desc, eq, gte, ilike, inArray, or, sql } from "drizzle-orm";
 import { type Db } from "@/db";
 import { emailStatus, emails, leads, users } from "@/db/schema";
@@ -64,7 +65,7 @@ export class DrizzleEmailReads implements EmailReads {
     ]);
     if (!email) return null;
     return {
-      email: { ...email, status: emailStatus(email.status), forLead: Boolean(email.forLead) },
+      email: { ...email, shareToken: openToken(email.shareToken), status: emailStatus(email.status), forLead: Boolean(email.forLead) },
       chain: chainRows.map((c): ChainStepRecord => ({ ...c, status: emailStatus(c.status), forLead: Boolean(c.forLead) })),
       lead: lead ?? null,
     };

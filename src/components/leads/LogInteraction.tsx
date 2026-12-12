@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import { useActionState, useEffect, useState } from "react";
 import { leadInteractions, logInteraction, type InteractionFormState } from "@/app/lead-actions";
 import { FormModal } from "@/components/FormModal";
@@ -49,13 +50,7 @@ function Dialog({ id, label, onClose }: { id: string; label: string; onClose: ()
       <input type="hidden" name="requestId" value={requestId} />
       <div className="field">
         <label htmlFor={`li-ch-${id}`}>What was it</label>
-        <select id={`li-ch-${id}`} name="channel" className="input" defaultValue="linkedin">
-          {INTERACTION_CHANNELS.map((c) => (
-            <option key={c} value={c}>
-              {CHANNEL_LABEL[c]}
-            </option>
-          ))}
-        </select>
+        <Select id={`li-ch-${id}`} name="channel" defaultValue="linkedin" options={INTERACTION_CHANNELS.map((c) => ({ value: c, label: CHANNEL_LABEL[c] }))} />
       </div>
       <div className="field">
         <label htmlFor={`li-note-${id}`}>What happened</label>

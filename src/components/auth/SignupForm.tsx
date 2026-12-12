@@ -1,10 +1,14 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { hasConsentClient } from "@/lib/client/consent";
 import { createOrganization } from "@/app/organization-actions";
 import { PendingLabel } from "@/components/SubmitButton";
 import { authClient } from "@/lib/client/auth-client";
+import { TERMS_VERSION } from "@/lib/legal";
+import { TermsAgree } from "./TermsAgree";
 import { PLANS, TRIAL_DAYS, TRIAL_TIER } from "@/server/plans/plans";
 import { authErrorText } from "./errors";
 import { PasswordField } from "./PasswordField";
@@ -32,7 +36,8 @@ function check(field: Field, raw: string): string | undefined {
   return v.length >= 2 ? undefined : MESSAGES.org;
 }
 
-function timeZone(): string {
+
+function deviceTimeZone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
   } catch {
@@ -40,10 +45,8 @@ function timeZone(): string {
   }
 }
 
-const FALLBACK_ZONES = ["Asia/Kolkata", "UTC", "Europe/London", "America/New_York", "America/Los_Angeles", "Asia/Singapore", "Australia/Sydney"];
-
 function allZones(own: string): string[] {
-  let list = FALLBACK_ZONES;
+  let list: string[] = [];
   try {
     list = (Intl as unknown as { supportedValuesOf(k: string): string[] }).supportedValuesOf("timeZone");
   } catch {
@@ -63,13 +66,20 @@ export function SignupForm({ account = true, cta = "Create my organization" }: {
   /** After the first submit, fields re-check as they change. */
   const [tried, setTried] = useState(false);
   const [made, setMade] = useState(!account);
+  /**
+   * The device's time zone is only read when the person has allowed preference cookies. Without that, nothing
+   * is detected and the organization starts on the default zone (changeable later in Team settings).
+   */
   const [zones, setZones] = useState<string[]>([]);
   const [zone, setZone] = useState("");
   const [ownZone, setOwnZone] = useState("");
   useEffect(() => {
-    const own = timeZone() || "Asia/Kolkata";
-    setZones(allZones(own));
-    setZone(own);
+    if (!hasConsentClient("preferences")) return;
+    const own = deviceTimeZone();
+    const list = allZones(own);
+    if (!list.length) return;
+    setZones(list);
+    setZone(own || list[0]);
     setOwnZone(own);
   }, []);
 
@@ -93,6 +103,9 @@ export function SignupForm({ account = true, cta = "Create my organization" }: {
     setErrors((prev) => (prev[f] === msg ? prev : { ...prev, [f]: msg }));
   }
 
+  const [agreed, setAgreed] = useState(false);
+  const [agreeError, setAgreeError] = useState(false);
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -108,6 +121,11 @@ export function SignupForm({ account = true, cta = "Create my organization" }: {
     setErrors(found);
     const first = ORDER.find((f) => found[f]);
     if (first) return focus(first);
+    if (!made && !agreed) {
+      setAgreeError(true);
+      document.getElementById("terms-agree")?.focus();
+      return;
+    }
 
     const stop = (text: string, field?: Field) => {
       setBusy(false);
@@ -120,7 +138,7 @@ export function SignupForm({ account = true, cta = "Create my organization" }: {
     setBusy(true);
     if (!made) {
       const { error: err } = await authClient.signUp
-        .email({ name: value("name").trim(), email: value("email").trim().toLowerCase(), password: value("password") })
+        .email({ name: value("name").trim(), email: value("email").trim().toLowerCase(), password: value("password"), termsVersion: TERMS_VERSION })
         .catch(() => ({ error: { status: 0 } as { status: number; code?: string } }));
       if (err) {
         const code = (err as { code?: string }).code ?? "";
@@ -130,7 +148,7 @@ export function SignupForm({ account = true, cta = "Create my organization" }: {
     }
     const out = new FormData();
     out.set("org", value("org").trim());
-    out.set("timezone", zone || timeZone());
+    if (zone) out.set("timezone", zone);
     const r = await createOrganization({}, out).catch(() => ({ error: OFFLINE, next: undefined, field: undefined }));
     if (r.error || !r.next) return r.error === OFFLINE ? stop(OFFLINE) : stop(r.error ?? "Something went wrong just now. Please try again.", "org");
     window.location.assign(r.next);
@@ -184,6 +202,7 @@ export function SignupForm({ account = true, cta = "Create my organization" }: {
           <p className="signup-group-note" id="signup-you-note">
             The account you&apos;ll sign in with.
           </p>
+          <div className="signup-row">
           <div className="field">
             <label htmlFor="name">Your name</label>
             <input id="name" name="name" className="input" autoFocus autoComplete="name" maxLength={60} placeholder="Riya Kapoor" aria-invalid={errors.name ? true : undefined} aria-describedby={describe("name")} />
@@ -205,6 +224,7 @@ export function SignupForm({ account = true, cta = "Create my organization" }: {
               aria-describedby={describe("email")}
             />
             {errorText("email")}
+          </div>
           </div>
           <PasswordField id="password" label="Choose a password" autoComplete="new-password" hint="At least 8 characters." error={errors.password} />
         </div>
@@ -237,25 +257,25 @@ export function SignupForm({ account = true, cta = "Create my organization" }: {
             Usually your company or team. You can change it later.
           </span>
         </div>
-        <div className="field">
-          <label htmlFor="org-zone">Time zone</label>
-          <select id="org-zone" name="zone" className="input" value={zone} onChange={(e) => setZone(e.target.value)} disabled={zones.length === 0} aria-describedby="org-zone-hint">
-            {zones.length === 0 ? (
-              <option value="">Detecting…</option>
-            ) : (
-              zones.map((z) => (
-                <option key={z} value={z}>
-                  {z.replace(/_/g, " ")}
-                  {z === ownZone ? " (this device)" : ""}
-                </option>
-              ))
-            )}
-          </select>
-          <span className="hint" id="org-zone-hint">
-            Decides what &quot;today&quot; means for goals, reminders and the morning Slack message. Change it later in Team settings.
-          </span>
-        </div>
+        {zones.length > 0 && (
+          <div className="field">
+            <label htmlFor="org-zone">Time zone</label>
+            <Select
+              id="org-zone"
+              value={zone}
+              onChange={setZone}
+              aria-describedby="org-zone-hint"
+              searchPlaceholder="Find a city or region…"
+              options={zones.map((z) => ({ value: z, label: z.replace(/_/g, " "), hint: z === ownZone ? "This device" : undefined }))}
+            />
+            <span className="hint" id="org-zone-hint">
+              Decides what &quot;today&quot; means for goals and reminders. Change it later in Team settings.
+            </span>
+          </div>
+        )}
       </div>
+
+      {!made && <TermsAgree checked={agreed} error={agreeError} onChange={(v) => { setAgreed(v); if (v) setAgreeError(false); }} />}
 
       <div className="signup-submit">
         <button type="submit" className="btn btn-primary btn-lg tb" disabled={busy} aria-describedby="signup-trial">

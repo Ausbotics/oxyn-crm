@@ -70,3 +70,14 @@
   .fu-step-li:not(:last-child)::before { left: calc(14px + 13px); }
   .fu-step-sub { max-width: 22ch; }
 }
+
+/* Touch screens: the date choices and the text-link actions ("Snooze", "Done")
+   are primary controls here, so give them finger-sized hit areas. */
+@media (pointer: coarse) {
+  .fu-choice { height: 44px; }
+  .fu-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
+  .fu-item-acts { gap: 4px 16px; }
+}
+@media (max-width: 560px) {
+  .fu-date { max-width: none; }
+}
