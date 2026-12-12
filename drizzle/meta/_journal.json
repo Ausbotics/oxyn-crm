@@ -204,6 +204,13 @@
       "when": 1797700000000,
       "tag": "0028_celebrations_seen",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797800000000,
+      "tag": "0029_merge_email_drafts",
+      "breakpoints": true
     }
   ]
 }

@@ -18,6 +18,7 @@ import { TimeZoneNote, When } from "@/components/When";
 import { Notice, PeoplePicker } from "@/components/ui";
 import { ChipTabs } from "@/components/touch/ChipTabs";
 import { ordinal } from "@/lib/follow-up-time";
+import { EMAIL_TYPE_LABEL, subjectLine } from "@/lib/email-type";
 import { HomeGuide } from "@/components/tour/PageGuides";
 import { requireUser } from "@/lib/auth";
 import { seenGuide } from "@/lib/tours/seen";
@@ -239,10 +240,14 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
                         <span className="a-row-main">
                           <span className="a-row-title" title={r.recipientName || r.recipientEmail}>
                             {r.recipientName || r.recipientEmail}
-                            {r.step > 1 && <span className="fu-step-pill" title={`Follow-up number ${r.step - 1}`}>{ordinal(r.step)}</span>}
+                            {r.type !== "initiate" && (
+                              <span className={`fu-step-pill em-type em-type-${r.type}`} title={`${EMAIL_TYPE_LABEL[r.type]}, the ${ordinal(r.step)} email to them`}>
+                                {r.type === "close" ? "Close" : ordinal(r.step)}
+                              </span>
+                            )}
                           </span>
-                          <span className="a-row-sub" title={r.label || r.recipientEmail}>
-                            {[r.recipientName ? r.recipientEmail : null, r.label].filter(Boolean).join(" · ") || "No subject"}
+                          <span className="a-row-sub" title={subjectLine(r) || r.recipientEmail}>
+                            {[r.recipientName ? r.recipientEmail : null, subjectLine(r)].filter(Boolean).join(" · ") || "No subject"}
                           </span>
                         </span>
                         {r.forLead && <span className="h-lead" title="To a lead from the lead list">Lead</span>}

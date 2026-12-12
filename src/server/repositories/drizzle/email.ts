@@ -25,7 +25,7 @@ export class DrizzleEmailRepository implements EmailRepository {
   leadLock: EmailRepository["leadLock"] = (...a) => this.composer.leadLock(...a);
   createFollowUp: EmailRepository["createFollowUp"] = (...a) => this.composer.createFollowUp(...a);
   findOwnParent: EmailRepository["findOwnParent"] = (...a) => this.composer.findOwnParent(...a);
-  lastSentTo: EmailRepository["lastSentTo"] = (...a) => this.composer.lastSentTo(...a);
+  followableTo: EmailRepository["followableTo"] = (...a) => this.composer.followableTo(...a);
 
   markSent: EmailRepository["markSent"] = (...a) => this.lifecycle.markSent(...a);
   markNotSent: EmailRepository["markNotSent"] = (...a) => this.lifecycle.markNotSent(...a);

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import type { LastSent } from "@/lib/lead-claim";
+import type { FollowableRecord } from "@/server/repositories/contracts/email";
 import { ctxOf, service } from "@/server/services/base";
 import { EmailService } from "@/server/services/email.service";
 import { FollowUpService } from "@/server/services/follow-up.service";
@@ -16,7 +16,7 @@ function text(form: FormData, key: string): string {
 }
 
 export type TrackState = {
-  errors?: { recipient?: string; notes?: string };
+  errors?: { recipient?: string; notes?: string; subject?: string; body?: string };
   message?: string;
 };
 
@@ -32,6 +32,9 @@ export async function createEmail(
       recipient: text(form, "recipient"),
       notes: text(form, "notes"),
       followUpOf: text(form, "followUpOf") || null,
+      closing: text(form, "closing") === "1",
+      subject: text(form, "subject"),
+      body: text(form, "body"),
     });
     if (r.ok) {
       revalidatePath("/leads");
@@ -60,9 +63,9 @@ export async function trackSettings(): Promise<{
   return (await service(EmailService)).trackSettings(ctxOf(user));
 }
 
-export async function findLastSent(address: string): Promise<LastSent> {
+export async function findFollowable(address: string): Promise<FollowableRecord[]> {
   const user = await requireUser();
-  return (await service(EmailService)).lastSentTo(ctxOf(user), address);
+  return (await service(EmailService)).followableTo(ctxOf(user), address);
 }
 
 export async function markSent(emailId: string) {
@@ -95,11 +98,13 @@ export async function clearReplied(emailId: string) {
   revalidatePath("/leads");
 }
 
-export async function deleteEmail(emailId: string) {
+/** Redirects home once it's gone; otherwise says why it stayed. */
+export async function deleteEmail(emailId: string): Promise<string> {
   const user = await requireUser();
   const gone = await (await service(EmailService)).delete(ctxOf(user), emailId);
+  if (!gone) return "This email wasn't deleted. If a later email follows on from it, delete that one first.";
   revalidatePath("/leads");
-  redirect(gone ? "/?deleted=1" : "/");
+  redirect("/?deleted=1");
 }
 
 function refreshReminder(emailId: string) {

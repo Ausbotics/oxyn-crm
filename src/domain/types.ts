@@ -2,6 +2,8 @@ export const PLATFORM_ROLES = ["superadmin", "user"] as const;
 export const ORG_ROLES = ["owner", "admin", "member"] as const;
 export const STATUSES = ["draft", "sent"] as const;
 export const EMAIL_STATUSES = STATUSES;
+/** Where an email sits in its chain: the first email, a follow-up, or the closing email. */
+export const EMAIL_TYPES = ["initiate", "follow-up", "close"] as const;
 export const FOLLOW_UP_RULES = ["always"] as const;
 export const INVITATION_STATUSES = [
   "pending",
@@ -30,6 +32,7 @@ export type PlatformRole = (typeof PLATFORM_ROLES)[number];
 export type OrgRole = (typeof ORG_ROLES)[number];
 export type Status = (typeof STATUSES)[number];
 export type EmailStatus = (typeof EMAIL_STATUSES)[number];
+export type EmailType = (typeof EMAIL_TYPES)[number];
 export type FollowUpRule = (typeof FOLLOW_UP_RULES)[number];
 export type ShareKind = (typeof SHARE_KINDS)[number];
 export type InteractionChannel = (typeof INTERACTION_CHANNELS)[number];

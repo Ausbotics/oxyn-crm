@@ -3,7 +3,7 @@ import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { emails, leadInteractions, leads, organizations } from "@/db/schema";
 import type { FollowThroughRecord, OwnerCountsRecord, OwnerTotalsRecord, OwnerSummaryRecord, SentEmailRecord, StatsRepository } from "../contracts/stats";
-import { forLeadSql } from "./email-parts/shared";
+import { forLeadSql, laterIdsOf } from "./email-parts/shared";
 import { followUpDue } from "./shared/follow-up-due";
 
 const n = (where: SQL) => sql<number>`(count(*) filter (where ${where}))::int`;
@@ -217,7 +217,7 @@ export class DrizzleStatsRepository implements StatsRepository {
         upcoming: sql<boolean>`${and(isNotNull(emails.followUpAt), isNull(emails.followUpDoneAt), gt(emails.followUpAt, now))}`.as("upcoming"),
       })
       .from(emails)
-      .leftJoin(later, and(eq(later.threadId, emails.id), eq(later.orgId, orgId)))
+      .leftJoin(later, and(eq(later.orgId, orgId), sql`${later.id} in ${laterIdsOf(orgId, emails.id)}`))
       .where(
         and(
           eq(emails.orgId, orgId),

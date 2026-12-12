@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { createDraft, discardDraft, saveDraft, type DraftFormState } from "@/app/draft-actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -7,12 +8,17 @@ import { Select } from "@/components/Select";
 import { SubmitButton } from "@/components/SubmitButton";
 import { MAX_DRAFT_BODY, MAX_DRAFT_SUBJECT, type EmailDraftStatus } from "@/lib/email-drafts";
 import { templateTypeLabel, templateTypeOrder } from "@/lib/templates";
+import { EMAIL_TYPE_HELP, EMAIL_TYPE_LABEL } from "@/lib/email-type";
+import type { EmailType } from "@/domain/types";
 
 export type DraftItem = {
   id: string;
   subject: string;
   body: string;
   status: EmailDraftStatus;
+  type: EmailType;
+  /** Written here in the app; otherwise it was logged from Gmail and its text isn't kept. */
+  written: boolean;
   templateName: string | null;
   author: string | null;
   when: string;
@@ -51,6 +57,8 @@ export function LeadDrafts({
   // The "New draft" button: closing an editor or deleting a draft brings it back into view.
   const top = useRef<HTMLDivElement>(null);
   const toTop = () => top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  // Sent emails are in the chains above; only emails still in draft are listed here.
+  const drafts = items.filter((d) => d.status === "draft");
   // A new draft opens straight in the editor.
   useEffect(() => {
     if (state.id) setEditing(state.id);
@@ -71,6 +79,7 @@ export function LeadDrafts({
           />
           <span className="hint">
             The template is filled with this lead&apos;s details and signed with your signature. Edit it below; the agent then sends it as written.
+            A follow-up or close template carries on from the last email sent to this lead.
           </span>
         </div>
         {state.error && (
@@ -92,18 +101,27 @@ export function LeadDrafts({
         )}
       </form>
 
-      {items.length > 0 && (
+      {drafts.length > 0 && (
         <ul className="tpl-list" style={{ marginTop: 16 }}>
-          {items.map((d) => (
+          {drafts.map((d) => (
             <li key={d.id} className="tpl-item draft-item">
               <div className="tpl-head">
-                <strong>{d.subject || "(no subject)"}</strong>
+                <strong>
+                  {d.subject || "(no subject)"}
+                  <span className={`fu-step-pill em-type em-type-${d.type}`} title={EMAIL_TYPE_HELP[d.type]}>
+                    {EMAIL_TYPE_LABEL[d.type]}
+                  </span>
+                </strong>
                 <span className="small muted">
-                  {d.status === "draft" ? "Draft" : "Sent"} · {d.author ?? "Someone"} · {d.when}
+                  Draft · {d.author ?? "Someone"} · {d.when}
                   {d.templateName ? ` · from ${d.templateName}` : ""}
                 </span>
               </div>
-              {editing === d.id ? (
+              {!d.written ? (
+                <p className="small muted">
+                  Logged from Gmail, so its text isn&apos;t kept here. <Link href={`/emails/${d.id}`}>Open it</Link>
+                </p>
+              ) : editing === d.id ? (
                 <DraftEditor
                   item={d}
                   leadId={leadId}
@@ -117,10 +135,10 @@ export function LeadDrafts({
               ) : (
                 <>
                   <pre className="tpl-body">{d.text}</pre>
-                  {d.status === "draft" && d.unfilled.length > 0 && <p className="small tt-error">Fill in {d.unfilled.join(", ")} before it can be sent.</p>}
-                  {d.status === "draft" && !d.signed && <p className="small muted">No signature for the author yet; the agent won&apos;t send this.</p>}
-                  {d.status === "draft" && d.placeholder && <p className="small muted">Signed with a placeholder signature until the real one is added.</p>}
-                  {d.status === "draft" && d.canChange && (
+                  {d.unfilled.length > 0 && <p className="small tt-error">Fill in {d.unfilled.join(", ")} before it can be sent.</p>}
+                  {!d.signed && <p className="small muted">No signature for the author yet; the agent won&apos;t send this.</p>}
+                  {d.placeholder && <p className="small muted">Signed with a placeholder signature until the real one is added.</p>}
+                  {d.canChange && (
                     <div className="fu-actions">
                       <button type="button" className="a-btn a-btn-sm a-btn-ghost" onClick={() => setEditing(d.id)}>
                         Edit

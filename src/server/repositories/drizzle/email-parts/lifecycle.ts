@@ -1,4 +1,5 @@
-import { and, eq, exists, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, isNotNull, isNull, notExists, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { at, type Db } from "@/db";
 import { emails, leads, users } from "@/db/schema";
 import type { EmailLifecycle } from "../../contracts/email";
@@ -84,7 +85,12 @@ export class DrizzleEmailLifecycle implements EmailLifecycle {
     ownerId: string | null,
   ): Promise<boolean> {
     const db = this.db;
-    const allowed = ownedBy(orgId, emailId, ownerId);
+    // An email that another follows on from stays: delete the later ones first.
+    const child = alias(emails, "child");
+    const allowed = and(
+      ownedBy(orgId, emailId, ownerId),
+      notExists(db.select({ one: sql`1` }).from(child).where(and(eq(child.orgId, orgId), eq(child.threadId, emailId)))),
+    )!;
     const freed = db.$with("freed").as(
       db
         .update(leads)

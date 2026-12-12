@@ -8,6 +8,9 @@ import { LeadDrafts, type DraftItem, type Keyword } from "@/components/leads/Lea
 import { greetingName, shortCompanyName, unfilled } from "@/lib/email-drafts";
 import { signatureFor, withSignature } from "@/lib/outreach/signatures";
 import { EmailDraftService } from "@/server/services/email-draft.service";
+import { TrackButton } from "@/components/TrackEmail";
+import { EmailChainTree } from "@/components/email/EmailChainTree";
+import { chainsFrom } from "@/lib/email-chains";
 import { TemplateService } from "@/server/services/template.service";
 import { CardHead, Empty, PageHead } from "@/components/ui";
 import { FieldGroups, linkedinLabel, QuickLinks, webHref, webLabel } from "@/components/record/Record";
@@ -43,12 +46,14 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   ]);
   const draftItems: DraftItem[] = drafts.map((d) => ({
     id: d.id,
-    subject: d.subject,
+    subject: d.subject || (d.body.trim() ? "" : (d.label ?? "")),
+    written: Boolean(d.body.trim() || d.templateName),
     body: d.body,
     status: d.status,
+    type: d.type,
     templateName: d.templateName,
     author: d.createdBy === me.id ? "You" : d.authorName,
-    when: day(d.sentAt ?? d.updatedAt) ?? "",
+    when: day(d.sentAt ?? d.createdAt) ?? "",
     canChange: d.createdBy === me.id || isManager(ctx),
     ...(() => {
       const sig = signatureFor(d.authorEmail, d.authorName);
@@ -89,6 +94,28 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
     ) : (
       <span className="pill">Open</span>
     );
+  // Logging from here follows the lead list's rules: the first email to an open lead (or one you hold), your
+  // logged draft if there is one, else a follow-up once you've contacted them (you pick which email it follows).
+  const mine = lead.heldBy === me.id;
+  const pick = { id: lead.id, email: lead.email, name: lead.name ?? null, company: lead.company ?? null, title: lead.title ?? null, city: lead.city ?? null, country: lead.country ?? null, industry: lead.industry ?? null };
+  const logButton =
+    lead.state === "open" || (lead.state === "held" && mine && !lead.emailId) ? (
+      <TrackButton className="a-btn a-btn-sm" lead={pick}>
+        Log an email
+      </TrackButton>
+    ) : lead.state === "held" && mine && lead.emailId ? (
+      <Link href={`/emails/${lead.emailId}`} className="a-btn a-btn-sm">
+        Finish logged email
+      </Link>
+    ) : lead.state === "contacted" && mine ? (
+      <TrackButton className="a-btn a-btn-sm" lead={pick} follow={{}}>
+        Log a follow-up
+      </TrackButton>
+    ) : null;
+
+  // Every email to this lead, as chains: what came first and what followed on from it.
+  const chains = chainsFrom(drafts);
+
   const status = profile ? PROFILE_STATUS[profile.status] : null;
   // One outreach pill, shown beside the name and on the profile card: Verified wins over the profile status.
   const profilePill = lead.verifiedAt ? <span className="pill pill-ok">Verified</span> : status ? <span className={`pill ${status.pill}`}>{status.label}</span> : null;
@@ -108,7 +135,9 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             {profilePill}
           </span>
         }
-      />
+      >
+        {logButton}
+      </PageHead>
 
       <QuickLinks
         items={[
@@ -120,8 +149,16 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         ]}
       />
 
-          <section className="card" aria-label="Email drafts">
-            <CardHead title="Email drafts" aside={openDrafts ? `${openDrafts} open` : "None open"} />
+          {chains.map((c) => (
+            <EmailChainTree
+              key={c[0].id}
+              emails={c}
+              title={chains.length > 1 ? `Email chain from ${day(c[0].createdAt)}` : "Email chain"}
+            />
+          ))}
+
+          <section className="card" aria-label="Emails">
+            <CardHead title="Emails" aside={openDrafts ? `${openDrafts} open` : "None open"} />
             <LeadDrafts leadId={lead.id} templates={templates.map((t) => ({ id: t.id, name: t.name, type: t.type }))} items={draftItems} keywords={keywords} mySignature={mySig ? { fullName: mySig.fullName, title: mySig.title, placeholder: mySig.placeholder } : null} />
           </section>
 

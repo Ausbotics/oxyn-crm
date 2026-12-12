@@ -1,11 +1,11 @@
 import {
   and,
-  desc,
   eq,
   exists,
   isNotNull,
   isNull,
   lte,
+  ne,
   notExists,
   or,
   sql,
@@ -17,7 +17,7 @@ import { emails, leads, users } from "@/db/schema";
 import { LEAD_HOLD_MS } from "@/lib/leads";
 import type {
   FollowUpRule,
-  LastSentRecord,
+  FollowableRecord,
   LeadLock,
   NewEmailInput,
   NewFollowUpInput,
@@ -82,6 +82,11 @@ export class DrizzleEmailCompose implements EmailComposer {
       notes: sql<string | null>`${n.notes}::text`.as("notes"),
       threadId: sql<string | null>`NULL::text`.as("threadId"),
       step: sql<number>`1`.as("step"),
+      type: sql<"initiate">`'initiate'::text`.as("type"),
+      templateId: sql<string | null>`NULL::text`.as("templateId"),
+      templateName: sql<string | null>`NULL::text`.as("templateName"),
+      subject: sql<string>`${n.subject}::text`.as("subject"),
+      body: sql<string>`${n.body}::text`.as("body"),
       followUpAt: sql<Date | null>`NULL::timestamptz`.as("followUpAt"),
       followUpIf: sql<FollowUpRule | null>`${n.followUpIf}::text`.as(
         "followUpIf",
@@ -153,7 +158,6 @@ export class DrizzleEmailCompose implements EmailComposer {
     const db = this.db;
     const now = new Date();
     const p = alias(emails, "p");
-    const chainOf = sql`coalesce(${p.threadId}, ${p.id})`;
     const text = <T extends string | null>(v: T, name: string) =>
       sql<T>`${v}::text`.as(name);
 
@@ -182,8 +186,13 @@ export class DrizzleEmailCompose implements EmailComposer {
                 "shareTokenHash",
               ),
               notes: text(n.notes, "notes"),
-              threadId: sql<string>`${chainOf}`.as("threadId"),
+              threadId: sql<string>`${p.id}`.as("threadId"),
               step: sql<number>`${p.step} + 1`.as("step"),
+              type: text(n.type ?? "follow-up", "type"),
+              templateId: sql<string | null>`NULL::text`.as("templateId"),
+              templateName: sql<string | null>`NULL::text`.as("templateName"),
+              subject: text(n.subject, "subject"),
+              body: text(n.body, "body"),
               followUpAt: sql<Date | null>`NULL::timestamptz`.as("followUpAt"),
               followUpIf: sql<FollowUpRule | null>`${n.followUpIf}::text`.as(
                 "followUpIf",
@@ -200,17 +209,13 @@ export class DrizzleEmailCompose implements EmailComposer {
                 eq(p.id, n.parentId),
                 eq(p.ownerId, n.ownerId),
                 isNotNull(p.sentAt),
+                ne(p.type, "close"),
                 sql`lower(${p.recipientEmail}) = ${n.recipient}`,
                 notExists(
                   db
                     .select({ one: sql`1` })
                     .from(emails)
-                    .where(
-                      and(
-                        sql`${emails.threadId} = ${chainOf}`,
-                        sql`${emails.step} = ${p.step} + 1`,
-                      ),
-                    ),
+                    .where(eq(emails.threadId, p.id)),
                 ),
               ),
             ),
@@ -243,55 +248,58 @@ export class DrizzleEmailCompose implements EmailComposer {
 
   async findOwnParent(orgId: string, ownerId: string, parentId: string) {
     const [row] = await this.db
-      .select({ sentAt: emails.sentAt, recipient: emails.recipientEmail })
+      .select({ sentAt: emails.sentAt, recipient: emails.recipientEmail, type: emails.type })
       .from(emails)
       .where(ownedBy(orgId, parentId, ownerId))
       .limit(1);
     return row ?? null;
   }
 
-  async lastSentTo(
+  async followableTo(
     orgId: string,
     ownerId: string,
     address: string,
-  ): Promise<LastSentRecord | null> {
-    const next = alias(emails, "next");
-    const [row] = await this.db
+  ): Promise<FollowableRecord[]> {
+    // Every email you wrote to this address, so each initiate can be followed to the end of its chain.
+    const rows = await this.db
       .select({
         id: emails.id,
+        threadId: emails.threadId,
         step: emails.step,
+        type: emails.type,
         name: emails.recipientName,
         address: emails.recipientEmail,
-        subject: emails.label,
+        subject: sql<string | null>`coalesce(nullif(${emails.subject}, ''), ${emails.label})`,
+        sentAt: emails.sentAt,
       })
       .from(emails)
       .where(
         and(
           eq(emails.orgId, orgId),
           eq(emails.ownerId, ownerId),
-          isNotNull(emails.sentAt),
           sql`lower(${emails.recipientEmail}) = ${address}`,
-          notExists(
-            this.db
-              .select({ one: sql`1` })
-              .from(next)
-              .where(
-                and(
-                  sql`${next.threadId} = coalesce(${emails.threadId}, ${emails.id})`,
-                  sql`${next.step} = ${emails.step} + 1`,
-                ),
-              ),
-          ),
         ),
-      )
-      .orderBy(desc(emails.sentAt))
-      .limit(1);
-    if (!row) return null;
-    return {
-      id: row.id,
-      step: row.step,
-      name: row.name?.trim().split(/\s+/)[0] || row.address,
-      subject: row.subject,
-    };
+      );
+    const childOf = new Map(rows.filter((r) => r.threadId).map((r) => [r.threadId!, r]));
+    const out: FollowableRecord[] = [];
+    for (const root of rows) {
+      if (root.type !== "initiate" || !root.sentAt) continue;
+      let tail = root;
+      const seen = new Set([root.id]);
+      for (let next = childOf.get(tail.id); next && !seen.has(next.id); next = childOf.get(tail.id)) {
+        seen.add(next.id);
+        tail = next;
+      }
+      if (tail.type === "close") continue;
+      out.push({
+        id: root.id,
+        name: root.name?.trim().split(/\s+/)[0] || root.address,
+        subject: root.subject,
+        sentAt: root.sentAt,
+        tailId: tail.id,
+        tailStep: tail.step,
+      });
+    }
+    return out.sort((a, b) => b.sentAt.getTime() - a.sentAt.getTime()).slice(0, 50);
   }
 }

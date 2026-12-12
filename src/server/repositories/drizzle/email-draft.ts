@@ -1,97 +1,156 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, exists, isNotNull, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
-import { companies, emailDrafts, leads, users } from "@/db/schema";
-import { newId } from "@/lib/ids";
+import { companies, emails, leads, users } from "@/db/schema";
+import { newId, randomToken } from "@/lib/ids";
 import type { DraftInput, EmailDraftRecord, EmailDraftStatus } from "@/lib/email-drafts";
-import type { EmailDraftRepository, NewEmailDraft } from "../contracts/email-draft";
+import { hashToken } from "@/server/crypto/link-token";
+import type { ChainEnd, EmailDraftRepository, NewEmailDraft } from "../contracts/email-draft";
 
 const author = alias(users, "draft_author");
+const child = alias(emails, "child");
+
+/** An email belongs to the lead with its recipient's address. */
+const leadOf = and(eq(leads.orgId, emails.orgId), sql`lower(${leads.email}) = lower(${emails.recipientEmail})`);
 
 const cols = {
-  id: emailDrafts.id,
-  leadId: emailDrafts.leadId,
+  id: emails.id,
+  leadId: leads.id,
   leadEmail: leads.email,
   leadName: leads.name,
   companyId: leads.companyId,
   companyName: sql<string | null>`coalesce(${companies.name}, ${leads.company})`,
-  templateId: emailDrafts.templateId,
-  templateName: emailDrafts.templateName,
-  subject: emailDrafts.subject,
-  body: emailDrafts.body,
-  status: emailDrafts.status,
-  createdBy: emailDrafts.createdBy,
+  type: emails.type,
+  step: emails.step,
+  followsOn: emails.threadId,
+  templateId: emails.templateId,
+  templateName: emails.templateName,
+  subject: emails.subject,
+  label: emails.label,
+  body: emails.body,
+  status: emails.status,
+  createdBy: emails.ownerId,
   authorName: author.name,
   authorEmail: author.email,
-  sentBy: emailDrafts.sentBy,
-  sentAt: emailDrafts.sentAt,
-  createdAt: emailDrafts.createdAt,
-  updatedAt: emailDrafts.updatedAt,
+  sentAt: emails.sentAt,
+  createdAt: emails.createdAt,
 };
 
+/** Emails written in the app, kept in `emails` like every other email. */
 export class DrizzleEmailDraftRepository implements EmailDraftRepository {
   constructor(private readonly db: Db) {}
 
   private select() {
     return this.db
       .select(cols)
-      .from(emailDrafts)
-      .innerJoin(leads, and(eq(leads.id, emailDrafts.leadId), eq(leads.orgId, emailDrafts.orgId)))
+      .from(emails)
+      .innerJoin(leads, leadOf)
       .leftJoin(companies, and(eq(companies.id, leads.companyId), eq(companies.orgId, leads.orgId)))
-      .leftJoin(author, eq(author.id, emailDrafts.createdBy));
+      .leftJoin(author, eq(author.id, emails.ownerId));
   }
 
-  async create(orgId: string, input: NewEmailDraft): Promise<string> {
+  async create(orgId: string, input: NewEmailDraft): Promise<string | null> {
+    const [lead] = await this.db
+      .select({ email: leads.email, name: leads.name })
+      .from(leads)
+      .where(and(eq(leads.orgId, orgId), eq(leads.id, input.leadId)))
+      .limit(1);
+    if (!lead) return null;
     const id = newId();
-    await this.db.insert(emailDrafts).values({ id, orgId, ...input });
+    await this.db.insert(emails).values({
+      id,
+      orgId,
+      ownerId: input.createdBy,
+      // Only the hash is stored: the token is never shown or needed again.
+      token: hashToken(randomToken(22)),
+      recipientEmail: lead.email,
+      recipientName: lead.name,
+      label: input.subject || null,
+      type: input.followsOn ? input.followsOn.type : "initiate",
+      threadId: input.followsOn?.id ?? null,
+      step: input.followsOn ? input.followsOn.step + 1 : 1,
+      templateId: input.templateId,
+      templateName: input.templateName,
+      subject: input.subject,
+      body: input.body,
+    });
     return id;
   }
 
   async find(orgId: string, id: string): Promise<EmailDraftRecord | null> {
-    const [row] = await this.select().where(and(eq(emailDrafts.orgId, orgId), eq(emailDrafts.id, id))).limit(1);
+    const [row] = await this.select().where(and(eq(emails.orgId, orgId), eq(emails.id, id))).limit(1);
     return (row as EmailDraftRecord | undefined) ?? null;
   }
 
   async list(orgId: string, filter: { leadId?: string | null; status?: EmailDraftStatus | null; limit: number }): Promise<EmailDraftRecord[]> {
-    const where = [eq(emailDrafts.orgId, orgId)];
-    if (filter.leadId) where.push(eq(emailDrafts.leadId, filter.leadId));
-    if (filter.status) where.push(eq(emailDrafts.status, filter.status));
-    const rows = await this.select().where(and(...where)).orderBy(desc(emailDrafts.createdAt), desc(emailDrafts.id)).limit(filter.limit);
+    const where = [eq(emails.orgId, orgId)];
+    if (filter.leadId) where.push(eq(leads.id, filter.leadId));
+    if (filter.status) where.push(eq(emails.status, filter.status));
+    const rows = await this.select().where(and(...where)).orderBy(desc(emails.createdAt), desc(emails.id)).limit(filter.limit);
     return rows as EmailDraftRecord[];
   }
 
   async countOpen(orgId: string, leadId: string): Promise<number> {
     const [row] = await this.db
       .select({ n: sql<number>`count(*)::int` })
-      .from(emailDrafts)
-      .where(and(eq(emailDrafts.orgId, orgId), eq(emailDrafts.leadId, leadId), eq(emailDrafts.status, "draft")));
+      .from(emails)
+      .innerJoin(leads, leadOf)
+      .where(and(eq(emails.orgId, orgId), eq(leads.id, leadId), eq(emails.status, "draft")));
     return Number(row?.n ?? 0);
+  }
+
+  async chainEnd(orgId: string, leadId: string): Promise<ChainEnd | null> {
+    const [row] = await this.db
+      .select({
+        id: emails.id,
+        step: emails.step,
+        type: emails.type,
+        hasNext: exists(this.db.select({ one: sql`1` }).from(child).where(and(eq(child.orgId, orgId), eq(child.threadId, emails.id)))),
+      })
+      .from(emails)
+      .innerJoin(leads, leadOf)
+      .where(
+        and(
+          eq(emails.orgId, orgId),
+          eq(leads.id, leadId),
+          isNotNull(emails.sentAt),
+        ),
+      )
+      .orderBy(desc(emails.sentAt), desc(emails.id))
+      .limit(1);
+    return row ? { ...row, hasNext: Boolean(row.hasNext) } : null;
   }
 
   async update(orgId: string, id: string, input: DraftInput): Promise<boolean> {
     const rows = await this.db
-      .update(emailDrafts)
-      .set({ ...input, updatedAt: new Date() })
-      .where(and(eq(emailDrafts.orgId, orgId), eq(emailDrafts.id, id), eq(emailDrafts.status, "draft")))
-      .returning({ id: emailDrafts.id });
+      .update(emails)
+      .set({ ...input, label: input.subject || null })
+      .where(and(eq(emails.orgId, orgId), eq(emails.id, id), eq(emails.status, "draft")))
+      .returning({ id: emails.id });
     return rows.length > 0;
   }
 
   async delete(orgId: string, id: string): Promise<boolean> {
     const rows = await this.db
-      .delete(emailDrafts)
-      .where(and(eq(emailDrafts.orgId, orgId), eq(emailDrafts.id, id), eq(emailDrafts.status, "draft")))
-      .returning({ id: emailDrafts.id });
+      .delete(emails)
+      .where(
+        and(
+          eq(emails.orgId, orgId),
+          eq(emails.id, id),
+          eq(emails.status, "draft"),
+          notExists(this.db.select({ one: sql`1` }).from(child).where(and(eq(child.orgId, orgId), eq(child.threadId, id)))),
+        ),
+      )
+      .returning({ id: emails.id });
     return rows.length > 0;
   }
 
-  async markSent(orgId: string, id: string, userId: string): Promise<boolean> {
-    const now = new Date();
+  async markSent(orgId: string, id: string): Promise<boolean> {
     const rows = await this.db
-      .update(emailDrafts)
-      .set({ status: "sent", sentBy: userId, sentAt: now, updatedAt: now })
-      .where(and(eq(emailDrafts.orgId, orgId), eq(emailDrafts.id, id), eq(emailDrafts.status, "draft")))
-      .returning({ id: emailDrafts.id });
+      .update(emails)
+      .set({ status: "sent", sentAt: new Date() })
+      .where(and(eq(emails.orgId, orgId), eq(emails.id, id), eq(emails.status, "draft")))
+      .returning({ id: emails.id });
     return rows.length > 0;
   }
 }

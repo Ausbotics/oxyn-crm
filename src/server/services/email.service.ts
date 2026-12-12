@@ -1,22 +1,33 @@
 import "server-only";
 import type { Repositories } from "@/server/repositories";
-import type { EmailDetailRecord, EmailListRow, EmailStatus, FollowUpRule, LastSentRecord } from "@/server/repositories/contracts/email";
+import type { EmailDetailRecord, EmailListRow, EmailStatus, FollowableRecord, FollowUpRule } from "@/server/repositories/contracts/email";
 import { isEmail } from "@/lib/format";
 import { pointsForEmail } from "@/lib/game";
 import { newId, randomToken } from "@/lib/ids";
 import { hashToken } from "@/server/crypto/link-token";
 import { leadState, lockMessage } from "@/lib/leads";
 import { MAX_NOTES, subjectOf } from "@/lib/notes";
+import { MAX_DRAFT_BODY, MAX_DRAFT_SUBJECT } from "@/lib/email-drafts";
 import { isTeamAdmin, type Ctx } from "./base";
 import { ShareService } from "./share.service";
 import { logError } from "@/lib/log";
 
-export type TrackInput = { leadId: string | null; recipient: string; notes: string; followUpOf: string | null };
+/** `closing` makes a follow-up the close: the chain's last email, with no reminder after it. */
+/** Subject and body are optional: left empty, the email was written and sent outside the app. */
+export type TrackInput = {
+  leadId: string | null;
+  recipient: string;
+  notes: string;
+  followUpOf: string | null;
+  closing?: boolean;
+  subject?: string;
+  body?: string;
+};
 
 export type TrackResult =
   | { ok: true; id: string; followUpOf: string | null }
   | { ok: false; openId: string }
-  | { ok: false; errors?: { recipient?: string; notes?: string }; message?: string };
+  | { ok: false; errors?: { recipient?: string; notes?: string; subject?: string; body?: string }; message?: string };
 
 export type ResultsFilter = "all" | "sent" | "draft";
 
@@ -53,15 +64,20 @@ export class EmailService {
   async track(ctx: Ctx, input: TrackInput): Promise<TrackResult> {
     const recipient = input.recipient.trim().toLowerCase();
     const notes = input.notes.trim();
+    const subject = (input.subject ?? "").replace(/\0/g, "").trim();
+    const body = (input.body ?? "").replace(/\0/g, "").replace(/\r\n/g, "\n").trim();
     const leadId = input.leadId || null;
 
-    const errors: { recipient?: string; notes?: string } = {};
+    const errors: { recipient?: string; notes?: string; subject?: string; body?: string } = {};
     if (!leadId) {
       if (!recipient) errors.recipient = "Required";
       else if (!isEmail(recipient)) errors.recipient = "That email address doesn't look right. It should look like priya@acme.com.";
     }
     if (notes.length > MAX_NOTES) errors.notes = `Keep notes under ${MAX_NOTES.toLocaleString("en")} characters.`;
-    if (errors.recipient || errors.notes) return { ok: false, errors };
+    if (subject.includes("\n")) errors.subject = "The subject is one line.";
+    else if (subject.length > MAX_DRAFT_SUBJECT) errors.subject = `Keep the subject under ${MAX_DRAFT_SUBJECT} characters.`;
+    if (body.length > MAX_DRAFT_BODY) errors.body = `Keep the text under ${MAX_DRAFT_BODY.toLocaleString("en")} characters.`;
+    if (errors.recipient || errors.notes || errors.subject || errors.body) return { ok: false, errors };
 
     const mine = await this.repos.users.getSettings(ctx.userId);
     const followUpIf: FollowUpRule | null = mine.followUpAuto ? "always" : null;
@@ -71,16 +87,20 @@ export class EmailService {
       token: hashToken(randomToken(22)),
       ownerId: ctx.userId,
       recipient,
-      label: subjectOf(notes) || null,
+      label: subject || subjectOf(notes) || null,
       notes: notes || null,
+      subject,
+      body,
       followUpIf,
     };
 
     if (input.followUpOf) {
       const parentId = input.followUpOf;
-      if (await this.repos.emails.createFollowUp(ctx.orgId, { ...common, parentId })) return { ok: true, id: common.id, followUpOf: parentId };
+      const next = input.closing ? { ...common, parentId, type: "close" as const, followUpIf: null } : { ...common, parentId };
+      if (await this.repos.emails.createFollowUp(ctx.orgId, next)) return { ok: true, id: common.id, followUpOf: parentId };
       const parent = await this.repos.emails.findOwnParent(ctx.orgId, ctx.userId, parentId);
       if (!parent) return { ok: false, message: "Only the person who sent the first email can follow it up." };
+      if (parent.type === "close") return { ok: false, message: "That email closed the chain, so nothing follows on from it." };
       if (!parent.sentAt) return { ok: false, message: "Mark the first email as sent, then write the follow-up." };
       if (parent.recipient.toLowerCase() !== recipient) return { ok: false, message: "A follow-up goes to the same person as the first email." };
       return { ok: false, message: "This email already has a follow-up. Open it from the email's page." };
@@ -102,10 +122,11 @@ export class EmailService {
     return { auto: mine.followUpAuto, days: mine.followUpDays };
   }
 
-  async lastSentTo(ctx: Ctx, address: string): Promise<LastSentRecord | null> {
+  /** Your sent emails to this address that a follow-up can still go after, newest first. */
+  async followableTo(ctx: Ctx, address: string): Promise<FollowableRecord[]> {
     const to = address.trim().toLowerCase();
-    if (!isEmail(to)) return null;
-    return this.repos.emails.lastSentTo(ctx.orgId, ctx.userId, to);
+    if (!isEmail(to)) return [];
+    return this.repos.emails.followableTo(ctx.orgId, ctx.userId, to);
   }
 
   async markSent(ctx: Ctx, emailId: string): Promise<boolean> {

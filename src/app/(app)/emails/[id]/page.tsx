@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { EmailDetail } from "@/components/email/EmailDetail";
-import { ChainTimeline } from "@/components/email/ChainTimeline";
+import { EmailChainTree } from "@/components/email/EmailChainTree";
 import { FollowUpCard } from "@/components/email/FollowUpCard";
 import { Markdown } from "@/components/Markdown";
 import { ShareCard } from "@/components/Share";
@@ -16,6 +16,7 @@ import { baseUrl } from "@/lib/request";
 import { ctxOf, service } from "@/server/services/base";
 import { EmailService } from "@/server/services/email.service";
 import { ArrivalMoments } from "@/components/touch/ArrivalMoments";
+import { EMAIL_TYPE_HELP, EMAIL_TYPE_LABEL, subjectLine } from "@/lib/email-type";
 
 export default async function EmailPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireUser();
@@ -30,6 +31,7 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
   const isMine = email.ownerId === me.id;
   const displayName = email.recipientName || email.recipientEmail;
   const firstName = email.recipientName?.split(" ")[0] || "";
+  const subject = subjectLine(email);
 
   const notes = email.notes && !readOnly ? (
     <section className="card" aria-labelledby="notes-heading" data-tour="email-notes">
@@ -41,18 +43,33 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
     </section>
   ) : null;
 
-  const next = data.chain.find((c) => c.step === email.step + 1) ?? null;
+  // Empty subject and text: it was written outside the app, so there's nothing to show.
+  const text = email.subject.trim() || email.body.trim() ? (
+    <section className="card" aria-labelledby="text-heading">
+      <div className="card-head">
+        <h2 id="text-heading">The email</h2>
+        {email.templateName && <span className="aside">From the {email.templateName} template</span>}
+      </div>
+      <div className="em-text">
+        <p className="em-text-subject">{subject || "No subject added"}</p>
+        {email.body.trim() ? <Markdown text={email.body} className="em-text-body" /> : <p className="small muted">No text added.</p>}
+      </div>
+    </section>
+  ) : null;
+
+  const next = data.chain.find((c) => c.threadId === email.id) ?? null;
+  // A close ends the chain, so nothing follows on from it.
   const followCard =
-    isMine && sent ? (
+    isMine && sent && email.type !== "close" ? (
       <FollowUpCard
         emailId={email.id}
-        pick={{ parentId: email.id, recipient: email.recipientEmail, step: email.step + 1, name: firstName || displayName, subject: email.label }}
+        pick={{ parentId: email.id, recipient: email.recipientEmail, step: email.step + 1, name: firstName || displayName, subject }}
         reminder={{ at: iso(email.followUpAt) ?? null, doneAt: iso(email.followUpDoneAt) ?? null }}
         nextId={next?.id ?? null}
         repliedAt={iso(email.repliedAt) ?? null}
       />
     ) : null;
-  const chainCard = data.chain.length > 1 ? <ChainTimeline steps={data.chain} currentId={email.id} /> : null;
+  const chainCard = data.chain.length > 1 ? <EmailChainTree emails={data.chain} currentId={email.id} /> : null;
 
   const held = data.lead && isMine && data.lead.heldAt && !data.lead.contactedAt && !sent ? data.lead : null;
   const moments = (
@@ -83,8 +100,11 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
         title: displayName,
         sub: (
           <>
+            <span className={`fu-step-pill em-type em-type-${email.type}`} style={{ marginLeft: 0, marginRight: 8 }} title={EMAIL_TYPE_HELP[email.type]}>
+              {EMAIL_TYPE_LABEL[email.type]}
+            </span>
             {email.recipientName ? `${email.recipientEmail} · ` : ""}
-            {email.label || "No subject added"}
+            {subject || "No subject added"}
           </>
         ),
       }}
@@ -95,6 +115,8 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
       share={readOnly ? null : <ShareCard emailId={email.id} shareUrl={email.shareToken ? `${base}/share/${email.shareToken}` : null} />}
       readOnly={readOnly}
       notes={notes}
+      text={text}
+      deleteBlocked={next ? "A later email follows on from this one, so it can't be deleted. Delete that one first." : null}
       followUp={followCard}
       chain={chainCard}
       detailsNote={<TimeZoneNote className="quiet-note" />}

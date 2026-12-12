@@ -73,8 +73,7 @@ export class DrizzleInsightsRepository implements InsightsRepository {
     const next = alias(emails, "next");
     const nextOf = and(
       eq(next.orgId, orgId),
-      sql`${next.threadId} = coalesce(${emails.threadId}, ${emails.id})`,
-      sql`${next.step} = ${emails.step} + 1`,
+      eq(next.threadId, emails.id),
     );
     const nextSent = this.db.select({ t: sql<number | null>`extract(epoch from min(${next.sentAt}))::float8` }).from(next).where(nextOf);
     const nextWritten = exists(this.db.select({ one: sql`1` }).from(next).where(nextOf));

@@ -30,6 +30,10 @@ type Props = {
   };
   share: ReactNode;
   notes: ReactNode;
+  /** The subject and text written in the app, when there is some. */
+  text?: ReactNode;
+  /** Why it can't be deleted, when a later email follows on from it. */
+  deleteBlocked?: string | null;
   followUp?: ReactNode;
   chain?: ReactNode;
   moments?: ReactNode;
@@ -100,7 +104,8 @@ export function EmailDetail(p: Props) {
     setDeleteError(null);
     markDeleting(true);
     try {
-      await deleteEmail(p.emailId);
+      const problem = await deleteEmail(p.emailId);
+      if (problem) setDeleteError(problem);
     } catch (err) {
       if (isRedirectError(err)) throw err;
       setDeleteError("Couldn't delete just now. Nothing was lost, so please try again.");
@@ -148,6 +153,7 @@ export function EmailDetail(p: Props) {
               <EmailPoints status={shown.status} forLead={p.forLead} owner={p.pointsOwner} />
             </div>
 
+            {p.text}
             {p.chain}
             {p.notes}
           </div>
@@ -157,7 +163,7 @@ export function EmailDetail(p: Props) {
 
             {p.share}
 
-            {!p.readOnly && <EmailQuietActions sent={sent} onNotSent={notSentNow} onDelete={deleteNow} undoError={undoError} deleteError={deleteError} />}
+            {!p.readOnly && <EmailQuietActions sent={sent} onNotSent={notSentNow} onDelete={deleteNow} undoError={undoError} deleteError={deleteError} deleteBlocked={p.deleteBlocked} />}
           </aside>
         </div>
       </div>

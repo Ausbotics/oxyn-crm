@@ -4,6 +4,7 @@ import { cleanDraft, greetingName, MAX_OPEN_DRAFTS_PER_LEAD, prefill, shortCompa
 import { NO_SIGNATURE, signatureFor, signatureOut, withSignature } from "@/lib/outreach/signatures";
 import { emailHtml, signatureHtml } from "@/lib/outreach/signature-html";
 import { fillTemplate } from "@/lib/templates";
+import type { FollowsOn } from "@/server/repositories/contracts/email-draft";
 import { isManager, type Ctx } from "./base";
 
 export type DraftResult = { ok: true; id: string } | { ok: false; error: string };
@@ -31,6 +32,7 @@ export class EmailDraftService {
     let subject = "";
     let body = `Hi ${short.firstName ?? "there"},\n\n`;
     let templateName: string | null = null;
+    let followsOn: FollowsOn | null = null;
     if (templateId) {
       const t = await this.repos.templates.find(ctx.orgId, templateId);
       if (!t) return { ok: false, error: "That template is gone." };
@@ -39,10 +41,19 @@ export class EmailDraftService {
       subject = fillTemplate(prefill(t.subject, short), values, me).text;
       body = fillTemplate(prefill(t.body, short), values, me).text;
       templateName = t.name;
+      // A follow-up or close template carries on the lead's chain from its last sent email.
+      if (t.type !== "initiate") {
+        const end = await this.repos.emailDrafts.chainEnd(ctx.orgId, leadId);
+        if (!end) return { ok: false, error: "Send this lead a first email before a follow-up or a close." };
+        if (end.hasNext) return { ok: false, error: "An email after this lead's last one is already written. Send or discard it first." };
+        if (end.type === "close") return { ok: false, error: "This lead's emails were closed. Start again with an initiate email." };
+        followsOn = { id: end.id, step: end.step, type: t.type === "close" ? "close" : "follow-up" };
+      }
     }
     // The author's signature goes in from the start, so the draft reads as it will be sent.
     if (signature) body = withSignature(body, signature);
-    const id = await this.repos.emailDrafts.create(ctx.orgId, { leadId, templateId: templateId || null, templateName, subject, body, createdBy: ctx.userId });
+    const id = await this.repos.emailDrafts.create(ctx.orgId, { leadId, templateId: templateId || null, templateName, subject, body, createdBy: ctx.userId, followsOn });
+    if (!id) return { ok: false, error: "That lead wasn't found." };
     await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "email_draft.create", targetType: "lead", targetId: leadId, meta: { draftId: id, template: templateName } });
     return { ok: true, id };
   }
@@ -87,7 +98,7 @@ export class EmailDraftService {
     const d = await this.repos.emailDrafts.find(ctx.orgId, id);
     if (!d) return { ok: false, error: "That draft wasn't found." };
     if (d.status !== "draft") return { ok: false, error: `That draft is already ${d.status}.` };
-    if (!(await this.repos.emailDrafts.markSent(ctx.orgId, id, ctx.userId))) return { ok: false, error: "That draft was already sent or deleted." };
+    if (!(await this.repos.emailDrafts.markSent(ctx.orgId, id))) return { ok: false, error: "That draft was already sent or deleted." };
     await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "email_draft.sent", targetType: "lead", targetId: d.leadId, meta: { draftId: id, subject: d.subject } });
     return { ok: true };
   }
@@ -108,6 +119,8 @@ export class EmailDraftService {
     if (left.length) problems.push(`Fill in ${left.join(", ")} first.`);
     return {
       id: d.id,
+      type: d.type,
+      followsOn: d.followsOn,
       status: d.status,
       ready: problems.length === 0,
       problems,
@@ -123,7 +136,6 @@ export class EmailDraftService {
       /** The same email as HTML, ending with the HTML signature with the company logo. Prefer it when you can send HTML. */
       emailHtml: signature ? emailHtml(withSignature(d.body, signature), signature) : null,
       createdAt: iso(d.createdAt),
-      updatedAt: iso(d.updatedAt),
       sentAt: iso(d.sentAt),
     };
   }

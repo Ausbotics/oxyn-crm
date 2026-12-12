@@ -1,3 +1,4 @@
+import type { EmailType } from "@/domain/types";
 import { MERGE_FIELDS, MAX_TEMPLATE_BODY, MAX_TEMPLATE_SUBJECT } from "./templates";
 
 /** A discarded draft is deleted, so it has no status. */
@@ -15,18 +16,23 @@ export type EmailDraftRecord = {
   leadName: string | null;
   companyId: string | null;
   companyName: string | null;
+  type: EmailType;
+  /** Its place in its chain, from 1. */
+  step: number;
+  /** The email this one follows on from; empty for an initiate. */
+  followsOn: string | null;
   templateId: string | null;
   templateName: string | null;
   subject: string;
+  /** The subject taken from the notes, for an email logged from Gmail. */
+  label: string | null;
   body: string;
   status: EmailDraftStatus;
   createdBy: string | null;
   authorName: string | null;
   authorEmail: string | null;
-  sentBy: string | null;
   sentAt: Date | null;
   createdAt: Date;
-  updatedAt: Date;
 };
 
 export type DraftInput = { subject: string; body: string };

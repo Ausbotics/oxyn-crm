@@ -27,7 +27,7 @@ import type { MapOptions } from "@/lib/outreach/mapping";
 import { EmailDraftService } from "@/server/services/email-draft.service";
 import { NO_SIGNATURE, signatureFor, signatureOut } from "@/lib/outreach/signatures";
 import { signatureHtml } from "@/lib/outreach/signature-html";
-import { EMAIL_DRAFT_STATUSES } from "@/db/schema";
+import { EMAIL_STATUSES as EMAIL_DRAFT_STATUSES } from "@/domain/types";
 import type { EmailDraftStatus } from "@/lib/email-drafts";
 
 import { env } from "@/env";

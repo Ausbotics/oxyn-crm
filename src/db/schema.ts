@@ -16,9 +16,11 @@ import {
   timestamp,
   unique,
   uniqueIndex,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 import {
+  EMAIL_TYPES,
   FOLLOW_UP_RULES,
   INTERACTION_CHANNELS,
   LEAD_STAGES,
@@ -205,8 +207,16 @@ export const emails = pgTable(
     shareToken: text("share_token"),
     shareTokenHash: text("share_token_hash"),
     notes: text("notes"),
+    /** The email this one follows on from. Set for a follow-up or close, empty for an initiate. */
     threadId: text("thread_id"),
     step: integer("step").notNull().default(1),
+    type: text("type", { enum: EMAIL_TYPES }).notNull().default("initiate"),
+    templateId: text("template_id").references((): AnyPgColumn => emailTemplates.id, { onDelete: "set null" }),
+    /** The template's name when the email was written, kept if the template is later deleted. */
+    templateName: text("template_name"),
+    subject: text("subject").notNull().default(""),
+    /** The text without the signature; the author's signature is added when it is handed to the agent. */
+    body: text("body").notNull().default(""),
     followUpAt: ts("follow_up_at"),
     followUpIf: text("follow_up_if", { enum: FOLLOW_UP_RULES }),
     followUpDoneAt: ts("follow_up_done_at"),
@@ -217,7 +227,11 @@ export const emails = pgTable(
     index("emails_owner_recent_idx").on(t.ownerId, sql`coalesce(${t.sentAt}, ${t.createdAt}) desc`),
     uniqueIndex("emails_share_idx").on(t.shareToken).where(sql`${t.shareToken} is not null`),
     uniqueIndex("emails_share_hash_idx").on(t.shareTokenHash).where(sql`${t.shareTokenHash} is not null`),
-    foreignKey({ columns: [t.threadId], foreignColumns: [t.id], name: "emails_thread_id_emails_id_fk" }).onDelete("set null"),
+    // No action, not restrict: an email that others follow on from can't be deleted on its own,
+    // but a whole organization's emails can still go together.
+    foreignKey({ columns: [t.threadId], foreignColumns: [t.id], name: "emails_thread_id_emails_id_fk" }).onDelete("no action"),
+    check("emails_type_check", sql`${t.type} in (${list(EMAIL_TYPES)})`),
+    check("emails_type_thread_check", sql`(${t.type} = 'initiate') = (${t.threadId} is null)`),
     check("emails_follow_up_if_check", sql`${t.followUpIf} in (${list(FOLLOW_UP_RULES)})`),
     index("emails_follow_up_idx").on(t.ownerId, t.followUpAt).where(sql`${t.followUpAt} is not null and ${t.followUpDoneAt} is null`),
     index("emails_thread_idx").on(t.threadId),
@@ -711,42 +725,5 @@ export const outreachDrafts = pgTable(
     check("outreach_drafts_step_check", sql`${t.step} between 1 and 3`),
     index("outreach_drafts_lead_idx").on(t.orgId, t.leadId, sql`${t.createdAt} desc`),
     index("outreach_drafts_org_time_idx").on(t.orgId, sql`${t.createdAt} desc`),
-  ],
-);
-
-/** Discarding a draft deletes it. */
-export const EMAIL_DRAFT_STATUSES = ["draft", "sent"] as const;
-
-/**
- * Emails a person wrote in the app for one lead, usually started from a saved template. The agent sends a
- * draft as written (with its author's hardcoded signature) instead of writing one, then marks it sent.
- */
-export const emailDrafts = pgTable(
-  "email_drafts",
-  {
-    id: text("id").primaryKey(),
-    orgId: text("org_id")
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
-    leadId: text("lead_id")
-      .notNull()
-      .references(() => leads.id, { onDelete: "cascade" }),
-    templateId: text("template_id").references(() => emailTemplates.id, { onDelete: "set null" }),
-    /** The template's name when the draft was made, kept if the template is later deleted. */
-    templateName: text("template_name"),
-    subject: text("subject").notNull().default(""),
-    /** The text without the signature; the author's signature is added when it is handed to the agent. */
-    body: text("body").notNull().default(""),
-    status: text("status").notNull().default("draft"),
-    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
-    sentBy: text("sent_by").references(() => users.id, { onDelete: "set null" }),
-    sentAt: ts("sent_at"),
-    createdAt: ts("created_at").notNull().defaultNow(),
-    updatedAt: ts("updated_at").notNull().defaultNow(),
-  },
-  (t) => [
-    check("email_drafts_status_check", sql`${t.status} in (${list(EMAIL_DRAFT_STATUSES)})`),
-    index("email_drafts_org_status_idx").on(t.orgId, t.status, sql`${t.createdAt} desc`),
-    index("email_drafts_lead_idx").on(t.orgId, t.leadId, sql`${t.createdAt} desc`),
   ],
 );

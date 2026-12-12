@@ -39,7 +39,9 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
   const mine = r.heldBy === meId;
   const who = mine ? "You" : (r.heldByName ?? "A teammate");
   const canSee = r.emailId && (mine || isAdmin);
-  const due = r.state === "contacted" && mine ? r.followUp : null;
+  const followable = r.state === "contacted" && mine;
+  const due = followable ? r.followUp : null;
+  const pick = { id: r.id, email: r.email, name: r.name ?? null, company: r.company ?? null, title: r.title ?? null, city: r.city ?? null, country: r.country ?? null, industry: r.industry ?? null };
   const locked = r.state !== "open" && !(r.state === "held" && mine) && !due;
   const showEmail = r.state !== "contacted" && !(r.state === "held" && mine && r.emailId);
   const canLog = r.state === "open" || (r.state === "held" && mine);
@@ -67,7 +69,7 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
         )}
         {showEmail && (
           <TrackButton
-            lead={{ id: r.id, email: r.email, name: r.name ?? null, company: r.company ?? null, title: r.title ?? null, city: r.city ?? null, country: r.country ?? null, industry: r.industry ?? null }}
+            lead={pick}
             className={`a-btn a-btn-sm${canLog ? "" : " a-btn-ghost"}`}
             tour="leads-email"
           >
@@ -79,10 +81,11 @@ export function LeadRowItem({ r: row, meId, isAdmin, suggestions }: { r: LeadRow
             Finish draft
           </Link>
         )}
-        {due && (
+        {followable && (
           <TrackButton
-            className="a-btn a-btn-sm"
-            followUp={{ parentId: due.emailId, recipient: r.email, step: due.step + 1, name: (r.name ?? "").split(" ")[0] || r.email, subject: due.subject }}
+            className={`a-btn a-btn-sm${due ? "" : " a-btn-ghost"}`}
+            lead={pick}
+            follow={{ emailId: due?.emailId }}
           >
             Follow up
           </TrackButton>

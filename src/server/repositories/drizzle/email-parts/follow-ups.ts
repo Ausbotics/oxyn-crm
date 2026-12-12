@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gte, isNotNull, isNull, lte, type SQL } from "drizzle-orm";
 import { followUpDue } from "../shared/follow-up-due";
 import { alias } from "drizzle-orm/pg-core";
 import { type Db } from "@/db";
@@ -71,7 +71,7 @@ export class DrizzleFollowUps implements FollowUpStore {
     const rows = await this.db
       .select({ t: emails.createdAt })
       .from(emails)
-      .innerJoin(parent, and(eq(parent.orgId, orgId), or(eq(parent.id, emails.threadId), eq(parent.threadId, emails.threadId)), eq(parent.step, sql`${emails.step} - 1`)))
+      .innerJoin(parent, and(eq(parent.orgId, orgId), eq(parent.id, emails.threadId)))
       .where(
         and(
           eq(emails.orgId, orgId),

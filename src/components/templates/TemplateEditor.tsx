@@ -112,7 +112,11 @@ export function TemplateEditor({
           placeholder="A quick idea for {{company}}"
           autoComplete="off"
           onFocus={() => setTarget("subject")}
-          onInput={(e) => setText((t) => ({ ...t, subject: e.currentTarget.value }))}
+          onInput={(e) => {
+            // Read it now: React clears currentTarget before the updater runs.
+            const value = e.currentTarget.value;
+            setText((t) => ({ ...t, subject: value }));
+          }}
         />
       </div>
 
@@ -131,7 +135,11 @@ export function TemplateEditor({
           defaultValue={initial?.body}
           placeholder={"Hi {{first_name}},\n\nI saw {{company}} in {{city}}…\n\n{{my_first_name}}"}
           onFocus={() => setTarget("body")}
-          onInput={(e) => setText((t) => ({ ...t, body: e.currentTarget.value }))}
+          onInput={(e) => {
+            // Read it now: React clears currentTarget before the updater runs.
+            const value = e.currentTarget.value;
+            setText((t) => ({ ...t, body: value }));
+          }}
         />
       </div>
 
