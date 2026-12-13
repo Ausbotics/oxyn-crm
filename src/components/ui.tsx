@@ -142,7 +142,7 @@ export function PeoplePicker({
   meId: string;
   viewing: string;
   hrefFor: (id: string) => string;
-  everyone?: { href: string; current: boolean };
+  everyone?: { href: string; current: boolean; label?: string };
   label: string;
 }) {
   return (
@@ -150,7 +150,7 @@ export function PeoplePicker({
       <span className="lbl">Showing</span>
       {everyone && (
         <Link className="person-chip person-chip-all" href={everyone.href} aria-current={everyone.current ? "true" : undefined}>
-          Everyone
+          {everyone.label ?? "Everyone"}
         </Link>
       )}
       {people.map((p) => (

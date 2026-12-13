@@ -73,6 +73,7 @@ export class DrizzleEmailDraftRepository implements EmailDraftRepository {
       templateName: input.templateName,
       subject: input.subject,
       body: input.body,
+      followUpIf: input.followUpIf,
     });
     return id;
   }
@@ -141,15 +142,6 @@ export class DrizzleEmailDraftRepository implements EmailDraftRepository {
           notExists(this.db.select({ one: sql`1` }).from(child).where(and(eq(child.orgId, orgId), eq(child.threadId, id)))),
         ),
       )
-      .returning({ id: emails.id });
-    return rows.length > 0;
-  }
-
-  async markSent(orgId: string, id: string): Promise<boolean> {
-    const rows = await this.db
-      .update(emails)
-      .set({ status: "sent", sentAt: new Date() })
-      .where(and(eq(emails.orgId, orgId), eq(emails.id, id), eq(emails.status, "draft")))
       .returning({ id: emails.id });
     return rows.length > 0;
   }

@@ -129,7 +129,12 @@ export type DueRecord = {
   name: string | null;
   subject: string | null;
   dueAt: Date;
+  /** The last email sent in the chain: a follow-up goes after it. */
+  parentId: string;
+  /** Its step. */
   step: number;
+  /** A follow-up already written after it and not yet sent. */
+  draftId: string | null;
 };
 
 export interface EmailComposer {
@@ -142,7 +147,8 @@ export interface EmailComposer {
 }
 
 export interface EmailLifecycle {
-  markSent(orgId: string, emailId: string, ownerId: string | null): Promise<string[]>;
+  /** With `onlyDraft`, only an email still in draft is marked sent (so a second call changes nothing). */
+  markSent(orgId: string, emailId: string, ownerId: string | null, opts?: { onlyDraft?: boolean }): Promise<string[]>;
   markNotSent(orgId: string, emailId: string, ownerId: string | null): Promise<string[]>;
   delete(orgId: string, emailId: string, ownerId: string | null): Promise<boolean>;
 }

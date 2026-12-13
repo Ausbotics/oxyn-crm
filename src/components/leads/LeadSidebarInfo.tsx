@@ -1,3 +1,4 @@
+import { RankBars, SERIES, type RankRow } from "@/components/charts";
 import { POINTS_SENT } from "@/lib/game";
 import type { LeadCounts } from "@/server/repositories/contracts/lead";
 import { Bolt } from "./LeadIcons";
@@ -26,23 +27,38 @@ export function LeadPayNote() {
   );
 }
 
+/** Lead totals as a ranked line chart, largest first. "Mine" is the part of Contacted you contacted. */
 export function LeadStats({ counts }: { counts: LeadCounts }) {
-  const tiles = [
-    { n: counts.open, label: "Open" },
-    { n: counts.held, label: "Held" },
-    { n: counts.contacted, label: "Contacted" },
-    { n: counts.mineContacted, label: "Mine" },
-  ];
+  const total = counts.open + counts.held + counts.contacted;
+  const rows: RankRow[] = [
+    // Each total keeps its colour whatever its rank.
+    { label: "Open", value: counts.open, color: SERIES[0] },
+    { label: "Held", value: counts.held, color: SERIES[1] },
+    { label: "Contacted", value: counts.contacted, color: SERIES[2] },
+    { label: "Mine", value: counts.mineContacted, color: SERIES[3] },
+  ].sort((a, b) => b.value - a.value);
   return (
-    <div className="a-tiles lq-stats" role="group" aria-label="Lead totals">
-      {tiles.map((t) => (
-        <div className="a-tile" key={t.label}>
-          <div>
-            <span className="a-num">{nf(t.n)}</span>
-            <span className="a-tile-label">{t.label}</span>
-          </div>
-        </div>
-      ))}
-    </div>
+    <section className="a-section lq-rank" aria-labelledby="lq-rank-title" data-tour="leads-stats">
+      <div className="a-section-head">
+        <h2 id="lq-rank-title" className="a-title a-title-lg">
+          Lead totals
+        </h2>
+        <span className="a-cap">{nf(total)} in all</span>
+      </div>
+      <div className="lq-rank-body">
+        <RankBars rows={rows} total={total} labelWidth={84} countOnly />
+      </div>
+      <table className="sr-only">
+        <caption>Lead totals</caption>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label}>
+              <th scope="row">{r.label}</th>
+              <td>{nf(r.value)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }

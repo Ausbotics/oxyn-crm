@@ -69,7 +69,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: SP }) 
             </p>
           )}
 
-          <div className={`lq-top${!fresh && myHeld.length > 0 ? " lq-top-2" : ""}`}>
+          <div className={`lq-top${!fresh ? " lq-top-3" : ""}`}>
+            {!fresh && <LeadStats counts={counts} />}
             {!fresh && <LeadQuests held={myHeld} />}
             <LeadHero open={counts.open} doneThisWeek={counts.mineSince} showGoal={!fresh} />
           </div>
@@ -81,7 +82,6 @@ export default async function LeadsPage({ searchParams }: { searchParams: SP }) 
 
               <section className="a-section lq-section" aria-label="Leads">
                 <h2 className="sr-only">{TAB_TITLE[f.tab] ?? "Leads"}</h2>
-                <LeadStats counts={counts} />
                 <div className="lq-toolbar">
                   <div className="lq-people" data-tour="leads-people">
                     <PeoplePicker
@@ -89,7 +89,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: SP }) 
                       meId={me.id}
                       viewing={f.by ?? ""}
                       label="Show leads held or contacted by"
-                      everyone={{ href: leadsHref(f, { show: "", by: "", page: "" }), current: !f.by }}
+                      everyone={{ href: leadsHref(f, { show: "", by: "", page: "" }), current: !f.by, label: "All" }}
                       hrefFor={(id) => leadsHref(f, { show: "", by: id, page: "" })}
                     />
                   </div>

@@ -220,6 +220,8 @@ export const emails = pgTable(
     followUpAt: ts("follow_up_at"),
     followUpIf: text("follow_up_if", { enum: FOLLOW_UP_RULES }),
     followUpDoneAt: ts("follow_up_done_at"),
+    /** The email sent after this one in its chain: its follow-up or close, once that is sent. */
+    followUpEmailId: text("follow_up_email_id").references((): AnyPgColumn => emails.id, { onDelete: "set null" }),
     repliedAt: ts("replied_at"),
   },
   (t) => [
@@ -235,6 +237,7 @@ export const emails = pgTable(
     check("emails_follow_up_if_check", sql`${t.followUpIf} in (${list(FOLLOW_UP_RULES)})`),
     index("emails_follow_up_idx").on(t.ownerId, t.followUpAt).where(sql`${t.followUpAt} is not null and ${t.followUpDoneAt} is null`),
     index("emails_thread_idx").on(t.threadId),
+    index("emails_follow_up_email_idx").on(t.followUpEmailId).where(sql`${t.followUpEmailId} is not null`),
     index("emails_org_recipient_idx").on(t.orgId, sql`lower(${t.recipientEmail})`),
     index("emails_org_sent_idx").on(t.orgId, t.sentAt),
     index("emails_org_replied_idx").on(t.orgId, t.repliedAt).where(sql`${t.repliedAt} is not null`),

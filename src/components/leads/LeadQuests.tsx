@@ -2,10 +2,25 @@ import Link from "next/link";
 import type { LeadRecord } from "@/lib/leads";
 import { TrackButton } from "@/components/TrackEmail";
 import { Check } from "./LeadIcons";
-import { holdLeft, hue } from "./lead-format";
+import { holdLeft } from "./lead-format";
 
 export function LeadQuests({ held }: { held: LeadRecord[] }) {
-  if (held.length === 0) return null;
+  if (held.length === 0) {
+    return (
+      <section className="a-section lq-quests" aria-label="Your quests in progress" data-tour="leads-quest">
+        <div className="a-section-head">
+          <h2 className="a-title a-title-lg">Your quests in progress</h2>
+          <span className="lq-quests-n">
+            0<span className="sr-only"> leads in progress</span>
+          </span>
+        </div>
+        <div className="lq-quest-empty">
+          <p className="a-row-title">No quest in progress</p>
+          <p>Pick an open lead below and email them. It shows up here until the email is sent.</p>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="a-section lq-quests" aria-label="Your quest in progress" data-tour="leads-quest">
       <div className="a-section-head">
@@ -18,9 +33,6 @@ export function LeadQuests({ held }: { held: LeadRecord[] }) {
       <div className="lq-quest-list" role="region" tabIndex={0} aria-label="Leads you are writing to">
       {held.map((h) => (
         <div className="a-card lq-quest" key={h.id}>
-          <span className={`a-avatar ${hue(h.id)}`} aria-hidden="true">
-            {(h.name || h.email).trim()[0]?.toUpperCase() ?? "?"}
-          </span>
           <div className="lq-quest-main">
             <div className="lq-quest-top">
               <Link href={`/leads/${h.id}`} className="a-row-title lq-quest-name" title={h.name || h.email}>

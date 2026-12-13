@@ -9,7 +9,7 @@ export const EMAIL_TYPE_LABEL: Record<EmailType, string> = {
 export const EMAIL_TYPE_HELP: Record<EmailType, string> = {
   initiate: "The first email to this person",
   "follow-up": "Follows on from an earlier email",
-  close: "The last email in this chain",
+  close: "The last email in this thread",
 };
 
 /** The subject to show: the one written in the app, else the label from the notes. */

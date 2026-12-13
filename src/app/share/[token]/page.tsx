@@ -135,7 +135,7 @@ function ReportView({ page }: { page: Extract<PublicPage, { kind: "report" }> })
       <Stats label="Key numbers" cols={4}>
         <Stat label="Emails sent" value={<span className="num">{d.sent}</span>} sub={`in the last ${page.days} days`} />
         <Stat label="Leads contacted" value={<span className="num">{d.leadEmails}</span>} sub="emails to leads from the list" />
-        <Stat label="Follow-ups" value={<span className="num">{d.followUps}</span>} sub="later emails in a chain" />
+        <Stat label="Follow-ups" value={<span className="num">{d.followUps}</span>} sub="later emails in a thread" />
         <Stat label="Busiest time" value={<span className="stat-when">{bestHour === null ? "—" : hourName(bestHour)}</span>} sub={bestDay === null ? "Nothing sent yet" : `${DAYS[bestDay]}s are busiest`} />
       </Stats>
       <section className="card" aria-label="When emails are sent">

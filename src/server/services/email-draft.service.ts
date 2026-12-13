@@ -52,7 +52,10 @@ export class EmailDraftService {
     }
     // The author's signature goes in from the start, so the draft reads as it will be sent.
     if (signature) body = withSignature(body, signature);
-    const id = await this.repos.emailDrafts.create(ctx.orgId, { leadId, templateId: templateId || null, templateName, subject, body, createdBy: ctx.userId, followsOn });
+    // Like an email logged in the app: a reminder to follow up once it is sent, if the author has them on. Never after a close.
+    const mine = await this.repos.users.getSettings(ctx.userId);
+    const followUpIf = mine.followUpAuto && followsOn?.type !== "close" ? ("always" as const) : null;
+    const id = await this.repos.emailDrafts.create(ctx.orgId, { leadId, templateId: templateId || null, templateName, subject, body, createdBy: ctx.userId, followsOn, followUpIf });
     if (!id) return { ok: false, error: "That lead wasn't found." };
     await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "email_draft.create", targetType: "lead", targetId: leadId, meta: { draftId: id, template: templateName } });
     return { ok: true, id };
@@ -98,7 +101,10 @@ export class EmailDraftService {
     const d = await this.repos.emailDrafts.find(ctx.orgId, id);
     if (!d) return { ok: false, error: "That draft wasn't found." };
     if (d.status !== "draft") return { ok: false, error: `That draft is already ${d.status}.` };
-    if (!(await this.repos.emailDrafts.markSent(ctx.orgId, id))) return { ok: false, error: "That draft was already sent or deleted." };
+    // The same as marking it sent in the app: its follow-up reminder is set, the lead is marked contacted, and for a
+    // follow-up the email before it points at it and the thread's initiate takes the next follow-up time.
+    const sent = await this.repos.emails.markSent(ctx.orgId, id, null, { onlyDraft: true });
+    if (sent.length === 0) return { ok: false, error: "That draft was already sent or deleted." };
     await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "email_draft.sent", targetType: "lead", targetId: d.leadId, meta: { draftId: id, subject: d.subject } });
     return { ok: true };
   }

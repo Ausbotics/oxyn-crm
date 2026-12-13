@@ -161,10 +161,56 @@ for (let i = 7; i < 15; i++) {
     [L.id, orgId, L.email, L.name, L.company, L.title, L.industry, L.city, L.by, L.created]);
 }
 
+// Follow-ups for Maya's contacted leads. The initiate email holds the thread's next follow-up time, moved on by each
+// follow-up sent, and points (follow_up_email_id) at the email sent after it. Most are past due, one is not due yet.
+const DAY = 86400000;
+const DUE_THREADS = [
+  { name: "Petra Lindholm", company: "Cedar & Pine", sends: [6], dueDays: -3 },
+  { name: "Omar Rashidi", company: "Bluefin Studio", sends: [4], dueDays: -1 },
+  { name: "Selma Brandt", company: "Northline Coffee", sends: [9, 5], dueDays: -2 },
+  { name: "Ivo Kessler", company: "Parkway Dental", sends: [14, 10, 4], dueDays: -1 },
+  { name: "Lena Moritz", company: "Copper Kettle", sends: [5], dueDays: -0.2, draft: true },
+  { name: "Rafael Costa", company: "Brightside Gym", sends: [2], dueDays: 1 },
+];
+const FU_SUBJ = ["Quick intro from Northwind", "Following up on my last email", "One more thought", "Closing the loop"];
+for (const t of DUE_THREADS) {
+  const [first, last] = t.name.split(" ");
+  const to = `${first}.${last}@${t.company.toLowerCase().replace(/[^a-z]/g, "")}.example`.toLowerCase();
+  const ids = t.sends.map(() => id(12));
+  const sentAt = t.sends.map((d) => atHour(isoDayOffset(d), 10 + Math.floor(rnd() * 6), Math.floor(rnd() * 60)));
+  const due = new Date(NOW.getTime() + t.dueDays * DAY);
+  for (let i = 0; i < ids.length; i++) {
+    const root = i === 0;
+    const last = i === ids.length - 1;
+    // The initiate has the thread's due time; each earlier follow-up kept its own, done when the next was sent.
+    const followUpAt = root ? due : last ? due : new Date(sentAt[i].getTime() + 3 * DAY);
+    const doneAt = root || last ? null : sentAt[i + 1];
+    await q(
+      `insert into emails (id, org_id, owner_id, token, recipient_email, recipient_name, label, subject, status, created_at, sent_at,
+         type, step, thread_id, follow_up_at, follow_up_if, follow_up_done_at)
+       values ($1,$2,$3,$4,$5,$6,$7,$7,'sent',$8,$8,$9,$10,$11,$12,'always',$13)`,
+      [ids[i], orgId, uid[owner.email], randomBytes(12).toString("hex"), to, t.name, FU_SUBJ[Math.min(i, FU_SUBJ.length - 1)], sentAt[i],
+        root ? "initiate" : "follow-up", i + 1, root ? null : ids[i - 1], followUpAt, doneAt],
+    );
+  }
+  // Each email points at the one sent after it, once both are in.
+  for (let i = 0; i < ids.length - 1; i++) await q("update emails set follow_up_email_id = $1 where id = $2", [ids[i + 1], ids[i]]);
+  if (t.draft) {
+    // A follow-up written but not sent yet: the list offers "Finish draft".
+    await q(
+      `insert into emails (id, org_id, owner_id, token, recipient_email, recipient_name, label, subject, status, created_at, type, step, thread_id, follow_up_if)
+       values ($1,$2,$3,$4,$5,$6,$7,$7,'draft',$8,'follow-up',$9,$10,'always')`,
+      [id(12), orgId, uid[owner.email], randomBytes(12).toString("hex"), to, t.name, "Following up on my last email", new Date(NOW.getTime() - 3600000), ids.length + 1, ids[ids.length - 1]],
+    );
+  }
+  await q("insert into leads (id, org_id, email, name, company, title, industry, city, added_by, created_at, held_by, held_at, email_id, contacted_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",
+    [id(12), orgId, to, t.name, t.company, pick(titles), pick(inds), pick(["Lisbon", "Austin", "Leeds", "Toronto", "Berlin"]), uid[owner.email], isoDayOffset(t.sends[0] + 2), uid[owner.email], sentAt[0], ids[0], sentAt[0]]);
+}
+
 const ownerId = uid[owner.email];
 const notes = [
   ["lead", "Elena Hartmann is contacted", "Brightwave · locked for you on the lead list", "/leads", 14, false],
-  ["follow_up", "4 follow-ups are ready today", "No reply yet? A short nudge might help.", "/", 95, false],
+  ["follow_up", "5 follow-ups are ready today", "No reply yet? A short nudge might help.", "/", 95, false],
   ["team", "Priya Raman moved up to 2nd place", "Bronze league, this week", "/leaderboard", 260, true],
   ["share", "Daniel Okafor shared an email with you", "A note about the Fernhill proposal", "/shares", 600, true],
 ];

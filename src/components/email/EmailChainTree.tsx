@@ -27,7 +27,7 @@ export function EmailChainTree({
   emails,
   currentId,
   open = false,
-  title = "Email chain",
+  title = "Email thread",
 }: {
   emails: ChainEmail[];
   currentId?: string;
@@ -47,7 +47,7 @@ export function EmailChainTree({
             <path d="M6 9l6 6 6-6" />
           </svg>
         </span>
-        <span className="ec-pills" role="list" aria-label="The chain in order">
+        <span className="ec-pills" role="list" aria-label="The thread in order">
           {emails.map((e) => (
             <span
               role="listitem"

@@ -20,7 +20,7 @@ export function FollowThroughCard({ data }: { data: FollowThrough }) {
         <span className="a-cap a-muted-text">Last {days} days</span>
       </div>
       <p className="h-trend-sub">
-        Each first email you sent in the last {days} days, and how far you followed it up. Replies aren&apos;t recorded here, so a chain that stopped may have been answered.
+        Each first email you sent in the last {days} days, and how far you followed it up. Replies aren&apos;t recorded here, so a thread that stopped may have been answered.
       </p>
       {started === 0 ? (
         <p className="h-trend-empty">No first emails sent in the last {days} days. Once you send some, you&apos;ll see how many you followed up.</p>

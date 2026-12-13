@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, gte, ilike, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db";
 import { companies, emails, leadInteractions, leadStageEvents, leads } from "@/db/schema";
-import { rowsOf } from "./email-parts/shared";
+import { lastSentOf, rowsOf } from "./email-parts/shared";
 import { newId } from "@/lib/ids";
 import { LEAD_HOLD_MS, LEAD_STAGES, leadState, type LeadFilters, type LeadFollowUp, type LeadInput, type LeadRecord, type LeadStage } from "@/lib/leads";
 import type { Pipeline } from "@/lib/deals";
@@ -203,7 +203,7 @@ export class DrizzleLeadRepository implements LeadRepository {
 
   async list(orgId: string, filters: LeadFilters, viewerId: string, page: { limit: number; offset: number }): Promise<LeadListItem[]> {
     const due = this.db
-      .select({ j: sql`json_build_object('emailId', ${emails.id}, 'step', ${emails.step}, 'subject', ${emails.label})` })
+      .select({ j: sql`json_build_object('emailId', coalesce(${lastSentOf(orgId, emails.id, "id")}, ${emails.id}), 'step', coalesce(${lastSentOf(orgId, emails.id, "step")}, ${emails.step}), 'subject', ${emails.label})` })
       .from(emails)
       .where(and(dueFor(orgId, viewerId), sql`lower(${emails.recipientEmail}) = lower(${leads.email})`))
       .orderBy(asc(emails.followUpAt))
@@ -217,7 +217,12 @@ export class DrizzleLeadRepository implements LeadRepository {
       .select({ ...cols, followUp, activities })
       .from(leads)
       .where(scoped(orgId, filters, viewerId))
-      .orderBy(desc(leads.createdAt), desc(leads.id))
+      // In All: open leads first, then ones being written to, then contacted; newest first within each.
+      .orderBy(
+        ...(filters.tab === "all" ? [sql`CASE WHEN ${contactedNow()} THEN 2 WHEN ${heldNow()} THEN 1 ELSE 0 END`] : []),
+        desc(leads.createdAt),
+        desc(leads.id),
+      )
       .limit(page.limit)
       .offset(page.offset);
     const now = Date.now();

@@ -100,7 +100,7 @@ export class EmailService {
       if (await this.repos.emails.createFollowUp(ctx.orgId, next)) return { ok: true, id: common.id, followUpOf: parentId };
       const parent = await this.repos.emails.findOwnParent(ctx.orgId, ctx.userId, parentId);
       if (!parent) return { ok: false, message: "Only the person who sent the first email can follow it up." };
-      if (parent.type === "close") return { ok: false, message: "That email closed the chain, so nothing follows on from it." };
+      if (parent.type === "close") return { ok: false, message: "That email closed the thread, so nothing follows on from it." };
       if (!parent.sentAt) return { ok: false, message: "Mark the first email as sent, then write the follow-up." };
       if (parent.recipient.toLowerCase() !== recipient) return { ok: false, message: "A follow-up goes to the same person as the first email." };
       return { ok: false, message: "This email already has a follow-up. Open it from the email's page." };

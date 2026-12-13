@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, gt, gte, inArray, isNotNull, isNull, lte, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gt, gte, inArray, isNotNull, isNull, lte, ne, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { emails, leads } from "@/db/schema";
@@ -92,6 +92,8 @@ export class DrizzleInsightsRepository implements InsightsRepository {
           inArray(emails.ownerId, opts.ownerIds),
           isNotNull(emails.sentAt),
           isNotNull(emails.followUpAt),
+          // An initiate that has been followed up holds a copy of its chain's next time, already counted on the later email.
+          or(ne(emails.type, "initiate"), isNull(emails.followUpEmailId)),
           gte(emails.followUpAt, opts.from),
           lte(emails.followUpAt, opts.to),
         ),

@@ -92,6 +92,7 @@ export class DrizzleEmailCompose implements EmailComposer {
         "followUpIf",
       ),
       followUpDoneAt: sql<Date | null>`NULL::timestamptz`.as("followUpDoneAt"),
+      followUpEmailId: sql<string | null>`NULL::text`.as("followUpEmailId"),
       repliedAt: sql<Date | null>`NULL::timestamptz`.as("repliedAt"),
     });
 
@@ -200,6 +201,7 @@ export class DrizzleEmailCompose implements EmailComposer {
               followUpDoneAt: sql<Date | null>`NULL::timestamptz`.as(
                 "followUpDoneAt",
               ),
+              followUpEmailId: sql<string | null>`NULL::text`.as("followUpEmailId"),
               repliedAt: sql<Date | null>`NULL::timestamptz`.as("repliedAt"),
             })
             .from(p)
@@ -222,25 +224,9 @@ export class DrizzleEmailCompose implements EmailComposer {
         )
         .returning({ id: emails.id }),
     );
-    const done = db.$with("done").as(
-      db
-        .update(emails)
-        .set({
-          followUpDoneAt: sql`coalesce(${emails.followUpDoneAt}, ${now}::timestamptz)`,
-        })
-        .where(
-          and(
-            eq(emails.orgId, orgId),
-            eq(emails.id, n.parentId),
-            isNotNull(emails.followUpAt),
-            exists(db.select({ one: sql`1` }).from(saved)),
-          ),
-        )
-        .returning({ id: emails.id }),
-    );
-
+    // The email followed up is left as it is until this one is sent (see markSent).
     const rows = await db
-      .with(saved, done)
+      .with(saved)
       .select({ id: saved.id })
       .from(saved);
     return rows.length > 0;

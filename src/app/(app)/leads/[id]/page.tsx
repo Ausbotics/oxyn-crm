@@ -153,7 +153,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             <EmailChainTree
               key={c[0].id}
               emails={c}
-              title={chains.length > 1 ? `Email chain from ${day(c[0].createdAt)}` : "Email chain"}
+              title={chains.length > 1 ? `Email thread from ${day(c[0].createdAt)}` : "Email thread"}
             />
           ))}
 

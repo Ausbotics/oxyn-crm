@@ -1,9 +1,9 @@
-import { and, eq, exists, inArray, isNotNull, isNull, notExists, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, isNotNull, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { at, type Db } from "@/db";
 import { emails, leads, users } from "@/db/schema";
 import type { EmailLifecycle } from "../../contracts/email";
-import { ownedBy } from "./shared";
+import { chainIdsOf, ownedBy, rootIdOf } from "./shared";
 
 export class DrizzleEmailLifecycle implements EmailLifecycle {
   constructor(private readonly db: Db) {}
@@ -12,6 +12,7 @@ export class DrizzleEmailLifecycle implements EmailLifecycle {
     orgId: string,
     emailId: string,
     ownerId: string | null,
+    opts: { onlyDraft?: boolean } = {},
   ): Promise<string[]> {
     const db = this.db;
     const sentTime = sql`coalesce(${emails.sentAt}, ${at(new Date())})`;
@@ -24,8 +25,8 @@ export class DrizzleEmailLifecycle implements EmailLifecycle {
           followUpAt: sql`CASE WHEN ${emails.followUpAt} is null AND ${emails.followUpIf} is not null AND ${emails.followUpDoneAt} is null THEN ${sentTime} + ${ownersDays} * interval '1 day' ELSE ${emails.followUpAt} END`,
           status: "sent",
         })
-        .where(ownedBy(orgId, emailId, ownerId))
-        .returning({ id: emails.id }),
+        .where(and(ownedBy(orgId, emailId, ownerId), opts.onlyDraft ? eq(emails.status, "draft") : undefined))
+        .returning({ id: emails.id, threadId: emails.threadId, type: emails.type, sentAt: emails.sentAt, followUpAt: emails.followUpAt }),
     );
     const lead = db.$with("lead").as(
       db
@@ -41,8 +42,42 @@ export class DrizzleEmailLifecycle implements EmailLifecycle {
         )
         .returning({ id: leads.id }),
     );
-    const rows = await db.with(done, lead).select({ id: done.id }).from(done);
+    const rows = await db
+      .with(done, lead)
+      .select({ id: done.id, threadId: done.threadId, type: done.type, sentAt: done.sentAt, followUpAt: done.followUpAt })
+      .from(done);
+    for (const r of rows) if (r.threadId) await this.followedUp(orgId, r.id, r.threadId, r.type, r.sentAt!, r.followUpAt);
     return rows.map((r) => r.id);
+  }
+
+  /**
+   * A follow-up or close was sent: the email before it points at it and its reminder is done, and the chain's initiate email takes the
+   * follow-up's next follow-up time (or is done, after a close, a reply, or with no follow-up asked for).
+   * Only the first time it is marked sent: marking it sent again changes nothing.
+   */
+  private async followedUp(orgId: string, id: string, parentId: string, type: string, sentAt: Date, next: Date | null): Promise<void> {
+    const linked = await this.db
+      .update(emails)
+      .set({
+        followUpEmailId: id,
+        followUpDoneAt: sql`CASE WHEN ${emails.followUpAt} is null THEN ${emails.followUpDoneAt} ELSE coalesce(${emails.followUpDoneAt}, ${sentAt.toISOString()}::timestamptz) END`,
+      })
+      .where(and(eq(emails.orgId, orgId), eq(emails.id, parentId), or(isNull(emails.followUpEmailId), ne(emails.followUpEmailId, id))))
+      .returning({ id: emails.id });
+    if (linked.length === 0) return;
+    const replied = sql`exists (select 1 from ${emails} r where r.org_id = ${orgId} and r.id in ${chainIdsOf(orgId, id)} and r.replied_at is not null)`;
+    const reopen = type !== "close" && next !== null;
+    await this.db
+      .update(emails)
+      .set(
+        reopen
+          ? {
+              followUpAt: sql`CASE WHEN ${replied} THEN ${emails.followUpAt} ELSE ${next.toISOString()}::timestamptz END`,
+              followUpDoneAt: sql`CASE WHEN ${replied} THEN coalesce(${emails.followUpDoneAt}, ${sentAt.toISOString()}::timestamptz) ELSE NULL END`,
+            }
+          : { followUpDoneAt: sql`coalesce(${emails.followUpDoneAt}, ${sentAt.toISOString()}::timestamptz)` },
+      )
+      .where(and(eq(emails.orgId, orgId), sql`${emails.id} = ${rootIdOf(orgId, id)}`, eq(emails.type, "initiate")));
   }
 
   async markNotSent(
@@ -60,7 +95,7 @@ export class DrizzleEmailLifecycle implements EmailLifecycle {
           followUpAt: sql`CASE WHEN ${emails.followUpDoneAt} is null THEN NULL ELSE ${emails.followUpAt} END`,
         })
         .where(ownedBy(orgId, emailId, ownerId))
-        .returning({ id: emails.id }),
+        .returning({ id: emails.id, threadId: emails.threadId }),
     );
     const lead = db.$with("lead").as(
       db
@@ -75,7 +110,15 @@ export class DrizzleEmailLifecycle implements EmailLifecycle {
         )
         .returning({ id: leads.id }),
     );
-    const rows = await db.with(done, lead).select({ id: done.id }).from(done);
+    const rows = await db.with(done, lead).select({ id: done.id, threadId: done.threadId }).from(done);
+    // Back to a draft: the email before it no longer points at it.
+    for (const r of rows) {
+      if (!r.threadId) continue;
+      await db
+        .update(emails)
+        .set({ followUpEmailId: null })
+        .where(and(eq(emails.orgId, orgId), eq(emails.id, r.threadId), eq(emails.followUpEmailId, r.id)));
+    }
     return rows.map((r) => r.id);
   }
 
