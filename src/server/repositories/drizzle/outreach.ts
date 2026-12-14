@@ -1,12 +1,9 @@
-import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { companies, companyServiceLinks, companyServices, emails, leads, outreachDrafts } from "@/db/schema";
+import { companies, companyServiceLinks, companyServices, emails, leads } from "@/db/schema";
 import { leadState } from "@/lib/leads";
-import { newId } from "@/lib/ids";
-import type { DraftFact } from "@/lib/outreach/metrics";
 import type { CompanyServiceFact, OutreachHistory } from "@/lib/outreach/mapping";
-import { rowsOf } from "./email-parts/shared";
-import type { DraftRow, OutreachLeadRow, OutreachRepository, ServiceRecord } from "../contracts/outreach";
+import type { OutreachLeadRow, OutreachRepository, ServiceRecord } from "../contracts/outreach";
 
 export class DrizzleOutreachRepository implements OutreachRepository {
   constructor(private readonly db: Db) {}
@@ -61,25 +58,17 @@ export class DrizzleOutreachRepository implements OutreachRepository {
   }
 
   async historyFor(orgId: string, list: { id: string; email: string }[]): Promise<Map<string, OutreachHistory>> {
-    const out = new Map<string, OutreachHistory>(list.map((l) => [l.id, { sent: [], drafts: [] }]));
+    const out = new Map<string, OutreachHistory>(list.map((l) => [l.id, { sent: [] }]));
     if (!list.length) return out;
     const byEmail = new Map<string, string[]>();
     for (const l of list) byEmail.set(l.email.toLowerCase(), [...(byEmail.get(l.email.toLowerCase()) ?? []), l.id]);
     const addresses = [...byEmail.keys()];
-    const [sent, drafts] = await Promise.all([
-      this.db
-        .select({ to: sql<string>`lower(${emails.recipientEmail})`, sentAt: emails.sentAt, step: emails.step, subject: emails.label })
-        .from(emails)
-        .where(and(eq(emails.orgId, orgId), isNotNull(emails.sentAt), inArray(sql`lower(${emails.recipientEmail})`, addresses)))
-        .orderBy(asc(emails.sentAt)),
-      this.db
-        .select({ leadId: outreachDrafts.leadId, step: outreachDrafts.step, problem: outreachDrafts.problem, subject: outreachDrafts.subject, templateKey: outreachDrafts.templateKey })
-        .from(outreachDrafts)
-        .where(and(eq(outreachDrafts.orgId, orgId), inArray(outreachDrafts.leadId, list.map((l) => l.id))))
-        .orderBy(desc(outreachDrafts.createdAt)),
-    ]);
+    const sent = await this.db
+      .select({ to: sql<string>`lower(${emails.recipientEmail})`, sentAt: emails.sentAt, step: emails.step, subject: emails.label })
+      .from(emails)
+      .where(and(eq(emails.orgId, orgId), isNotNull(emails.sentAt), inArray(sql`lower(${emails.recipientEmail})`, addresses)))
+      .orderBy(asc(emails.sentAt));
     for (const e of sent) for (const id of byEmail.get(e.to) ?? []) out.get(id)!.sent.push({ sentAt: e.sentAt!, step: e.step, subject: e.subject });
-    for (const { leadId, ...d } of drafts) out.get(leadId)?.drafts.push(d);
     return out;
   }
 
@@ -121,58 +110,12 @@ export class DrizzleOutreachRepository implements OutreachRepository {
     return rows.length > 0;
   }
 
-  async history(orgId: string, leadId: string, leadEmail: string): Promise<OutreachHistory> {
-    const [sent, drafts] = await Promise.all([
-      this.db
-        .select({ sentAt: emails.sentAt, step: emails.step, subject: emails.label })
-        .from(emails)
-        .where(and(eq(emails.orgId, orgId), isNotNull(emails.sentAt), sql`lower(${emails.recipientEmail}) = lower(${leadEmail})`))
-        .orderBy(asc(emails.sentAt)),
-      this.db
-        .select({ step: outreachDrafts.step, problem: outreachDrafts.problem, subject: outreachDrafts.subject, templateKey: outreachDrafts.templateKey })
-        .from(outreachDrafts)
-        .where(and(eq(outreachDrafts.orgId, orgId), eq(outreachDrafts.leadId, leadId)))
-        .orderBy(desc(outreachDrafts.createdAt))
-        .limit(50),
-    ]);
-    return { sent: sent.map((s) => ({ sentAt: s.sentAt!, step: s.step, subject: s.subject })), drafts };
-  }
-
-  async saveDraft(row: DraftRow): Promise<string> {
-    const id = newId();
-    await this.db.insert(outreachDrafts).values({ id, ...row });
-    return id;
-  }
-
-  async draftFacts(orgId: string, since: Date | null): Promise<DraftFact[]> {
-    // A draft counts as sent when an email with its step went to the lead after it was made; as replied
-    // when the lead has a stage, or a reply was logged on an email to them.
-    const rows = rowsOf<{
-      lead_id: string; step: number; problem: string | null; voice: string; reader: string; region: string | null; template_key: string;
-      ready: boolean; passed: number; total: number; checks: unknown; sent: boolean; replied: boolean;
-    }>(
-      await this.db.execute(sql`
-        select d.lead_id, d.step, d.problem, d.voice, d.reader, d.region, d.template_key, d.ready, d.passed, d.total, d.checks,
-          exists (
-            select 1 from emails e
-            where e.org_id = d.org_id and lower(e.recipient_email) = lower(l.email) and e.sent_at is not null
-              and e.sent_at >= d.created_at and e.step = d.step
-          ) as sent,
-          (l.stage is not null or exists (
-            select 1 from emails e where e.org_id = d.org_id and lower(e.recipient_email) = lower(l.email) and e.replied_at is not null
-          )) as replied
-        from outreach_drafts d
-        join leads l on l.id = d.lead_id and l.org_id = d.org_id
-        where d.org_id = ${orgId} ${since ? sql`and d.created_at >= ${since.toISOString()}::timestamptz` : sql``}
-        order by d.created_at`),
-    );
-    return rows.map((r) => {
-      const checks = (typeof r.checks === "string" ? JSON.parse(r.checks) : r.checks) as { id: string; pass: boolean }[];
-      return {
-        leadId: r.lead_id, step: Number(r.step), problem: r.problem, voice: r.voice, reader: r.reader, region: r.region, templateKey: r.template_key,
-        ready: Boolean(r.ready), passed: Number(r.passed), total: Number(r.total), failed: (checks ?? []).filter((c) => !c.pass).map((c) => c.id),
-        sent: Boolean(r.sent), replied: Boolean(r.sent) && Boolean(r.replied),
-      };
-    });
+  async history(orgId: string, leadEmail: string): Promise<OutreachHistory> {
+    const sent = await this.db
+      .select({ sentAt: emails.sentAt, step: emails.step, subject: emails.label })
+      .from(emails)
+      .where(and(eq(emails.orgId, orgId), isNotNull(emails.sentAt), sql`lower(${emails.recipientEmail}) = lower(${leadEmail})`))
+      .orderBy(asc(emails.sentAt));
+    return { sent: sent.map((s) => ({ sentAt: s.sentAt!, step: s.step, subject: s.subject })) };
   }
 }

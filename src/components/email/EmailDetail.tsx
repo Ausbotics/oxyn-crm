@@ -6,6 +6,7 @@ import { deleteEmail, markNotSent, markSent } from "@/app/actions";
 import { EmailFacts } from "@/components/email/EmailFacts";
 import { SendSteps } from "@/components/email/SendSteps";
 import { EmailQuietActions } from "@/components/email/EmailQuietActions";
+import { ScheduleSend } from "@/components/email/ScheduleSend";
 import { EmailPoints } from "@/components/game/EmailPoints";
 import { playSound } from "@/lib/client/sounds";
 import { SentButton } from "@/components/touch/SentButton";
@@ -18,6 +19,8 @@ type Shown = { sentAt: string | null; status: Status };
 type Props = {
   emailId: string;
   sentAt: string | null;
+  /** When the unsent email is to be sent, if it was scheduled. */
+  scheduledTime?: string | null;
   status: Status;
   head: {
     back: { href: string; label: string };
@@ -135,14 +138,17 @@ export function EmailDetail(p: Props) {
                 firstName={p.steps.firstName}
                 worth={p.steps.worth}
                 sendForm={
-                  <form action={sendNow} className="actions tt-send-form">
-                    <SentButton done={celebrate} n={pressN} onPress={pressSent} />
-                    {error && (
-                      <p className="tt-error" role="alert">
-                        {error}
-                      </p>
-                    )}
-                  </form>
+                  <div className="tt-send-row">
+                    <form action={sendNow} className="actions tt-send-form">
+                      <SentButton done={celebrate} n={pressN} onPress={pressSent} />
+                      {error && (
+                        <p className="tt-error" role="alert">
+                          {error}
+                        </p>
+                      )}
+                    </form>
+                    {!celebrate && <ScheduleSend emailId={p.emailId} scheduledTime={p.scheduledTime ?? null} />}
+                  </div>
                 }
               />
             ) : (

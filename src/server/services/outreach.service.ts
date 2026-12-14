@@ -1,13 +1,12 @@
 import "server-only";
 import type { Repositories } from "@/server/repositories";
 import { checkEmail, splitEmail } from "@/lib/outreach/check";
-import { outreachMetrics } from "@/lib/outreach/metrics";
-import { assess, fill, firstNameOf, isSendable, researchFlags, statusOf, type Assessment, type CompanyServiceFact, type MapOptions, type OutreachCompany, type OutreachLead, type Sender } from "@/lib/outreach/mapping";
+import { assess, firstNameOf, researchFlags, statusOf, type Assessment, type CompanyServiceFact, type MapOptions, type OutreachCompany, type OutreachLead, type Sender } from "@/lib/outreach/mapping";
 import type { OutreachLeadRow } from "@/server/repositories/contracts/outreach";
 import { REGIONS, RULEBOOK_VERSION, STAFF_RANGE, type Spelling, type Step } from "@/lib/outreach/rulebook";
-import { TEMPLATES, slotsOf, templateByKey } from "@/lib/outreach/templates";
+import { MAX_TEMPLATES, type TemplateType } from "@/lib/templates";
 import { NO_SIGNATURE, signatureFor, signatureOut, type Signature } from "@/lib/outreach/signatures";
-import { emailHtml, signatureHtml } from "@/lib/outreach/signature-html";
+import { signatureHtml } from "@/lib/outreach/signature-html";
 import type { OutreachStatus } from "@/lib/outreach/status";
 import type { Ctx } from "./base";
 
@@ -35,6 +34,9 @@ const profileLead = (l: OutreachLeadRow["lead"]) => ({
   id: l.id, email: l.email, name: l.name, title: l.title, company: l.company, country: l.country, city: l.city, phone: l.phone, website: l.website, linkedin: l.linkedin, tags: l.tags,
 });
 
+/** Which of the team's template types fit each email of the sequence. */
+const TEMPLATE_TYPES_FOR_STEP: Record<Step, TemplateType[]> = { 1: ["initiate"], 2: ["follow-up-1"], 3: ["follow-up-2", "follow-up-3", "close"] };
+
 const isUrl = (v: string) => /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(v) && v.length <= 500;
 
 export type ServiceChange = { serviceId: string; sourceUrl?: string | null; evidence?: string | null };
@@ -44,10 +46,6 @@ export class OutreachService {
 
   catalog() {
     return this.repos.outreach.services();
-  }
-
-  templates() {
-    return TEMPLATES;
   }
 
   async companyServices(ctx: Ctx, companyId: string) {
@@ -93,7 +91,7 @@ export class OutreachService {
     const company = lead.companyId ? await this.repos.companies.find(ctx.orgId, lead.companyId) : null;
     const [services, history] = await Promise.all([
       company ? this.repos.outreach.companyServices(ctx.orgId, company.id) : Promise.resolve([]),
-      this.repos.outreach.history(ctx.orgId, lead.id, lead.email),
+      this.repos.outreach.history(ctx.orgId, lead.email),
     ]);
     const mapLead: OutreachLead = {
       id: lead.id, email: lead.email, name: lead.name ?? null, title: lead.title ?? null, country: lead.country ?? null, tags: lead.tags ?? null,
@@ -136,7 +134,7 @@ export class OutreachService {
         used++;
         scanned++;
         const svc = row.company ? (services.get(row.company.id) ?? []) : [];
-        const a = assess(row.lead, row.company, svc, history.get(row.lead.id) ?? { sent: [], drafts: [] }, sender, opts);
+        const a = assess(row.lead, row.company, svc, history.get(row.lead.id) ?? { sent: [] }, sender, opts);
         const item = pick(row, svc, a);
         if (item !== null) picked.push(item);
         if (picked.length >= limit) break;
@@ -168,7 +166,7 @@ export class OutreachService {
         continue;
       }
       const svc = row.company ? (services.get(row.company.id) ?? []) : [];
-      out.set(row.lead.id, statusOf(assess(row.lead, row.company, svc, history.get(row.lead.id) ?? { sent: [], drafts: [] }, null, {})));
+      out.set(row.lead.id, statusOf(assess(row.lead, row.company, svc, history.get(row.lead.id) ?? { sent: [] }, null, {})));
     }
     return out;
   }
@@ -233,6 +231,7 @@ export class OutreachService {
         services: svc.map((x) => ({ service: x.name, source: x.sourceUrl, evidence: x.evidence })),
         role: a.role,
         email: a.content,
+        templateTypes: a.sequence.next ? TEMPLATE_TYPES_FOR_STEP[a.sequence.next] : [],
         ...(a.verified ? { verified: true, overridden: a.flags.filter((f) => f.overridden).map((f) => f.message) } : {}),
       };
     });
@@ -241,46 +240,10 @@ export class OutreachService {
       count: items.length,
       nextCursor,
       signature: { ...signatureOut(signature)!, html: signatureHtml(signature) },
-      templates: TEMPLATES.map((t) => ({ key: t.key, step: t.step, problem: t.problem, opener: t.opener, subject: t.subject, text: t.paragraphs.join("\n\n"), slots: slotsOf(t), note: t.note })),
+      templates: (await this.repos.templates.list(ctx.orgId, MAX_TEMPLATES)).map((t) => ({ id: t.id, name: t.name, type: t.type, subject: t.subject, body: t.body })),
       howToUse:
-        "signature is the sender's hardcoded sign-off; email.signOff already uses it. For each lead, email.step says which email is next. Pick any template with that step; for email 1 and 2 use a problem from email.problems. Every {{slot}} is in email.slots or in that problem's slots ({{fact}} only if you pass a sourced fact to outreach_draft). Start with email.greeting, end with email.signOff; email 1's subject is the problem's subject, emails 2 and 3 use email.threadSubject. Then call outreach_draft with the lead and template to run the rulebook checks and log it; send only when ready is true.",
+        "Emails are only written from the team's saved templates (templates). For each lead, email.step says which email is next and templateTypes which template types fit it. Call create_email with the lead and a template of a fitting type: it is filled in for the lead and ends with your signature. email (role, problems, facts) is context: you may tailor the filled subject and text with update_email, but keep to the template. Send it to the lead, then record it with update_email status sent (or pass sent: true to create_email once it has gone out).",
       rulebook: RULEBOOK_VERSION,
-    };
-  }
-
-  /**
-   * Fills the template the agent chose for the next email, runs every guardrail and logs the draft.
-   * Returns what §17 asks for: subject, email, facts with sources, why this angle, checklist, doubts.
-   */
-  async draft(ctx: Ctx, leadId: string, templateKey: string, senderTitle: string | null, opts: MapOptions = {}) {
-    const t = templateByKey(templateKey);
-    if (!t) throw new OutreachError(`Unknown template "${templateKey}". See the templates in get_outreach_batch.`);
-    const { sender, signature } = await this.sender(ctx, senderTitle);
-    if (!signature) throw new OutreachError(`${NO_SIGNATURE(ctx.userName)} Or pass sender_title.`);
-    const d = await this.loadOne(ctx, leadId);
-    const a = assess(d.lead, d.company, d.services, d.history, sender, opts);
-    const flags = a.flags.map((f) => ({ level: f.level, on: `${f.on}.${f.field}`, message: f.message, section: f.section }));
-    if (!isSendable(a) || !d.company) return { ready: false, error: a.flags.filter((f) => f.level !== "warning" || f.field === "gap").map((f) => `${f.message} (§${f.section})`).join(" ") || "This lead isn't ready for outreach.", flags };
-    const f = fill(a, t, sender);
-    if ("error" in f) return { ready: false, error: f.error, flags };
-    const draftId = await this.repos.outreach.saveDraft({
-      orgId: ctx.orgId, leadId: d.lead.id, companyId: d.company.id, templateKey: f.templateKey, step: f.step, problem: f.problem,
-      reader: a.role.reader!, voice: a.role.voice!, region: a.region, spelling: a.spelling, subject: f.subject, body: f.email,
-      facts: f.facts, checks: f.checks, passed: f.passed, total: f.total, ready: f.ready, createdBy: ctx.userId,
-    });
-    return {
-      draftId,
-      ready: f.ready,
-      subject: f.subject ?? "(reply in the email 1 thread)",
-      email: f.email,
-      /** The same email as HTML, ending with the HTML signature (logo, name, title). Send this when sending HTML. */
-      emailHtml: emailHtml(f.email, signature),
-      signature: { ...signatureOut(signature)!, html: signatureHtml(signature) },
-      factsUsed: f.facts.map((x) => ({ fact: x.text, source: x.sourceUrl })),
-      whyThisAngle: f.whyThisAngle,
-      checklist: { passed: `${f.passed} of ${f.total}`, words: f.words, failed: f.checks.filter((c) => !c.pass).map((c) => ({ rule: `§${c.section} ${c.label}`, detail: c.detail })) },
-      doubts: a.flags.map((x) => `${x.message} (§${x.section})`),
-      meta: { template: f.templateKey, step: f.step, problem: f.problem, reader: a.role.reader, voice: a.role.voice, region: a.region, spelling: a.spelling, rulebook: RULEBOOK_VERSION },
     };
   }
 
@@ -289,11 +252,6 @@ export class OutreachService {
     const parts = splitEmail(input.email, input.senderFirstName);
     const facts = input.sources.map((s) => ({ text: "Fact given by the sender", sourceUrl: s, kind: "fact" as const }));
     return checkEmail({ step: input.step, subject: input.subject, ...parts, firstName: input.firstName, companyName: input.companyName, senderFirstName: input.senderFirstName, facts, spelling: input.spelling });
-  }
-
-  async metrics(ctx: Ctx, days: number | null) {
-    const since = days ? new Date(Date.now() - days * 86_400_000) : null;
-    return outreachMetrics(await this.repos.outreach.draftFacts(ctx.orgId, since));
   }
 }
 

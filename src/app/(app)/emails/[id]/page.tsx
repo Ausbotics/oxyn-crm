@@ -92,6 +92,7 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
       guide={<EmailGuide seen={guideSeen} sent={sent} mine={isMine} readOnly={readOnly} />}
       emailId={email.id}
       sentAt={iso(email.sentAt) ?? null}
+      scheduledTime={iso(email.scheduledTime) ?? null}
       status={email.status}
       head={{
         back: readOnly

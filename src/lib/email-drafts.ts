@@ -32,6 +32,8 @@ export type EmailDraftRecord = {
   authorName: string | null;
   authorEmail: string | null;
   sentAt: Date | null;
+  /** When it is to be sent, if it was scheduled. */
+  scheduledTime: Date | null;
   createdAt: Date;
 };
 

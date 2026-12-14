@@ -223,6 +223,8 @@ export const emails = pgTable(
     /** The email sent after this one in its chain: its follow-up or close, once that is sent. */
     followUpEmailId: text("follow_up_email_id").references((): AnyPgColumn => emails.id, { onDelete: "set null" }),
     repliedAt: ts("replied_at"),
+    /** When a draft is to be sent, if not straight away. Follow-up fields stay empty until it is marked sent. */
+    scheduledTime: ts("scheduled_time"),
   },
   (t) => [
     check("emails_status_check", sql`${t.status} in (${list(STATUSES)})`),
@@ -241,6 +243,7 @@ export const emails = pgTable(
     index("emails_org_recipient_idx").on(t.orgId, sql`lower(${t.recipientEmail})`),
     index("emails_org_sent_idx").on(t.orgId, t.sentAt),
     index("emails_org_replied_idx").on(t.orgId, t.repliedAt).where(sql`${t.repliedAt} is not null`),
+    index("emails_org_scheduled_idx").on(t.orgId, t.scheduledTime).where(sql`${t.scheduledTime} is not null and ${t.sentAt} is null`),
   ],
 );
 
@@ -692,41 +695,5 @@ export const companyServiceLinks = pgTable(
   (t) => [
     primaryKey({ name: "company_service_links_pkey", columns: [t.companyId, t.serviceId] }),
     index("company_service_links_service_idx").on(t.orgId, t.serviceId),
-  ],
-);
-
-/** Every outreach email the agent filled in from a template, with its checklist result. Feeds the metrics. */
-export const outreachDrafts = pgTable(
-  "outreach_drafts",
-  {
-    id: text("id").primaryKey(),
-    orgId: text("org_id")
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
-    leadId: text("lead_id")
-      .notNull()
-      .references(() => leads.id, { onDelete: "cascade" }),
-    companyId: text("company_id").references(() => companies.id, { onDelete: "set null" }),
-    templateKey: text("template_key").notNull(),
-    step: integer("step").notNull(),
-    problem: text("problem"),
-    reader: text("reader").notNull(),
-    voice: text("voice").notNull(),
-    region: text("region"),
-    spelling: text("spelling").notNull(),
-    subject: text("subject"),
-    body: text("body").notNull(),
-    facts: jsonb("facts").notNull().default(sql`'[]'::jsonb`),
-    checks: jsonb("checks").notNull().default(sql`'[]'::jsonb`),
-    passed: integer("passed").notNull(),
-    total: integer("total").notNull(),
-    ready: boolean("ready").notNull(),
-    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
-    createdAt: ts("created_at").notNull().defaultNow(),
-  },
-  (t) => [
-    check("outreach_drafts_step_check", sql`${t.step} between 1 and 3`),
-    index("outreach_drafts_lead_idx").on(t.orgId, t.leadId, sql`${t.createdAt} desc`),
-    index("outreach_drafts_org_time_idx").on(t.orgId, sql`${t.createdAt} desc`),
   ],
 );

@@ -84,6 +84,15 @@ export async function markNotSent(emailId: string) {
   revalidatePath("/leads");
 }
 
+/** Sets (ISO time, later than now) or clears (null) when an unsent email is to be sent. Returns why it failed, or null. */
+export async function scheduleEmail(emailId: string, when: string | null): Promise<string | null> {
+  const user = await requireUser();
+  const r = await (await service(EmailService)).schedule(ctxOf(user), emailId, when);
+  if (!r.ok) return r.error;
+  revalidatePath(`/emails/${emailId}`);
+  return null;
+}
+
 export async function markReplied(emailId: string) {
   const user = await requireUser();
   await (await service(EmailService)).markReplied(ctxOf(user), emailId);

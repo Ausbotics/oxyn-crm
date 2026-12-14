@@ -98,6 +98,8 @@ export type EmailRecord = {
   followUpIf: FollowUpRule | null;
   followUpDoneAt: Date | null;
   repliedAt: Date | null;
+  /** When an unsent email is to be sent, if it was scheduled. */
+  scheduledTime: Date | null;
   createdAt: Date;
 };
 
@@ -150,6 +152,8 @@ export interface EmailLifecycle {
   /** With `onlyDraft`, only an email still in draft is marked sent (so a second call changes nothing). */
   markSent(orgId: string, emailId: string, ownerId: string | null, opts?: { onlyDraft?: boolean }): Promise<string[]>;
   markNotSent(orgId: string, emailId: string, ownerId: string | null): Promise<string[]>;
+  /** Sets or clears (null) when an unsent email is to be sent. False when it isn't an unsent email of the owner's. */
+  schedule(orgId: string, emailId: string, ownerId: string | null, when: Date | null): Promise<boolean>;
   delete(orgId: string, emailId: string, ownerId: string | null): Promise<boolean>;
 }
 

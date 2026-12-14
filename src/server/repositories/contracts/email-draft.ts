@@ -23,8 +23,8 @@ export interface EmailDraftRepository {
   /** The new email's id, or null if the lead is gone. */
   create(orgId: string, input: NewEmailDraft): Promise<string | null>;
   find(orgId: string, id: string): Promise<EmailDraftRecord | null>;
-  /** Newest first. */
-  list(orgId: string, filter: { leadId?: string | null; status?: EmailDraftStatus | null; limit: number }): Promise<EmailDraftRecord[]>;
+  /** Newest first; with dueBy, only unsent emails scheduled for then or earlier, soonest first. */
+  list(orgId: string, filter: { leadId?: string | null; status?: EmailDraftStatus | null; dueBy?: Date | null; limit: number }): Promise<EmailDraftRecord[]>;
   countOpen(orgId: string, leadId: string): Promise<number>;
   /** The newest sent email to the lead. */
   chainEnd(orgId: string, leadId: string): Promise<ChainEnd | null>;

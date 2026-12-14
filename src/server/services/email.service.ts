@@ -55,6 +55,22 @@ export type EmailDetail = EmailDetailRecord & { readOnly: boolean; points: numbe
 export type Teammate = { id: string; name: string; role: "admin" | "user" };
 
 const DAY = 86_400_000;
+/** How far ahead an email can be scheduled. */
+const MAX_SCHEDULE_DAYS = 365;
+
+export type ScheduleResult = { ok: true; scheduledTime: Date | null } | { ok: false; error: string };
+
+/** An ISO 8601 date and time with its offset (or Z), later than now and within a year. */
+export function parseSchedule(raw: unknown, now = new Date()): Date | string {
+  if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/i.test(raw.trim())) {
+    return "The time must be an ISO date and time with its time zone, like 2026-12-31T09:30:00Z.";
+  }
+  const when = new Date(raw.trim());
+  if (Number.isNaN(when.getTime())) return "That date and time isn't valid.";
+  if (when.getTime() <= now.getTime()) return "Pick a time later than now.";
+  if (when.getTime() > now.getTime() + MAX_SCHEDULE_DAYS * DAY) return `Pick a time within ${MAX_SCHEDULE_DAYS} days.`;
+  return when;
+}
 
 const ownerScope = (ctx: Ctx) => (isTeamAdmin(ctx) ? null : ctx.userId);
 
@@ -135,6 +151,23 @@ export class EmailService {
 
   async markNotSent(ctx: Ctx, emailId: string): Promise<boolean> {
     return (await this.repos.emails.markNotSent(ctx.orgId, emailId, ownerScope(ctx))).length > 0;
+  }
+
+  /**
+   * Sets when an unsent email is to be sent (an ISO date and time, later than now), or clears it with null.
+   * A scheduled email has no follow-up reminder until it is marked sent.
+   */
+  async schedule(ctx: Ctx, emailId: string, raw: unknown): Promise<ScheduleResult> {
+    let when: Date | null = null;
+    if (raw !== null && raw !== undefined && raw !== "") {
+      const parsed = parseSchedule(raw);
+      if (typeof parsed === "string") return { ok: false, error: parsed };
+      when = parsed;
+    }
+    if (!(await this.repos.emails.schedule(ctx.orgId, emailId, ownerScope(ctx), when))) {
+      return { ok: false, error: "Only an unsent email of yours can be scheduled. Once it is sent, it stays sent." };
+    }
+    return { ok: true, scheduledTime: when };
   }
 
   async markReplied(ctx: Ctx, emailId: string): Promise<boolean> {

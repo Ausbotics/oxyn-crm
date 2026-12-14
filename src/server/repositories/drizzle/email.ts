@@ -29,6 +29,7 @@ export class DrizzleEmailRepository implements EmailRepository {
 
   markSent: EmailRepository["markSent"] = (...a) => this.lifecycle.markSent(...a);
   markNotSent: EmailRepository["markNotSent"] = (...a) => this.lifecycle.markNotSent(...a);
+  schedule: EmailRepository["schedule"] = (...a) => this.lifecycle.schedule(...a);
   delete: EmailRepository["delete"] = (...a) => this.lifecycle.delete(...a);
 
   setFollowUp: EmailRepository["setFollowUp"] = (...a) => this.followUps.setFollowUp(...a);

@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, isNotNull, notExists, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, isNotNull, isNull, lte, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { companies, emails, leads, users } from "@/db/schema";
@@ -33,6 +33,7 @@ const cols = {
   authorName: author.name,
   authorEmail: author.email,
   sentAt: emails.sentAt,
+  scheduledTime: emails.scheduledTime,
   createdAt: emails.createdAt,
 };
 
@@ -83,11 +84,14 @@ export class DrizzleEmailDraftRepository implements EmailDraftRepository {
     return (row as EmailDraftRecord | undefined) ?? null;
   }
 
-  async list(orgId: string, filter: { leadId?: string | null; status?: EmailDraftStatus | null; limit: number }): Promise<EmailDraftRecord[]> {
+  async list(orgId: string, filter: { leadId?: string | null; status?: EmailDraftStatus | null; dueBy?: Date | null; limit: number }): Promise<EmailDraftRecord[]> {
     const where = [eq(emails.orgId, orgId)];
     if (filter.leadId) where.push(eq(leads.id, filter.leadId));
     if (filter.status) where.push(eq(emails.status, filter.status));
-    const rows = await this.select().where(and(...where)).orderBy(desc(emails.createdAt), desc(emails.id)).limit(filter.limit);
+    // Scheduled drafts whose time has come, soonest first.
+    if (filter.dueBy) where.push(isNull(emails.sentAt), isNotNull(emails.scheduledTime), lte(emails.scheduledTime, filter.dueBy));
+    const order = filter.dueBy ? [asc(emails.scheduledTime), asc(emails.id)] : [desc(emails.createdAt), desc(emails.id)];
+    const rows = await this.select().where(and(...where)).orderBy(...order).limit(filter.limit);
     return rows as EmailDraftRecord[];
   }
 

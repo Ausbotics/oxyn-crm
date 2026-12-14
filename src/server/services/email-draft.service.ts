@@ -5,6 +5,7 @@ import { NO_SIGNATURE, signatureFor, signatureOut, withSignature } from "@/lib/o
 import { emailHtml, signatureHtml } from "@/lib/outreach/signature-html";
 import { fillTemplate } from "@/lib/templates";
 import type { FollowsOn } from "@/server/repositories/contracts/email-draft";
+import type { EmailType } from "@/domain/types";
 import { isManager, type Ctx } from "./base";
 
 export type DraftResult = { ok: true; id: string } | { ok: false; error: string };
@@ -19,7 +20,7 @@ export class EmailDraftService {
   }
 
   /** A new draft for a lead, filled from a saved template (or blank). The author edits it before the agent sends it. */
-  async create(ctx: Ctx, leadId: string, templateId: string | null): Promise<DraftResult> {
+  async create(ctx: Ctx, leadId: string, templateId: string | null, opts: { type?: EmailType } = {}): Promise<DraftResult> {
     const lead = await this.repos.leads.find(ctx.orgId, leadId);
     if (!lead) return { ok: false, error: "That lead wasn't found." };
     if ((await this.repos.emailDrafts.countOpen(ctx.orgId, leadId)) >= MAX_OPEN_DRAFTS_PER_LEAD)
@@ -33,6 +34,8 @@ export class EmailDraftService {
     let body = `Hi ${short.firstName ?? "there"},\n\n`;
     let templateName: string | null = null;
     let followsOn: FollowsOn | null = null;
+    // Without a template the email is an initiate unless a type is asked for.
+    let type: EmailType = opts.type ?? "initiate";
     if (templateId) {
       const t = await this.repos.templates.find(ctx.orgId, templateId);
       if (!t) return { ok: false, error: "That template is gone." };
@@ -41,14 +44,15 @@ export class EmailDraftService {
       subject = fillTemplate(prefill(t.subject, short), values, me).text;
       body = fillTemplate(prefill(t.body, short), values, me).text;
       templateName = t.name;
-      // A follow-up or close template carries on the lead's chain from its last sent email.
-      if (t.type !== "initiate") {
-        const end = await this.repos.emailDrafts.chainEnd(ctx.orgId, leadId);
-        if (!end) return { ok: false, error: "Send this lead a first email before a follow-up or a close." };
-        if (end.hasNext) return { ok: false, error: "An email after this lead's last one is already written. Send or discard it first." };
-        if (end.type === "close") return { ok: false, error: "This lead's emails were closed. Start again with an initiate email." };
-        followsOn = { id: end.id, step: end.step, type: t.type === "close" ? "close" : "follow-up" };
-      }
+      type = t.type === "initiate" ? "initiate" : t.type === "close" ? "close" : "follow-up";
+    }
+    // A follow-up or close carries on the lead's chain from its last sent email.
+    if (type !== "initiate") {
+      const end = await this.repos.emailDrafts.chainEnd(ctx.orgId, leadId);
+      if (!end) return { ok: false, error: "Send this lead a first email before a follow-up or a close." };
+      if (end.hasNext) return { ok: false, error: "An email after this lead's last one is already written. Send or discard it first." };
+      if (end.type === "close") return { ok: false, error: "This lead's emails were closed. Start again with an initiate email." };
+      followsOn = { id: end.id, step: end.step, type };
     }
     // The author's signature goes in from the start, so the draft reads as it will be sent.
     if (signature) body = withSignature(body, signature);
@@ -71,6 +75,19 @@ export class EmailDraftService {
     return { ok: true, id };
   }
 
+  /**
+   * Changes the subject and/or text of an unsent email, keeping what isn't passed. New text is signed with the
+   * author's signature, as a draft written in the app is (never twice).
+   */
+  async edit(ctx: Ctx, id: string, changes: { subject?: string; body?: string }): Promise<DraftResult> {
+    const d = await this.repos.emailDrafts.find(ctx.orgId, id);
+    if (!d) return { ok: false, error: "That email wasn't found." };
+    if (d.status !== "draft") return { ok: false, error: "That email was already sent, so it can't be changed." };
+    const signature = this.signatureOf(d);
+    const body = changes.body === undefined ? d.body : signature ? withSignature(changes.body, signature) : changes.body;
+    return this.update(ctx, id, { subject: changes.subject ?? d.subject, body });
+  }
+
   /** Discarding deletes the draft. Only open drafts can be discarded; sent ones stay as a record. */
   async discard(ctx: Ctx, id: string): Promise<boolean> {
     const d = await this.repos.emailDrafts.find(ctx.orgId, id);
@@ -80,15 +97,15 @@ export class EmailDraftService {
     return true;
   }
 
-  /** The agent's view: open drafts (or another status), each ready to send as written with its author's signature. */
-  async forAgent(ctx: Ctx, filter: { leadId?: string | null; status?: EmailDraftStatus | null; limit?: number }) {
+  /** The agent's view of emails to leads: drafts and sent ones, newest first, each with the full text to send. */
+  async forAgent(ctx: Ctx, filter: { leadId?: string | null; status?: EmailDraftStatus | null; due?: boolean; limit?: number }) {
     const limit = Math.min(50, Math.max(1, Math.floor(filter.limit ?? 20)));
-    const rows = await this.repos.emailDrafts.list(ctx.orgId, { leadId: filter.leadId ?? null, status: filter.status === undefined ? "draft" : filter.status, limit });
+    const rows = await this.repos.emailDrafts.list(ctx.orgId, { leadId: filter.leadId ?? null, status: filter.status ?? null, dueBy: filter.due ? new Date() : null, limit });
     return {
-      drafts: rows.map((d) => this.agentView(d)),
+      emails: rows.map((d) => this.agentView(d)),
       count: rows.length,
       howToUse:
-        "Each draft was written by a person in the app; its body already ends with the author's signature. Send it exactly as given: `emailHtml` as an HTML email (it ends with the HTML signature and company logo) when you can, otherwise `email` as plain text (body and signature, never signed twice) to lead.email with `subject`; do not rewrite it. Only send drafts where ready is true; `problems` says why one isn't. After sending, call mark_email_draft_sent with its id.",
+        "A draft's body already ends with its author's signature. Send it as given: `emailHtml` as an HTML email (it ends with the HTML signature and company logo) when you can, otherwise `email` as plain text (never signed twice), to lead.email with `subject`. Only send drafts where ready is true; `problems` says why one isn't. A draft with scheduledTime is sent at that time, not before (due: true lists those whose time has come). After sending, call update_email with status sent.",
     };
   }
 
@@ -99,12 +116,13 @@ export class EmailDraftService {
 
   async markSent(ctx: Ctx, id: string): Promise<{ ok: true } | { ok: false; error: string }> {
     const d = await this.repos.emailDrafts.find(ctx.orgId, id);
-    if (!d) return { ok: false, error: "That draft wasn't found." };
-    if (d.status !== "draft") return { ok: false, error: `That draft is already ${d.status}.` };
+    if (!d) return { ok: false, error: "That email wasn't found." };
+    if (d.status !== "draft") return { ok: false, error: `That email is already ${d.status}.` };
+    if (!this.canChange(ctx, d)) return { ok: false, error: "Only the person who wrote it, or an owner or admin, can mark it sent." };
     // The same as marking it sent in the app: its follow-up reminder is set, the lead is marked contacted, and for a
     // follow-up the email before it points at it and the thread's initiate takes the next follow-up time.
     const sent = await this.repos.emails.markSent(ctx.orgId, id, null, { onlyDraft: true });
-    if (sent.length === 0) return { ok: false, error: "That draft was already sent or deleted." };
+    if (sent.length === 0) return { ok: false, error: "That email was already sent or deleted." };
     await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "email_draft.sent", targetType: "lead", targetId: d.leadId, meta: { draftId: id, subject: d.subject } });
     return { ok: true };
   }
@@ -118,6 +136,7 @@ export class EmailDraftService {
     const signature = this.signatureOf(d);
     const problems: string[] = [];
     if (d.status !== "draft") problems.push(`This draft is ${d.status}.`);
+    else if (d.scheduledTime && d.scheduledTime.getTime() > Date.now()) problems.push(`It is scheduled for ${d.scheduledTime.toISOString()}: send it then.`);
     if (!signature) problems.push(NO_SIGNATURE(d.authorName ?? d.authorEmail ?? "the draft's author"));
     if (!d.subject.trim()) problems.push("The subject is empty.");
     if (!d.body.trim()) problems.push("The text is empty.");
@@ -143,6 +162,8 @@ export class EmailDraftService {
       emailHtml: signature ? emailHtml(withSignature(d.body, signature), signature) : null,
       createdAt: iso(d.createdAt),
       sentAt: iso(d.sentAt),
+      /** When it is to be sent, if it was scheduled. */
+      scheduledTime: iso(d.scheduledTime),
     };
   }
 

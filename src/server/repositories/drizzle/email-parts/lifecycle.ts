@@ -5,8 +5,28 @@ import { emails, leads, users } from "@/db/schema";
 import type { EmailLifecycle } from "../../contracts/email";
 import { chainIdsOf, ownedBy, rootIdOf } from "./shared";
 
+/** Whether the email's owner wants follow-up reminders on what they send. */
+const ownerAuto = sql`coalesce((select ${users.followUpAuto} from ${users} where ${users.id} = ${emails.ownerId}), false)`;
+
 export class DrizzleEmailLifecycle implements EmailLifecycle {
   constructor(private readonly db: Db) {}
+
+  /**
+   * Sets (or clears, with null) when an unsent email is to be sent. A scheduled email keeps no follow-up fields: they are
+   * filled when it is marked sent. Clearing the time gives it back the owner's follow-up rule, as a new email gets.
+   */
+  async schedule(orgId: string, emailId: string, ownerId: string | null, when: Date | null): Promise<boolean> {
+    const rows = await this.db
+      .update(emails)
+      .set(
+        when
+          ? { scheduledTime: when, followUpAt: null, followUpIf: null, followUpDoneAt: null }
+          : { scheduledTime: null, followUpIf: sql`CASE WHEN ${emails.type} <> 'close' AND ${ownerAuto} THEN 'always' ELSE NULL END` },
+      )
+      .where(and(ownedBy(orgId, emailId, ownerId), eq(emails.status, "draft"), isNull(emails.sentAt)))
+      .returning({ id: emails.id });
+    return rows.length > 0;
+  }
 
   async markSent(
     orgId: string,
@@ -17,12 +37,15 @@ export class DrizzleEmailLifecycle implements EmailLifecycle {
     const db = this.db;
     const sentTime = sql`coalesce(${emails.sentAt}, ${at(new Date())})`;
     const ownersDays = sql`(select ${users.followUpDays} from ${users} where ${users.id} = ${emails.ownerId})`;
+    // A scheduled email was saved with no follow-up fields: they are filled now, from the owner's setting, as at creation.
+    const rule = sql`CASE WHEN ${emails.scheduledTime} is not null AND ${emails.followUpIf} is null AND ${emails.followUpDoneAt} is null AND ${emails.type} <> 'close' AND ${ownerAuto} THEN 'always' ELSE ${emails.followUpIf} END`;
     const done = db.$with("done").as(
       db
         .update(emails)
         .set({
           sentAt: sentTime,
-          followUpAt: sql`CASE WHEN ${emails.followUpAt} is null AND ${emails.followUpIf} is not null AND ${emails.followUpDoneAt} is null THEN ${sentTime} + ${ownersDays} * interval '1 day' ELSE ${emails.followUpAt} END`,
+          followUpIf: rule,
+          followUpAt: sql`CASE WHEN ${emails.followUpAt} is null AND (${rule}) is not null AND ${emails.followUpDoneAt} is null THEN ${sentTime} + ${ownersDays} * interval '1 day' ELSE ${emails.followUpAt} END`,
           status: "sent",
         })
         .where(and(ownedBy(orgId, emailId, ownerId), opts.onlyDraft ? eq(emails.status, "draft") : undefined))

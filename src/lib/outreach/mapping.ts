@@ -9,18 +9,18 @@
  *    points to it, or not for this reader, and whether it may be raised in the next email.
  *  - content: everything that goes into the next email, filled in for this lead: greeting, sign-off, thread
  *    subject, and per usable problem its subject line, bank question, reason clause, the sentence about what
- *    we built, the services phrase and the facts with their sources. The agent drops these into the
- *    templates (every {{slot}} has a value here) and can cycle through them freely.
+ *    we built, the services phrase and the facts with their sources. This is context for the agent: emails
+ *    are only ever written from the team's own saved templates.
  *
- * fill() does the same thing on the server for one template, then runs every guardrail (outreach_draft).
+ * Only emails actually logged (sent) count towards the sequence: nothing else about earlier emails is read.
  */
-import { checkEmail, type Check, type Fact } from "./check";
+import type { Fact } from "./check";
 import {
   ABOUT_US, MEDCOM_INDUSTRY, PROBLEMS, PROBLEM_KEYS, QUESTION_BANK, READERS, REGIONS, STAFF_RANGE, STEPS, SUBJECT,
   defaultVoice, regionOf, roleMatch, staffRange,
   type Problem, type Reader, type Region, type Spelling, type Step, type Voice,
 } from "./rulebook";
-import { NEOVATION_LINES, NEOVATION_SAFE_LINE, workLine, type OutreachTemplate } from "./templates";
+import { NEOVATION_LINES, NEOVATION_SAFE_LINE, workLine } from "./templates";
 import { signatureBlock } from "./signatures";
 
 export type OutreachLead = {
@@ -34,8 +34,6 @@ export type CompanyServiceFact = { serviceId: string; name: string; phrase: stri
 export type OutreachHistory = {
   /** Emails already sent to this lead (from the emails log), oldest first. */
   sent: { sentAt: Date; step: number; subject: string | null }[];
-  /** Earlier outreach drafts for this lead, newest first. */
-  drafts: { step: number; problem: string | null; subject: string | null; templateKey: string }[];
 };
 export type Sender = { userId: string; firstName: string; fullName: string; title: string | null };
 export type SourcedText = { text: string; sourceUrl: string };
@@ -57,8 +55,6 @@ export type Flag = { on: "lead" | "company" | "services" | "sequence"; field: st
 
 /** What "verified by user" can't override: asked to stop, held by a teammate, and the sequence (replies, gaps, three sent). */
 const NEVER_OVERRIDDEN = new Set(["lead.tags", "lead.held_by"]);
-/** Email checks a verified lead may fail and still be ready: they need research the user chose to skip. */
-const VERIFIED_SKIPS = new Set<string>(["fact_with_source", "not_generic"]);
 /** Fallbacks for a verified lead's gaps. Neutral, never a claim about the company. */
 const VERIFIED_FALLBACK = { firstName: "there", reader: "founder" as Reader, company: "your agency", servicePhrase: "client projects" };
 
@@ -100,7 +96,7 @@ export type Assessment = {
   flags: Flag[];
   role: { reader: Reader | null; label: string | null; title: string | null; matched: string | null; cares: string | null; avoid: string | null; voice: Voice | null };
   questioning: RoleQuestion[];
-  sequence: { next: Step | null; sent: number; notBefore: string | null; previousProblem: Problem | null };
+  sequence: { next: Step | null; sent: number; notBefore: string | null };
   region: Region | null;
   spelling: Spelling;
   firstName: string | null;
@@ -168,13 +164,6 @@ function regionPhrase(country: string | null): string {
   return ` in ${COUNTRY_WORDS[c.toLowerCase()] ?? (c.length <= 3 ? c.toUpperCase() : c)}`;
 }
 
-/** The email 1 draft that went out: the one whose subject the sent email 1 carries, else the latest email 1 draft. */
-function emailOneOf(history: OutreachHistory) {
-  const sentSubject = history.sent.find((s) => s.step === 1)?.subject?.trim().toLowerCase();
-  const ones = history.drafts.filter((d) => d.step === 1);
-  return (sentSubject && ones.find((d) => d.subject?.trim().toLowerCase() === sentSubject)) || ones[0] || null;
-}
-
 const fillIn = (s: string, values: Record<string, string>) => s.replace(/\{\{(\w+)\??\}\}/g, (_m, k: string) => values[k] ?? "");
 
 export function assess(lead: OutreachLead, company: OutreachCompany | null, services: CompanyServiceFact[], history: OutreachHistory, sender: Sender | null, opts: MapOptions = {}): Assessment {
@@ -234,21 +223,16 @@ export function assess(lead: OutreachLead, company: OutreachCompany | null, serv
   if (next === 2 && last) notBefore = addWorkingDays(last.sentAt, STEPS[2].gapWorkingDays!);
   if (next === 3 && last) notBefore = new Date(last.sentAt.getTime() + STEPS[3].gapDays! * 86_400_000);
   if (notBefore && notBefore > now) flag("sequence", "gap", "warning", `Not due yet: email ${next} is due from ${notBefore.toISOString().slice(0, 10)}.`, next === 2 ? "8" : "9");
-  const previousProblem = next && next > 1 ? ((emailOneOf(history)?.problem as Problem | null) ?? null) : null;
-  if (next === 2 && !previousProblem) flag("sequence", "email1", "warning", "Email 1's problem isn't known (no draft for it), so email 2 can't be kept to a different one.", "8");
 
   // ---- Role-relevant questioning (§3, §4) ----
   const questioning: RoleQuestion[] = PROBLEM_KEYS.map((problem) => {
     const info = PROBLEMS[problem];
     const evidence = sourced.filter((s) => s.problems.includes(problem)).map((s) => s.name);
     const fit: Fit = !reader ? "not_for_this_reader" : info.bestFit === reader ? "best_fit" : evidence.length ? "research_points_to_it" : "not_for_this_reader";
-    const repeat = next === 2 && previousProblem === problem;
-    const usable = Boolean(reader) && fit !== "not_for_this_reader" && !repeat && (next === 1 || next === 2);
+    const usable = Boolean(reader) && fit !== "not_for_this_reader" && (next === 1 || next === 2);
     const why = !reader
       ? "No usable role, so no problem can be raised"
-      : repeat
-        ? "Email 1 raised this; email 2 needs a different problem"
-        : fit === "best_fit"
+      : fit === "best_fit"
           ? `Best fit for ${readerPhrase(reader)}`
           : fit === "research_points_to_it"
             ? `Not the usual pairing, but research points to it: ${evidence.join(", ")}`
@@ -271,7 +255,7 @@ export function assess(lead: OutreachLead, company: OutreachCompany | null, serv
       pt_term: ptTerm,
       ...(opts.fact ? { fact: opts.fact.text.trim().replace(/[.\s]+$/, "") } : {}),
     };
-    const firstSubject = history.sent.find((s) => s.step === 1)?.subject ?? emailOneOf(history)?.subject ?? null;
+    const firstSubject = history.sent.find((s) => s.step === 1)?.subject ?? null;
     const problems: ProblemContent[] = next === 3 ? [] : questioning.filter((q) => q.usable).map((q) => {
       const relevant = sourced.filter((s) => s.problems.includes(q.problem));
       const used = (relevant.length ? relevant : sourced).slice(0, 2);
@@ -311,64 +295,7 @@ export function assess(lead: OutreachLead, company: OutreachCompany | null, serv
     flags,
     role: { reader: r, label: r ? READERS[r].label : null, title: lead.title, matched: role.matched, cares: r ? READERS[r].cares : null, avoid: r ? READERS[r].avoid : null, voice: opts.voice ?? (r ? defaultVoice(r) : null) },
     questioning,
-    sequence: { next, sent, notBefore: notBefore?.toISOString().slice(0, 10) ?? null, previousProblem },
+    sequence: { next, sent, notBefore: notBefore?.toISOString().slice(0, 10) ?? null },
     region, spelling, firstName, facts, content, verified,
   };
-}
-
-export type Filled = {
-  templateKey: string;
-  step: Step;
-  problem: Problem | null;
-  subject: string | null;
-  /** The whole email, ready to paste: greeting, body, sign-off and signature. */
-  email: string;
-  paragraphs: string[];
-  facts: Fact[];
-  whyThisAngle: string;
-  checks: Check[];
-  passed: number;
-  total: number;
-  ready: boolean;
-  words: number;
-};
-
-/** Fills one template from the assessment's content, then runs every guardrail. Nothing is made up here. */
-export function fill(a: Assessment, t: OutreachTemplate, sender: Sender): Filled | { error: string } {
-  const stops = a.flags.filter((f) => f.level === "blocker" || f.level === "incomplete");
-  if (stops.length || !a.content || !a.role.reader || !a.firstName) return { error: stops.map((b) => `${b.message} (§${b.section})`).join(" ") || "Can't write this email." };
-  const c = a.content;
-  if (t.step !== c.step) return { error: `"${t.key}" is email ${t.step}, but email ${c.step} is next.` };
-  if (!c.signOff || !sender.title) return { error: "The sender's job title is missing. The signature is '{full name}, {title}, Oxyn' and is never invented (§14)." };
-  const pc = t.problem ? c.problems.find((p) => p.problem === t.problem) : null;
-  if (t.problem && !pc) return { error: `"${t.key}" raises ${t.problem}, which may not be raised here: ${a.questioning.find((q) => q.problem === t.problem)?.why}.` };
-  const values: Record<string, string> = { ...c.slots, ...(pc?.slots ?? {}) };
-
-  const missing: string[] = [];
-  const render = (s: string) =>
-    s.replace(/\{\{(\w+)(\?)?\}\}/g, (_m, k: string, opt: string) => {
-      const v = values[k];
-      if (!v && !opt) missing.push(k);
-      return v ?? "";
-    });
-  const paragraphs = t.paragraphs.map(render).map((x) => x.replace(/\s{2,}/g, " ").trim()).filter(Boolean).map((x) => x[0].toUpperCase() + x.slice(1));
-  if (missing.length) return { error: `Missing data for: ${[...new Set(missing)].join(", ")}.` };
-
-  const subject = t.subject ? render(t.subject) : c.threadSubject;
-  const used = a.facts.filter((f) =>
-    f.kind === "service" ? t.opener === "services" || (t.step === 2 && Boolean(values.work_line)) : f.kind === "fact" ? t.opener === "fact" : /pt_term/.test(t.paragraphs.join(" ")),
-  );
-  const result = checkEmail({
-    step: t.step, subject, paragraphs, greeting: c.greeting, signOff: c.signOff, firstName: a.firstName, companyName: values.company,
-    senderFirstName: sender.firstName, facts: used, spelling: a.spelling, previousProblem: a.sequence.previousProblem, problem: t.problem,
-  });
-  if (a.verified) {
-    // A verified lead may lack the research these checks need; the user chose to send anyway.
-    for (const c of result.checks) if (!c.pass && VERIFIED_SKIPS.has(c.id)) c.detail = `${c.detail ? `${c.detail} ` : ""}Skipped: verified by user.`;
-    result.ready = result.checks.every((c) => c.pass || VERIFIED_SKIPS.has(c.id));
-  }
-  const whyThisAngle = pc
-    ? `${pc.label}, raised by the question only.\n${pc.why}. They care about ${READERS[a.role.reader].cares.toLowerCase()}.`
-    : "The last note: one easy way to answer, then stop.\nNo new problem and no pressure.";
-  return { templateKey: t.key, step: t.step, problem: t.problem, subject, email: [c.greeting, ...paragraphs, c.signOff].join("\n\n"), paragraphs, facts: used, whyThisAngle, ...result };
 }
