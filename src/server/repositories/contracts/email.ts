@@ -89,7 +89,7 @@ export type EmailRecord = {
   step: number;
   type: EmailType;
   /** The email this one follows on from; empty for an initiate. */
-  threadId: string | null;
+  previousEmailId: string | null;
   subject: string;
   /** The text written in the app, without the signature; empty for an email logged from Gmail. */
   body: string;
@@ -107,7 +107,7 @@ export type ChainStepRecord = {
   id: string;
   step: number;
   type: EmailType;
-  threadId: string | null;
+  previousEmailId: string | null;
   label: string | null;
   subject: string;
   status: EmailStatus;

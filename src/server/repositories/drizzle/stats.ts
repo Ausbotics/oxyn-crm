@@ -1,10 +1,10 @@
-import { and, desc, eq, gt, gte, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { emails, leadInteractions, leads, organizations } from "@/db/schema";
 import type { FollowThroughRecord, OwnerCountsRecord, OwnerTotalsRecord, OwnerSummaryRecord, SentEmailRecord, StatsRepository } from "../contracts/stats";
-import { forLeadSql, laterIdsOf } from "./email-parts/shared";
-import { followUpDue } from "./shared/follow-up-due";
+import { forLeadSql } from "./email-parts/shared";
+import { followUpDue, followUpUpcoming } from "./shared/follow-up-due";
 
 const n = (where: SQL) => sql<number>`(count(*) filter (where ${where}))::int`;
 
@@ -213,16 +213,17 @@ export class DrizzleStatsRepository implements StatsRepository {
       .select({
         sentSteps: sql<number>`coalesce(max(${later.step}) filter (where ${later.sentAt} is not null), 1)`.as("sent_steps"),
         written: sql<number>`coalesce(max(${later.step}), 1)`.as("written"),
+        // Only counted below for threads with nothing after the initiate, so the initiate is the last sent email.
         due: sql<boolean>`${followUpDue(now)}`.as("due"),
-        upcoming: sql<boolean>`${and(isNotNull(emails.followUpAt), isNull(emails.followUpDoneAt), gt(emails.followUpAt, now))}`.as("upcoming"),
+        upcoming: sql<boolean>`${followUpUpcoming(now)}`.as("upcoming"),
       })
       .from(emails)
-      .leftJoin(later, and(eq(later.orgId, orgId), sql`${later.id} in ${laterIdsOf(orgId, emails.id)}`))
+      .leftJoin(later, and(eq(later.orgId, orgId), eq(later.threadId, emails.id), ne(later.id, emails.id)))
       .where(
         and(
           eq(emails.orgId, orgId),
           eq(emails.ownerId, ownerId),
-          isNull(emails.threadId),
+          isNull(emails.previousEmailId),
           eq(emails.step, 1),
           isNotNull(emails.sentAt),
           gte(emails.sentAt, since),

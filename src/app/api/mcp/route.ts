@@ -156,6 +156,9 @@ const leadOut = (l: LeadRecord) => ({
   verified: Boolean(l.verifiedAt), verifiedAt: iso(l.verifiedAt),
 });
 
+/** Most leads create_leads takes in one call; each is saved separately, so keep the request short. */
+const MAX_BULK_LEADS = 100;
+
 const COMPANY_ID_PROP = { company_id: { type: "string", description: "Link to an existing company by id (from list_companies). Wins over company; its name is used." } };
 const COMPANY_PROPS = Object.fromEntries(COMPANY_FIELDS.map((f) => [f.key, { type: "string", description: f.label }]));
 
@@ -479,6 +482,57 @@ const TOOLS: Tool[] = [
       if (res.result === "taken") return "That email is already in your organization's lead list.";
       const lead = await svc.find(ctx, res.id);
       return { created: true, lead: lead ? leadOut(lead) : { id: res.id } };
+    },
+  },
+  {
+    name: "create_leads",
+    description: `Add up to ${MAX_BULK_LEADS} leads in one call, each with the same fields as create_lead (email required). Each lead is saved on its own: a bad email or one already in the list is skipped and reported, the rest are still added. If the plan's lead limit is reached, the remaining leads are reported as not added. Returns the created leads (id, email, name, company) plus what was skipped and why.`,
+    write: true,
+    inputSchema: obj({
+      leads: { type: "array", minItems: 1, maxItems: MAX_BULK_LEADS, items: obj({ ...LEAD_PROPS, ...COMPANY_ID_PROP }, ["email"]) },
+    }, ["leads"]),
+    run: async (ctx, a) => {
+      if (!Array.isArray(a.leads) || !a.leads.length) return "Pass leads: a list of leads, each with at least an email.";
+      if (a.leads.length > MAX_BULK_LEADS) return `At most ${MAX_BULK_LEADS} leads per call. Split the list and call again.`;
+      const svc = await service(LeadService);
+      const created: { index: number; id: string; email: string; name: string | null; company: string | null }[] = [];
+      const skipped: { index: number; email: string; reason: string }[] = [];
+      const seen = new Set<string>();
+      let limitHit: string | null = null;
+      for (const [index, item] of a.leads.entries()) {
+        const raw = item && typeof item === "object" && !Array.isArray(item) ? (item as Record<string, unknown>) : {};
+        const rawEmail = typeof raw.email === "string" ? raw.email.trim().toLowerCase() : "";
+        if (limitHit) {
+          skipped.push({ index, email: rawEmail, reason: "Not added: the plan's lead limit was reached." });
+          continue;
+        }
+        const withCo = await withCompany(ctx, raw);
+        if (typeof withCo === "string") {
+          skipped.push({ index, email: rawEmail, reason: withCo });
+          continue;
+        }
+        const input = leadInput(withCo);
+        const bad = badLeadEmail(input.email);
+        if (bad) {
+          skipped.push({ index, email: input.email, reason: bad });
+          continue;
+        }
+        if (seen.has(input.email)) {
+          skipped.push({ index, email: input.email, reason: "This email appears earlier in the same list." });
+          continue;
+        }
+        seen.add(input.email);
+        try {
+          const res = await svc.create(ctx, input);
+          if (res.result === "taken") skipped.push({ index, email: input.email, reason: "Already in your organization's lead list." });
+          else created.push({ index, id: res.id, email: input.email, name: input.name, company: input.company });
+        } catch (e) {
+          if (!(e instanceof PlanLimitError)) throw e;
+          limitHit = e.message;
+          skipped.push({ index, email: input.email, reason: "Not added: the plan's lead limit was reached." });
+        }
+      }
+      return { added: created.length, skipped: skipped.length, ...(limitHit ? { limit: limitHit } : {}), created, skippedLeads: skipped };
     },
   },
   {

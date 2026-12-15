@@ -121,8 +121,8 @@ star.keep = true;
 const eid = {};
 for (const e of emails) {
   await q(
-    `insert into emails (id, org_id, owner_id, token, recipient_email, recipient_name, label, status, created_at, sent_at, notes, follow_up_at, follow_up_if)
-     values ($1,$2,$3,$4,$5,$6,$7,'sent',$8,$8,$9,$10,$11)`,
+    `insert into emails (id, thread_id, org_id, owner_id, token, recipient_email, recipient_name, label, status, created_at, sent_at, notes, follow_up_at, follow_up_if)
+     values ($1,$1,$2,$3,$4,$5,$6,$7,'sent',$8,$8,$9,$10,$11)`,
     [e.id, orgId, e.owner, e.token, e.email, e.name, e.label, e.sent, e.notes ?? null, e.followDue ?? null, e.followDue ? "always" : null],
   );
   eid[e.id] = e;
@@ -148,7 +148,7 @@ const holders = [uid[owner.email], uid[PEOPLE[1].email], uid[PEOPLE[2].email]];
 for (let i = 4; i < 7; i++) {
   const L = LEADS[i]; const draft = id(12);
   const held = new Date(NOW.getTime() - (i - 3) * 3600000 * 5);
-  await q("insert into emails (id, org_id, owner_id, token, recipient_email, recipient_name, label, status, created_at) values ($1,$2,$3,$4,$5,$6,$7,'draft',$8)",
+  await q("insert into emails (id, thread_id, org_id, owner_id, token, recipient_email, recipient_name, label, status, created_at) values ($1,$1,$2,$3,$4,$5,$6,$7,'draft',$8)",
     [draft, orgId, holders[i - 4], randomBytes(12).toString("hex"), L.email, L.name, "Quick intro from Northwind", held]);
   await q("insert into leads (id, org_id, email, name, company, title, industry, city, added_by, created_at, held_by, held_at, email_id) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
     [L.id, orgId, L.email, L.name, L.company, L.title, L.industry, L.city, L.by, L.created, holders[i - 4], held, draft]);
@@ -161,8 +161,9 @@ for (let i = 7; i < 15; i++) {
     [L.id, orgId, L.email, L.name, L.company, L.title, L.industry, L.city, L.by, L.created]);
 }
 
-// Follow-ups for Maya's contacted leads. The initiate email holds the thread's next follow-up time, moved on by each
-// follow-up sent, and points (follow_up_email_id) at the email sent after it. Most are past due, one is not due yet.
+// Follow-ups for Maya's contacted leads. Every email is in its initiate's thread (thread_id) and points at the email it
+// follows up on (previous_email_id). Each keeps its own reminder; the thread's due time is on its last sent email.
+// Most are past due, one is not due yet.
 const DAY = 86400000;
 const DUE_THREADS = [
   { name: "Petra Lindholm", company: "Cedar & Pine", sends: [6], dueDays: -3 },
@@ -182,25 +183,23 @@ for (const t of DUE_THREADS) {
   for (let i = 0; i < ids.length; i++) {
     const root = i === 0;
     const last = i === ids.length - 1;
-    // The initiate has the thread's due time; each earlier follow-up kept its own, done when the next was sent.
-    const followUpAt = root ? due : last ? due : new Date(sentAt[i].getTime() + 3 * DAY);
-    const doneAt = root || last ? null : sentAt[i + 1];
+    // The last sent email has the thread's due time; earlier ones keep the time they were given when sent.
+    const followUpAt = last ? due : new Date(sentAt[i].getTime() + 3 * DAY);
+    const doneAt = null;
     await q(
-      `insert into emails (id, org_id, owner_id, token, recipient_email, recipient_name, label, subject, status, created_at, sent_at,
-         type, step, thread_id, follow_up_at, follow_up_if, follow_up_done_at)
-       values ($1,$2,$3,$4,$5,$6,$7,$7,'sent',$8,$8,$9,$10,$11,$12,'always',$13)`,
+      `insert into emails (id, thread_id, org_id, owner_id, token, recipient_email, recipient_name, label, subject, status, created_at, sent_at,
+         type, step, previous_email_id, follow_up_at, follow_up_if, follow_up_done_at)
+       values ($1,$14,$2,$3,$4,$5,$6,$7,$7,'sent',$8,$8,$9,$10,$11,$12,'always',$13)`,
       [ids[i], orgId, uid[owner.email], randomBytes(12).toString("hex"), to, t.name, FU_SUBJ[Math.min(i, FU_SUBJ.length - 1)], sentAt[i],
-        root ? "initiate" : "follow-up", i + 1, root ? null : ids[i - 1], followUpAt, doneAt],
+        root ? "initiate" : "follow-up", i + 1, root ? null : ids[i - 1], followUpAt, doneAt, ids[0]],
     );
   }
-  // Each email points at the one sent after it, once both are in.
-  for (let i = 0; i < ids.length - 1; i++) await q("update emails set follow_up_email_id = $1 where id = $2", [ids[i + 1], ids[i]]);
   if (t.draft) {
     // A follow-up written but not sent yet: the list offers "Finish draft".
     await q(
-      `insert into emails (id, org_id, owner_id, token, recipient_email, recipient_name, label, subject, status, created_at, type, step, thread_id, follow_up_if)
-       values ($1,$2,$3,$4,$5,$6,$7,$7,'draft',$8,'follow-up',$9,$10,'always')`,
-      [id(12), orgId, uid[owner.email], randomBytes(12).toString("hex"), to, t.name, "Following up on my last email", new Date(NOW.getTime() - 3600000), ids.length + 1, ids[ids.length - 1]],
+      `insert into emails (id, thread_id, org_id, owner_id, token, recipient_email, recipient_name, label, subject, status, created_at, type, step, previous_email_id, follow_up_if)
+       values ($1,$11,$2,$3,$4,$5,$6,$7,$7,'draft',$8,'follow-up',$9,$10,'always')`,
+      [id(12), orgId, uid[owner.email], randomBytes(12).toString("hex"), to, t.name, "Following up on my last email", new Date(NOW.getTime() - 3600000), ids.length + 1, ids[ids.length - 1], ids[0]],
     );
   }
   await q("insert into leads (id, org_id, email, name, company, title, industry, city, added_by, created_at, held_by, held_at, email_id, contacted_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",

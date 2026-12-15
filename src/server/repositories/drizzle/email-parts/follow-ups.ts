@@ -1,10 +1,9 @@
-import { and, asc, eq, gte, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gte, isNotNull, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { followUpDue } from "../shared/follow-up-due";
 import { alias } from "drizzle-orm/pg-core";
 import { type Db } from "@/db";
-import { emails, leads, organizations, users } from "@/db/schema";
+import { emails, leads, organizations } from "@/db/schema";
 import type { DueRecord, FollowUpRule, FollowUpStore } from "../../contracts/email";
-import { lastSentOf, ownedBy, rootIdOf } from "./shared";
 
 export class DrizzleFollowUps implements FollowUpStore {
   constructor(private readonly db: Db) {}
@@ -13,7 +12,7 @@ export class DrizzleFollowUps implements FollowUpStore {
     const rows = await this.db
       .update(emails)
       .set({ followUpAt: when, followUpIf: rule, followUpDoneAt: null })
-      .where(and(this.andInitiate(orgId, emailId, ownerId), isNotNull(emails.sentAt)))
+      .where(and(this.own(orgId, emailId, ownerId), isNotNull(emails.sentAt)))
       .returning({ id: emails.id });
     return rows.length > 0;
   }
@@ -22,7 +21,7 @@ export class DrizzleFollowUps implements FollowUpStore {
     const rows = await this.db
       .update(emails)
       .set({ followUpAt: until, followUpDoneAt: null })
-      .where(and(this.andInitiate(orgId, emailId, ownerId), isNotNull(emails.followUpAt)))
+      .where(and(this.own(orgId, emailId, ownerId), isNotNull(emails.followUpAt)))
       .returning({ id: emails.id });
     return rows.length > 0;
   }
@@ -31,25 +30,14 @@ export class DrizzleFollowUps implements FollowUpStore {
     const rows = await this.db
       .update(emails)
       .set({ followUpDoneAt: new Date() })
-      .where(and(this.andInitiate(orgId, emailId, ownerId), isNotNull(emails.followUpAt), isNull(emails.followUpDoneAt)))
+      .where(and(this.own(orgId, emailId, ownerId), isNotNull(emails.followUpAt), isNull(emails.followUpDoneAt)))
       .returning({ id: emails.id });
     return rows.length > 0;
   }
 
-  /**
-   * The email, and the initiate email of its chain, which holds the time shown in the follow-ups list.
-   * The initiate is changed only if it is the owner's own and the email is the last one sent in the chain.
-   */
-  private andInitiate(orgId: string, emailId: string, ownerId: string): SQL {
-    const root = rootIdOf(orgId, emailId);
-    return and(
-      eq(emails.orgId, orgId),
-      eq(emails.ownerId, ownerId),
-      or(
-        eq(emails.id, emailId),
-        and(sql`${emails.id} = ${root}`, sql`${lastSentOf(orgId, root, "id")} = ${emailId}`),
-      ),
-    )!;
+  /** The owner's own email: each email holds its own reminder. */
+  private own(orgId: string, emailId: string, ownerId: string): SQL {
+    return and(eq(emails.orgId, orgId), eq(emails.ownerId, ownerId), eq(emails.id, emailId))!;
   }
 
   private dueWhere(now: Date): SQL {
@@ -64,10 +52,10 @@ export class DrizzleFollowUps implements FollowUpStore {
         name: emails.recipientName,
         subject: emails.label,
         dueAt: emails.followUpAt,
-        // The follow-up goes after the last email sent in the chain; a draft already written after it is offered instead.
-        parentId: sql<string>`coalesce(${lastSentOf(orgId, emails.id, "id")}, ${emails.id})`,
-        step: sql<number>`coalesce(${lastSentOf(orgId, emails.id, "step")}, ${emails.step})::int`,
-        draftId: sql<string | null>`(select d.id from ${emails} d where d.org_id = ${orgId} and d.thread_id = ${lastSentOf(orgId, emails.id, "id")} and d.sent_at is null limit 1)`,
+        // A due email is its thread's last sent one, so the follow-up goes after it; a draft already written after it is offered instead.
+        parentId: emails.id,
+        step: emails.step,
+        draftId: sql<string | null>`(select d.id from ${emails} d where d.org_id = ${orgId} and d.previous_email_id = ${emails.id} and d.sent_at is null limit 1)`,
       })
       .from(emails)
       .where(
@@ -106,7 +94,7 @@ export class DrizzleFollowUps implements FollowUpStore {
     const rows = await this.db
       .select({ t: emails.createdAt })
       .from(emails)
-      .innerJoin(parent, and(eq(parent.orgId, orgId), eq(parent.id, emails.threadId)))
+      .innerJoin(parent, and(eq(parent.orgId, orgId), eq(parent.id, emails.previousEmailId)))
       .where(
         and(
           eq(emails.orgId, orgId),
@@ -114,10 +102,7 @@ export class DrizzleFollowUps implements FollowUpStore {
           gte(emails.step, 2),
           gte(emails.createdAt, since),
           isNotNull(parent.sentAt),
-          // The initiate's time moves on with each follow-up sent, so its first due time is worked out again.
-          sql`(CASE WHEN ${parent.type} = 'initiate'
-            THEN CASE WHEN ${parent.followUpIf} IS NULL THEN NULL ELSE ${parent.sentAt} + (select ${users.followUpDays} from ${users} where ${users.id} = ${parent.ownerId}) * interval '1 day' END
-            ELSE ${parent.followUpAt} END) <= ${emails.createdAt}`,
+          lte(parent.followUpAt, emails.createdAt),
         ),
       )
       .limit(200);

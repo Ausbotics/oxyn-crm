@@ -57,7 +57,7 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
     </section>
   ) : null;
 
-  const next = data.chain.find((c) => c.threadId === email.id) ?? null;
+  const next = data.chain.find((c) => c.previousEmailId === email.id) ?? null;
   // A close ends the chain, so nothing follows on from it.
   const followCard =
     isMine && sent && email.type !== "close" ? (

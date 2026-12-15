@@ -22,7 +22,7 @@ const cols = {
   companyName: sql<string | null>`coalesce(${companies.name}, ${leads.company})`,
   type: emails.type,
   step: emails.step,
-  followsOn: emails.threadId,
+  followsOn: emails.previousEmailId,
   templateId: emails.templateId,
   templateName: emails.templateName,
   subject: emails.subject,
@@ -68,7 +68,9 @@ export class DrizzleEmailDraftRepository implements EmailDraftRepository {
       recipientName: lead.name,
       label: input.subject || null,
       type: input.followsOn ? input.followsOn.type : "initiate",
-      threadId: input.followsOn?.id ?? null,
+      // A follow-up joins the thread of the email it follows up on; an initiate starts its own.
+      threadId: input.followsOn ? sql<string>`(select p.thread_id from ${emails} p where p.org_id = ${orgId} and p.id = ${input.followsOn.id})` : id,
+      previousEmailId: input.followsOn?.id ?? null,
       step: input.followsOn ? input.followsOn.step + 1 : 1,
       templateId: input.templateId,
       templateName: input.templateName,
@@ -110,7 +112,7 @@ export class DrizzleEmailDraftRepository implements EmailDraftRepository {
         id: emails.id,
         step: emails.step,
         type: emails.type,
-        hasNext: exists(this.db.select({ one: sql`1` }).from(child).where(and(eq(child.orgId, orgId), eq(child.threadId, emails.id)))),
+        hasNext: exists(this.db.select({ one: sql`1` }).from(child).where(and(eq(child.orgId, orgId), eq(child.previousEmailId, emails.id)))),
       })
       .from(emails)
       .innerJoin(leads, leadOf)
@@ -143,7 +145,7 @@ export class DrizzleEmailDraftRepository implements EmailDraftRepository {
           eq(emails.orgId, orgId),
           eq(emails.id, id),
           eq(emails.status, "draft"),
-          notExists(this.db.select({ one: sql`1` }).from(child).where(and(eq(child.orgId, orgId), eq(child.threadId, id)))),
+          notExists(this.db.select({ one: sql`1` }).from(child).where(and(eq(child.orgId, orgId), eq(child.previousEmailId, id)))),
         ),
       )
       .returning({ id: emails.id });

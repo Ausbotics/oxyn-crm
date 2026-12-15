@@ -80,7 +80,9 @@ export class DrizzleEmailCompose implements EmailComposer {
       shareToken: sql<string | null>`NULL::text`.as("shareToken"),
       shareTokenHash: sql<string | null>`NULL::text`.as("shareTokenHash"),
       notes: sql<string | null>`${n.notes}::text`.as("notes"),
-      threadId: sql<string | null>`NULL::text`.as("threadId"),
+      // An initiate starts its own thread.
+      threadId: sql<string>`${n.id}::text`.as("threadId"),
+      previousEmailId: sql<string | null>`NULL::text`.as("previousEmailId"),
       step: sql<number>`1`.as("step"),
       type: sql<"initiate">`'initiate'::text`.as("type"),
       templateId: sql<string | null>`NULL::text`.as("templateId"),
@@ -92,7 +94,6 @@ export class DrizzleEmailCompose implements EmailComposer {
         "followUpIf",
       ),
       followUpDoneAt: sql<Date | null>`NULL::timestamptz`.as("followUpDoneAt"),
-      followUpEmailId: sql<string | null>`NULL::text`.as("followUpEmailId"),
       repliedAt: sql<Date | null>`NULL::timestamptz`.as("repliedAt"),
     });
 
@@ -187,7 +188,8 @@ export class DrizzleEmailCompose implements EmailComposer {
                 "shareTokenHash",
               ),
               notes: text(n.notes, "notes"),
-              threadId: sql<string>`${p.id}`.as("threadId"),
+              threadId: sql<string>`${p.threadId}`.as("threadId"),
+              previousEmailId: sql<string>`${p.id}`.as("previousEmailId"),
               step: sql<number>`${p.step} + 1`.as("step"),
               type: text(n.type ?? "follow-up", "type"),
               templateId: sql<string | null>`NULL::text`.as("templateId"),
@@ -201,8 +203,7 @@ export class DrizzleEmailCompose implements EmailComposer {
               followUpDoneAt: sql<Date | null>`NULL::timestamptz`.as(
                 "followUpDoneAt",
               ),
-              followUpEmailId: sql<string | null>`NULL::text`.as("followUpEmailId"),
-              repliedAt: sql<Date | null>`NULL::timestamptz`.as("repliedAt"),
+                      repliedAt: sql<Date | null>`NULL::timestamptz`.as("repliedAt"),
             })
             .from(p)
             .where(
@@ -217,14 +218,14 @@ export class DrizzleEmailCompose implements EmailComposer {
                   db
                     .select({ one: sql`1` })
                     .from(emails)
-                    .where(eq(emails.threadId, p.id)),
+                    .where(eq(emails.previousEmailId, p.id)),
                 ),
               ),
             ),
         )
         .returning({ id: emails.id }),
     );
-    // The email followed up is left as it is until this one is sent (see markSent).
+    // The email followed up is never changed: this one points at it (previousEmailId).
     const rows = await db
       .with(saved)
       .select({ id: saved.id })
@@ -250,7 +251,7 @@ export class DrizzleEmailCompose implements EmailComposer {
     const rows = await this.db
       .select({
         id: emails.id,
-        threadId: emails.threadId,
+        previousEmailId: emails.previousEmailId,
         step: emails.step,
         type: emails.type,
         name: emails.recipientName,
@@ -266,7 +267,7 @@ export class DrizzleEmailCompose implements EmailComposer {
           sql`lower(${emails.recipientEmail}) = ${address}`,
         ),
       );
-    const childOf = new Map(rows.filter((r) => r.threadId).map((r) => [r.threadId!, r]));
+    const childOf = new Map(rows.filter((r) => r.previousEmailId).map((r) => [r.previousEmailId!, r]));
     const out: FollowableRecord[] = [];
     for (const root of rows) {
       if (root.type !== "initiate" || !root.sentAt) continue;

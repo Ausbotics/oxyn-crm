@@ -207,8 +207,10 @@ export const emails = pgTable(
     shareToken: text("share_token"),
     shareTokenHash: text("share_token_hash"),
     notes: text("notes"),
-    /** The email this one follows on from. Set for a follow-up or close, empty for an initiate. */
-    threadId: text("thread_id"),
+    /** The thread this email belongs to: the id of its initiate email (an initiate's own id). */
+    threadId: text("thread_id").notNull(),
+    /** The email this one follows up on. Set for a follow-up or close, empty for an initiate. */
+    previousEmailId: text("previous_email_id"),
     step: integer("step").notNull().default(1),
     type: text("type", { enum: EMAIL_TYPES }).notNull().default("initiate"),
     templateId: text("template_id").references((): AnyPgColumn => emailTemplates.id, { onDelete: "set null" }),
@@ -220,8 +222,6 @@ export const emails = pgTable(
     followUpAt: ts("follow_up_at"),
     followUpIf: text("follow_up_if", { enum: FOLLOW_UP_RULES }),
     followUpDoneAt: ts("follow_up_done_at"),
-    /** The email sent after this one in its chain: its follow-up or close, once that is sent. */
-    followUpEmailId: text("follow_up_email_id").references((): AnyPgColumn => emails.id, { onDelete: "set null" }),
     repliedAt: ts("replied_at"),
     /** When a draft is to be sent, if not straight away. Follow-up fields stay empty until it is marked sent. */
     scheduledTime: ts("scheduled_time"),
@@ -233,13 +233,15 @@ export const emails = pgTable(
     uniqueIndex("emails_share_hash_idx").on(t.shareTokenHash).where(sql`${t.shareTokenHash} is not null`),
     // No action, not restrict: an email that others follow on from can't be deleted on its own,
     // but a whole organization's emails can still go together.
+    foreignKey({ columns: [t.previousEmailId], foreignColumns: [t.id], name: "emails_previous_email_id_emails_id_fk" }).onDelete("no action"),
     foreignKey({ columns: [t.threadId], foreignColumns: [t.id], name: "emails_thread_id_emails_id_fk" }).onDelete("no action"),
     check("emails_type_check", sql`${t.type} in (${list(EMAIL_TYPES)})`),
-    check("emails_type_thread_check", sql`(${t.type} = 'initiate') = (${t.threadId} is null)`),
+    check("emails_type_previous_check", sql`(${t.type} = 'initiate') = (${t.previousEmailId} is null)`),
+    check("emails_type_thread_check", sql`(${t.type} = 'initiate') = (${t.threadId} = ${t.id})`),
     check("emails_follow_up_if_check", sql`${t.followUpIf} in (${list(FOLLOW_UP_RULES)})`),
     index("emails_follow_up_idx").on(t.ownerId, t.followUpAt).where(sql`${t.followUpAt} is not null and ${t.followUpDoneAt} is null`),
-    index("emails_thread_idx").on(t.threadId),
-    index("emails_follow_up_email_idx").on(t.followUpEmailId).where(sql`${t.followUpEmailId} is not null`),
+    index("emails_previous_email_idx").on(t.previousEmailId),
+    index("emails_thread_idx").on(t.threadId, t.sentAt),
     index("emails_org_recipient_idx").on(t.orgId, sql`lower(${t.recipientEmail})`),
     index("emails_org_sent_idx").on(t.orgId, t.sentAt),
     index("emails_org_replied_idx").on(t.orgId, t.repliedAt).where(sql`${t.repliedAt} is not null`),
