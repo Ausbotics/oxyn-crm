@@ -35,7 +35,7 @@ export type LeadsPageData = {
   counts: LeadCounts;
   myHeld: LeadRecord[];
   choices: LeadChoices;
-  people: { id: string; name: string }[];
+  people: { id: string; name: string; role: string }[];
   isAdmin: boolean;
 };
 
@@ -75,17 +75,25 @@ export class LeadService {
       counts,
       myHeld,
       choices,
-      people: people.map((p) => ({ id: p.userId, name: p.name })),
+      people: people.map((p) => ({ id: p.userId, name: p.name, role: p.role })),
       isAdmin: this.isAdmin(ctx),
     };
   }
 
   /** Throws PlanLimitError when the Free plan's lead list is full. */
   async add(ctx: Ctx, input: LeadInput): Promise<"saved" | "taken"> {
+    return (await this.create(ctx, input)).result;
+  }
+
+  /** Like add, but also gives back the new lead's id. Throws PlanLimitError when the lead list is full. */
+  async create(ctx: Ctx, input: LeadInput): Promise<{ result: "saved"; id: string } | { result: "taken" }> {
     const plans = new PlanService(this.repos);
     if ((await plans.leadRoom(ctx.orgId)) === 0) throw new PlanLimitError(PlanService.leadLimitMessage((await plans.of(ctx.orgId)).leadLimit ?? 0));
-    const res = await this.repos.leads.create(ctx.orgId, ctx.userId, input);
-    return res.result;
+    return this.repos.leads.create(ctx.orgId, ctx.userId, input);
+  }
+
+  find(ctx: Ctx, leadId: string): Promise<LeadRecord | null> {
+    return this.repos.leads.find(ctx.orgId, leadId);
   }
 
   async update(ctx: Ctx, leadId: string, input: LeadInput) {
@@ -97,6 +105,13 @@ export class LeadService {
     if (ok) {
       await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: "lead.lock", targetType: "lead", targetId: leadId });
     }
+    return ok;
+  }
+
+  /** Verified by a user: outreach then skips the profile rules for this lead. Any member may set or clear it. */
+  async setVerified(ctx: Ctx, leadId: string, verified: boolean): Promise<boolean> {
+    const ok = await this.repos.leads.setVerified(ctx.orgId, leadId, verified ? ctx.userId : null);
+    if (ok) await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action: verified ? "lead.verify" : "lead.unverify", targetType: "lead", targetId: leadId });
     return ok;
   }
 

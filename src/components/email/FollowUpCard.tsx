@@ -114,7 +114,7 @@ export function FollowUpCard({ emailId, pick, reminder, nextId, repliedAt }: Pro
       <div className="fu-body" data-tour="email-followup-body">
         {replied ? (
           <div className="tt-swap">
-            <p className="small muted fu-done">They replied. No more reminders for this chain.</p>
+            <p className="small muted fu-done">They replied. No more reminders for this thread.</p>
             <div className="fu-actions">
               <button type="button" className="a-btn a-btn-sm a-btn-ghost" onClick={() => reply(false)}>
                 Undo
@@ -123,7 +123,7 @@ export function FollowUpCard({ emailId, pick, reminder, nextId, repliedAt }: Pro
           </div>
         ) : nextId ? (
           <p className="small muted">
-            You wrote the {ordinal(pick.step)} email. You can find it in the chain below.
+            You wrote the {ordinal(pick.step)} email. You can find it in the thread below.
           </p>
         ) : choosing ? (
           <div className="fu-form">

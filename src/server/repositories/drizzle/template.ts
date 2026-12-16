@@ -8,6 +8,7 @@ import type { TemplateRepository } from "../contracts/template";
 const cols = {
   id: emailTemplates.id,
   name: emailTemplates.name,
+  type: emailTemplates.type,
   subject: emailTemplates.subject,
   body: emailTemplates.body,
   createdBy: emailTemplates.createdBy,

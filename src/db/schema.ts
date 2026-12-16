@@ -16,9 +16,11 @@ import {
   timestamp,
   unique,
   uniqueIndex,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 import {
+  EMAIL_TYPES,
   FOLLOW_UP_RULES,
   INTERACTION_CHANNELS,
   LEAD_STAGES,
@@ -27,6 +29,7 @@ import {
   STATUSES,
   type NotifyPrefs,
 } from "@/domain/types";
+import type { TemplateType } from "@/lib/templates";
 
 export * from "@/domain/types";
 
@@ -204,25 +207,45 @@ export const emails = pgTable(
     shareToken: text("share_token"),
     shareTokenHash: text("share_token_hash"),
     notes: text("notes"),
-    threadId: text("thread_id"),
+    /** The thread this email belongs to: the id of its initiate email (an initiate's own id). */
+    threadId: text("thread_id").notNull(),
+    /** The email this one follows up on. Set for a follow-up or close, empty for an initiate. */
+    previousEmailId: text("previous_email_id"),
     step: integer("step").notNull().default(1),
+    type: text("type", { enum: EMAIL_TYPES }).notNull().default("initiate"),
+    templateId: text("template_id").references((): AnyPgColumn => emailTemplates.id, { onDelete: "set null" }),
+    /** The template's name when the email was written, kept if the template is later deleted. */
+    templateName: text("template_name"),
+    subject: text("subject").notNull().default(""),
+    /** The text without the signature; the author's signature is added when it is handed to the agent. */
+    body: text("body").notNull().default(""),
     followUpAt: ts("follow_up_at"),
     followUpIf: text("follow_up_if", { enum: FOLLOW_UP_RULES }),
     followUpDoneAt: ts("follow_up_done_at"),
     repliedAt: ts("replied_at"),
+    /** When a draft is to be sent, if not straight away. Follow-up fields stay empty until it is marked sent. */
+    scheduledTime: ts("scheduled_time"),
   },
   (t) => [
     check("emails_status_check", sql`${t.status} in (${list(STATUSES)})`),
     index("emails_owner_recent_idx").on(t.ownerId, sql`coalesce(${t.sentAt}, ${t.createdAt}) desc`),
     uniqueIndex("emails_share_idx").on(t.shareToken).where(sql`${t.shareToken} is not null`),
     uniqueIndex("emails_share_hash_idx").on(t.shareTokenHash).where(sql`${t.shareTokenHash} is not null`),
-    foreignKey({ columns: [t.threadId], foreignColumns: [t.id], name: "emails_thread_id_emails_id_fk" }).onDelete("set null"),
+    // No action, not restrict: an email that others follow on from can't be deleted on its own,
+    // but a whole organization's emails can still go together.
+    foreignKey({ columns: [t.previousEmailId], foreignColumns: [t.id], name: "emails_previous_email_id_emails_id_fk" }).onDelete("no action"),
+    foreignKey({ columns: [t.threadId], foreignColumns: [t.id], name: "emails_thread_id_emails_id_fk" }).onDelete("no action"),
+    check("emails_type_check", sql`${t.type} in (${list(EMAIL_TYPES)})`),
+    check("emails_type_previous_check", sql`(${t.type} = 'initiate') = (${t.previousEmailId} is null)`),
+    check("emails_type_thread_check", sql`(${t.type} = 'initiate') = (${t.threadId} = ${t.id})`),
     check("emails_follow_up_if_check", sql`${t.followUpIf} in (${list(FOLLOW_UP_RULES)})`),
     index("emails_follow_up_idx").on(t.ownerId, t.followUpAt).where(sql`${t.followUpAt} is not null and ${t.followUpDoneAt} is null`),
-    index("emails_thread_idx").on(t.threadId),
+    index("emails_previous_email_idx").on(t.previousEmailId),
+    index("emails_thread_idx").on(t.threadId, t.sentAt),
     index("emails_org_recipient_idx").on(t.orgId, sql`lower(${t.recipientEmail})`),
     index("emails_org_sent_idx").on(t.orgId, t.sentAt),
     index("emails_org_replied_idx").on(t.orgId, t.repliedAt).where(sql`${t.repliedAt} is not null`),
+    index("emails_org_scheduled_idx").on(t.orgId, t.scheduledTime).where(sql`${t.scheduledTime} is not null and ${t.sentAt} is null`),
   ],
 );
 
@@ -239,6 +262,37 @@ export const links = pgTable(
   (t) => [unique("links_email_id_position_key").on(t.emailId, t.position)],
 );
 
+/** A company that leads work at. One per name (case-insensitive) and per domain, within an organization. */
+export const companies = pgTable(
+  "companies",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Bare lowercase host, e.g. "acme.com" (no scheme, "www." or path). */
+    domain: text("domain"),
+    website: text("website"),
+    industry: text("industry"),
+    size: text("size"),
+    phone: text("phone"),
+    linkedin: text("linkedin"),
+    city: text("city"),
+    country: text("country"),
+    notes: text("notes"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("companies_name_check", sql`length(trim(${t.name})) > 0`),
+    check("companies_domain_check", sql`${t.domain} is null or ${t.domain} = lower(${t.domain})`),
+    uniqueIndex("companies_org_name_key").on(t.orgId, sql`lower(${t.name})`),
+    uniqueIndex("companies_org_domain_key").on(t.orgId, t.domain).where(sql`${t.domain} is not null`),
+  ],
+);
+
 export const leads = pgTable(
   "leads",
   {
@@ -248,10 +302,14 @@ export const leads = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     email: text("email").notNull(),
     name: text("name"),
+    /** Free-text company name as typed or imported. companyId links it to a companies row. */
     company: text("company"),
+    companyId: text("company_id").references(() => companies.id, { onDelete: "set null" }),
     title: text("title"),
     phone: text("phone"),
     website: text("website"),
+    /** The person's LinkedIn profile URL. */
+    linkedin: text("linkedin"),
     city: text("city"),
     country: text("country"),
     industry: text("industry"),
@@ -268,6 +326,9 @@ export const leads = pgTable(
     stageAt: ts("stage_at"),
     dealValue: integer("deal_value"),
     closeOn: date("close_on", { mode: "string" }),
+    /** Set when a user verifies the lead by hand: outreach then skips the profile rules for it. */
+    verifiedAt: ts("verified_at"),
+    verifiedBy: text("verified_by").references(() => users.id, { onDelete: "set null" }),
   },
   (t) => [
     check("leads_deal_value_check", sql`${t.dealValue} is null or ${t.dealValue} >= 0`),
@@ -278,6 +339,7 @@ export const leads = pgTable(
     index("leads_recent_idx").on(t.orgId, sql`${t.createdAt} desc`),
     index("leads_email_id_idx").on(t.emailId),
     index("leads_org_stage_idx").on(t.orgId, t.stage, t.stageAt).where(sql`${t.stageAt} is not null`),
+    index("leads_company_idx").on(t.orgId, t.companyId).where(sql`${t.companyId} is not null`),
   ],
 );
 
@@ -321,6 +383,27 @@ export const leadInteractions = pgTable(
     uniqueIndex("lead_interactions_request_key").on(t.orgId, t.requestId).where(sql`${t.requestId} is not null`),
     index("lead_interactions_remind_idx").on(t.userId, t.remindAt).where(sql`${t.remindAt} is not null and ${t.reminderDoneAt} is null`),
   ],
+);
+
+/**
+ * Access links to the tutorial site made for a lead. The tutorial site owns the link and its expiry; this keeps a copy
+ * so the team can see who made which link and revoke it. id is the tutorial site's link id.
+ */
+export const leadAccessLinks = pgTable(
+  "lead_access_links",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    leadId: text("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
+    person: text("person").notNull(),
+    url: text("url").notNull(),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    expiresAt: ts("expires_at").notNull(),
+    revokedAt: ts("revoked_at"),
+    revokedBy: text("revoked_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [index("lead_access_links_lead_idx").on(t.orgId, t.leadId, sql`${t.createdAt} desc`)],
 );
 
 export const campaigns = pgTable(
@@ -416,6 +499,8 @@ export const emailTemplates = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    /** One of TEMPLATE_TYPES in lib/templates: initiate, follow-up-1..3, close. */
+    type: text("type").$type<TemplateType>().notNull().default("initiate"),
     subject: text("subject").notNull().default(""),
     body: text("body").notNull().default(""),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
@@ -590,5 +675,48 @@ export const celebrationsSeen = pgTable(
     primaryKey({ name: "celebrations_seen_pk", columns: [t.userId, t.orgId, t.kind, t.period] }),
     check("celebrations_seen_kind_check", sql`${t.kind} in (${list(CELEBRATIONS_SEEN_KINDS)})`),
     index("celebrations_seen_at_idx").on(t.seenAt),
+  ],
+);
+
+/**
+ * Real-world services a medical communications agency offers (a fixed catalogue, the same for every
+ * organization). `problems` names which of the rulebook's four problems the service points to.
+ */
+export const companyServices = pgTable(
+  "company_services",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    /** How the service reads inside an email sentence, e.g. "congress work". */
+    phrase: text("phrase").notNull(),
+    description: text("description").notNull().default(""),
+    problems: text("problems").array().notNull().default(sql`'{}'::text[]`),
+    position: integer("position").notNull().default(0),
+  },
+  (t) => [unique("company_services_name_key").on(t.name)],
+);
+
+/** Which services a company offers (many-to-many). source_url is where that was seen; a fact needs one. */
+export const companyServiceLinks = pgTable(
+  "company_service_links",
+  {
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    serviceId: text("service_id")
+      .notNull()
+      .references(() => companyServices.id, { onDelete: "cascade" }),
+    sourceUrl: text("source_url"),
+    evidence: text("evidence"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "company_service_links_pkey", columns: [t.companyId, t.serviceId] }),
+    index("company_service_links_service_idx").on(t.orgId, t.serviceId),
   ],
 );

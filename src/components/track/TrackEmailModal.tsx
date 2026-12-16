@@ -16,7 +16,9 @@ export function TrackEmailModal() {
       description={
         followUp
           ? "Log the next email you sent to the same person."
-          : lead
+          : t.asFollowUp
+            ? "Log a follow-up to an email you already sent."
+            : lead
             ? "Log the email you sent this lead."
             : "Log an email you sent from Gmail."
       }
@@ -27,6 +29,8 @@ export function TrackEmailModal() {
         if (emailError) {
           e.preventDefault();
           t.emailRef.current?.focus();
+        } else if (t.parentError) {
+          e.preventDefault();
         }
       }}
       submitLabel="Log email"

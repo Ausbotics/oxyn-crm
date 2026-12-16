@@ -46,6 +46,8 @@ export interface LeadRepository {
   heldBy(orgId: string, userId: string, limit: number): Promise<LeadRecord[]>;
   choices(orgId: string, limit: number): Promise<LeadChoices>;
   find(orgId: string, id: string): Promise<LeadRecord | null>;
+  /** Leads linked to a company, newest first. */
+  byCompany(orgId: string, companyId: string, limit: number): Promise<{ total: number; rows: LeadRecord[] }>;
   create(
     orgId: string,
     addedBy: string,
@@ -65,6 +67,8 @@ export interface LeadRepository {
   ): Promise<number>;
   unlock(orgId: string, id: string): Promise<LeadRecord | null>;
   hold(orgId: string, id: string, userId: string): Promise<boolean>;
+  /** Marks the lead verified by userId, or clears it when userId is null. False if the lead isn't there. */
+  setVerified(orgId: string, id: string, userId: string | null): Promise<boolean>;
   setStage(
     orgId: string,
     id: string,

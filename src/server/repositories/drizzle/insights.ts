@@ -18,7 +18,7 @@ export class DrizzleInsightsRepository implements InsightsRepository {
       this.db
         .select({ one: sql`1` })
         .from(later)
-        .where(and(eq(later.orgId, orgId), eq(later.threadId, leads.emailId), gte(later.step, 2), isNotNull(later.sentAt))),
+        .where(and(eq(later.orgId, orgId), eq(later.previousEmailId, leads.emailId), gte(later.step, 2), isNotNull(later.sentAt))),
     );
     const notDue = exists(
       this.db
@@ -35,7 +35,7 @@ export class DrizzleInsightsRepository implements InsightsRepository {
             eq(closedFirst.orgId, orgId),
             eq(closedFirst.id, leads.emailId),
             isNotNull(closedFirst.followUpDoneAt),
-            notExists(this.db.select({ one: sql`1` }).from(anyLater).where(and(eq(anyLater.orgId, orgId), eq(anyLater.threadId, leads.emailId)))),
+            notExists(this.db.select({ one: sql`1` }).from(anyLater).where(and(eq(anyLater.orgId, orgId), eq(anyLater.previousEmailId, leads.emailId)))),
           ),
         ),
     );
@@ -73,8 +73,7 @@ export class DrizzleInsightsRepository implements InsightsRepository {
     const next = alias(emails, "next");
     const nextOf = and(
       eq(next.orgId, orgId),
-      sql`${next.threadId} = coalesce(${emails.threadId}, ${emails.id})`,
-      sql`${next.step} = ${emails.step} + 1`,
+      eq(next.previousEmailId, emails.id),
     );
     const nextSent = this.db.select({ t: sql<number | null>`extract(epoch from min(${next.sentAt}))::float8` }).from(next).where(nextOf);
     const nextWritten = exists(this.db.select({ one: sql`1` }).from(next).where(nextOf));

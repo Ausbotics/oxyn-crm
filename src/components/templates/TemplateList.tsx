@@ -1,337 +1,265 @@
 "use client";
 
-import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { deleteTemplate } from "@/app/template-actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { CopyTextButton } from "@/components/Copy";
-import { Empty } from "@/components/ui";
-import { MAX_TEMPLATES, MERGE_FIELDS, fieldsIn } from "@/lib/templates";
-import { MergeText } from "./MergeText";
+import { CardHead, Empty } from "@/components/ui";
+import { MERGE_FIELDS, TEMPLATE_TYPES, templateTypeLabel, templateTypeOrder } from "@/lib/templates";
 import { TemplateEditor } from "./TemplateEditor";
 
-export type TemplateItem = { id: string; name: string; subject: string; body: string; mine: boolean; canChange: boolean };
+export type TemplateItem = { id: string; name: string; type: string; subject: string; body: string; mine: boolean };
 
-type Who = "all" | "mine" | "team";
-type Mode = { kind: "view" } | { kind: "new" } | { kind: "edit"; id: string };
+type Mode = { kind: "new" } | { kind: "edit"; item: TemplateItem } | { kind: "copy"; item: TemplateItem };
 
-const NARROW = "(max-width: 860px)";
-const LABEL = new Map<string, string>(MERGE_FIELDS.map((f) => [f.key, f.label]));
+const asText = (t: TemplateItem) => [t.subject, t.body].filter(Boolean).join("\n\n");
 
-const norm = (s: string) => s.toLocaleLowerCase();
-/** One line of plain text for the list: drops merge braces and squashes whitespace. */
-const oneLine = (s: string) => s.replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (_, k: string) => `[${LABEL.get(k.toLowerCase()) ?? k}]`).replace(/\s+/g, " ").trim();
-
-function SearchIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" focusable="false">
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="M20 20l-4-4" />
-    </svg>
+/** Text with each {{merge_field}} shown as a small chip. */
+function withFields(text: string): ReactNode[] {
+  return text.split(/(\{\{\s*[\w.]+\s*\}\})/g).map((part, i) =>
+    /^\{\{/.test(part) ? (
+      <span className="tpl-field" key={i}>
+        {part.replace(/[{}\s]/g, "")}
+      </span>
+    ) : (
+      part
+    ),
   );
 }
 
-export function TemplateList({ items }: { items: TemplateItem[] }) {
-  const [query, setQuery] = useState("");
-  const q = norm(useDeferredValue(query).trim());
-  const [who, setWho] = useState<Who>("all");
-  const [picked, setPicked] = useState<string | null>(items[0]?.id ?? null);
-  const [mode, setMode] = useState<Mode>({ kind: "view" });
-  // On narrow screens only one side shows at a time.
-  const [view, setView] = useState<"list" | "pane">("list");
+type Peek = { item: TemplateItem; top: number; right: number };
 
-  const paneHead = useRef<HTMLHeadingElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const uid = useId();
-
-  const hasMine = items.some((t) => t.mine);
-  const hasTeam = items.some((t) => !t.mine);
-  const full = items.length >= MAX_TEMPLATES;
-
-  const shown = useMemo(
-    () =>
-      items.filter((t) => {
-        if (who === "mine" && !t.mine) return false;
-        if (who === "team" && t.mine) return false;
-        return !q || norm(`${t.name}\n${t.subject}\n${t.body}`).includes(q);
-      }),
-    [items, who, q],
-  );
-
-  const current = shown.find((t) => t.id === picked) ?? shown[0] ?? null;
-
-  // A deleted or filtered-out template drops back to the first one shown.
-  useEffect(() => {
-    if (mode.kind === "edit" && !items.some((t) => t.id === mode.id)) setMode({ kind: "view" });
-  }, [items, mode]);
-
-  const narrow = () => typeof window !== "undefined" && window.matchMedia(NARROW).matches;
-
-  function showPane(focusHead = true) {
-    if (!narrow()) return;
-    setView("pane");
-    if (focusHead) requestAnimationFrame(() => paneHead.current?.focus());
-  }
-
-  function backToList() {
-    setView("list");
-    setMode({ kind: "view" });
-    requestAnimationFrame(() => listRef.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus());
-  }
-
-  function pick(id: string) {
-    setPicked(id);
-    setMode({ kind: "view" });
-    showPane();
-  }
-
-  function startNew() {
-    setMode({ kind: "new" });
-    showPane(false); // the editor focuses its Name field
-  }
-
-  function onListKey(e: KeyboardEvent<HTMLUListElement>) {
-    const btns = [...(listRef.current?.querySelectorAll<HTMLButtonElement>("button.tmpl-row") ?? [])];
-    const i = btns.indexOf(document.activeElement as HTMLButtonElement);
-    const next = e.key === "ArrowDown" ? i + 1 : e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? btns.length - 1 : null;
-    if (next === null || !btns.length) return;
-    e.preventDefault();
-    const b = btns[Math.max(0, Math.min(btns.length - 1, next))];
-    b.focus();
-    if (!narrow()) b.click();
-  }
-
-  if (items.length === 0 && mode.kind === "new") {
-    return (
-      <section className="card" aria-labelledby={`${uid}-first`}>
-        <div className="tmpl-pane-head">
-          <h2 id={`${uid}-first`}>Your first template</h2>
-        </div>
-        <div className="tmpl-pane-body">
-          <TemplateEditor key="first" onDone={() => setMode({ kind: "view" })} onCancel={() => setMode({ kind: "view" })} />
-        </div>
-      </section>
-    );
-  }
-
-  if (items.length === 0) {
-    return (
-      <section className="card" aria-label="Templates">
-        <Empty
-          title="No templates yet"
-          action={
-            <button type="button" className="a-btn a-btn-sm" onClick={() => setMode({ kind: "new" })}>
-              Write your first template
-            </button>
-          }
-        >
-          Save the email you write most often, with {"{{first_name}}"} and {"{{company}}"} where they go. Pick it when you log an email and the lead&apos;s
-          details fill in.
-        </Empty>
-      </section>
-    );
-  }
-
-  const filterBtns: { key: Who; label: string }[] = [
-    { key: "all", label: "All" },
-    { key: "mine", label: "Yours" },
-    { key: "team", label: "Team" },
-  ];
-
-  return (
-    <div className="tmpl-work" data-view={view}>
-      <section className="card tmpl-side" aria-labelledby={`${uid}-list`}>
-        <div className="tmpl-side-head">
-          <div className="tmpl-side-title">
-            <h2 id={`${uid}-list`}>Saved templates</h2>
-            <span className="tmpl-total">
-              {items.length}
-              {items.length >= MAX_TEMPLATES * 0.8 ? ` of ${MAX_TEMPLATES}` : ""}
-            </span>
-          </div>
-          <button
-            type="button"
-            className="a-btn a-btn-sm"
-            onClick={startNew}
-            disabled={full}
-            aria-pressed={mode.kind === "new"}
-            data-tip={full ? `You can keep up to ${MAX_TEMPLATES} templates. Delete one to add another.` : undefined}
-          >
-            New template
-          </button>
-        </div>
-
-        <div className="tmpl-tools">
-          <div className="a-search tmpl-search" role="search">
-            <SearchIcon />
-            <input
-              ref={searchRef}
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape" && query) {
-                  e.preventDefault();
-                  setQuery("");
-                }
-              }}
-              placeholder="Search templates"
-              aria-label="Search templates by name, subject or text"
-              aria-controls={`${uid}-rows`}
-            />
-          </div>
-          {hasMine && hasTeam && (
-            <div className="segmented tmpl-who" role="group" aria-label="Show templates by">
-              {filterBtns.map((b) => (
-                <button key={b.key} type="button" aria-pressed={who === b.key} onClick={() => setWho(b.key)}>
-                  {b.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <p className="sr-only" role="status" aria-live="polite">
-          {q || who !== "all" ? `${shown.length} ${shown.length === 1 ? "template" : "templates"} shown` : ""}
-        </p>
-
-        {shown.length === 0 ? (
-          <div className="tmpl-none">
-            <p>No templates match{query.trim() ? <> &ldquo;{query.trim()}&rdquo;</> : " this filter"}.</p>
-            <button
-              type="button"
-              className="a-btn a-btn-sm a-btn-ghost"
-              onClick={() => {
-                setQuery("");
-                setWho("all");
-                searchRef.current?.focus();
-              }}
-            >
-              Clear search
-            </button>
-          </div>
-        ) : (
-          <ul id={`${uid}-rows`} ref={listRef} className="tmpl-rows" onKeyDown={onListKey} aria-label="Templates">
-            {shown.map((t) => {
-              const on = mode.kind !== "new" && current?.id === t.id;
-              const line = oneLine(t.subject || t.body);
-              const rest = t.subject ? oneLine(t.body) : "";
-              return (
-                <li key={t.id}>
-                  <button type="button" className="tmpl-row" aria-current={on ? "true" : undefined} onClick={() => pick(t.id)}>
-                    <span className="tmpl-row-top">
-                      <span className="tmpl-row-name">{t.name}</span>
-                      {t.mine && <span className="pill tmpl-pill">Yours</span>}
-                    </span>
-                    {line && <span className="tmpl-row-line">{line}</span>}
-                    {rest && <span className="tmpl-row-rest">{rest}</span>}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section className="card tmpl-pane" aria-labelledby={`${uid}-pane`}>
-        <button type="button" className="tmpl-back btn btn-sm btn-quiet" onClick={backToList}>
-          <span aria-hidden="true">←</span> All templates
-        </button>
-        {mode.kind === "new" ? (
-          <>
-            <div className="tmpl-pane-head">
-              <h2 id={`${uid}-pane`} ref={paneHead} tabIndex={-1}>
-                New template
-              </h2>
-            </div>
-            <div className="tmpl-pane-body">
-              <TemplateEditor
-                key="new"
-                onDone={() => {
-                  setMode({ kind: "view" });
-                  setView("list");
-                }}
-                onCancel={() => (narrow() ? backToList() : setMode({ kind: "view" }))}
-              />
-            </div>
-          </>
-        ) : !current ? (
-          <div className="tmpl-pane-empty">
-            <h2 id={`${uid}-pane`} ref={paneHead} tabIndex={-1} className="sr-only">
-              Template
-            </h2>
-            <p className="muted small">Nothing to show. Clear the search to see your templates.</p>
-          </div>
-        ) : mode.kind === "edit" && mode.id === current.id ? (
-          <>
-            <div className="tmpl-pane-head">
-              <h2 id={`${uid}-pane`} ref={paneHead} tabIndex={-1}>
-                Edit &ldquo;{current.name}&rdquo;
-              </h2>
-            </div>
-            <div className="tmpl-pane-body">
-              <TemplateEditor key={current.id} id={current.id} initial={current} onDone={() => setMode({ kind: "view" })} onCancel={() => setMode({ kind: "view" })} />
-            </div>
-          </>
-        ) : (
-          <Preview t={current} headId={`${uid}-pane`} headRef={paneHead} onEdit={() => setMode({ kind: "edit", id: current.id })} />
-        )}
-      </section>
-    </div>
-  );
+function TypeTag({ type }: { type: string }) {
+  return <span className={`tpl-type-tag tpl-t-${type}`}>{templateTypeLabel(type)}</span>;
 }
 
-function Preview({
-  t,
-  headId,
-  headRef,
-  onEdit,
-}: {
-  t: TemplateItem;
-  headId: string;
-  headRef: RefObject<HTMLHeadingElement | null>;
-  onEdit: () => void;
-}) {
-  const used = fieldsIn(`${t.subject}\n${t.body}`);
+function PreviewBody({ item }: { item: TemplateItem }) {
   return (
     <>
-      <div className="tmpl-pane-head">
-        <div className="tmpl-pane-title">
-          <h2 id={headId} ref={headRef} tabIndex={-1}>
-            {t.name}
-          </h2>
-          <span className="small muted">{t.mine ? "Yours, shared with your team" : "Shared by a teammate"}</span>
-        </div>
-        <div className="tmpl-pane-actions">
-          <CopyTextButton text={[t.subject, t.body].filter(Boolean).join("\n\n")} label="Copy" />
-          {t.canChange && (
-            <>
-              <button type="button" className="btn btn-sm" onClick={onEdit}>
-                Edit
-              </button>
-              <form action={deleteTemplate.bind(null, t.id)}>
-                <ConfirmButton label="Delete" confirmLabel="Click again to delete" pendingText="Deleting…" className="btn btn-sm btn-danger" />
-              </form>
-            </>
-          )}
-        </div>
+      <div className="tpl-peek-head">
+        <strong>{item.name}</strong>
+        <span className="tpl-tags">
+          <TypeTag type={item.type} />
+          {item.mine && <span className="pill pill-blue">Yours</span>}
+        </span>
       </div>
-      <div className="tmpl-pane-body">
-        <article className="tmpl-mail" aria-label={`${t.name} email`}>
-          <div className="tmpl-mail-subject">
-            <span className="tmpl-mail-k">Subject</span>
-            <span className="tmpl-mail-v">{t.subject ? <MergeText text={t.subject} /> : <span className="faint">No subject</span>}</span>
-          </div>
-          <div className="tmpl-mail-body">{t.body ? <MergeText text={t.body} /> : <span className="faint">No text</span>}</div>
-        </article>
-        {used.length > 0 ? (
-          <p className="tmpl-used">
-            <span className="tmpl-used-k">Fills in</span> {used.map((k) => LABEL.get(k)).join(", ")}
-          </p>
-        ) : (
-          <p className="tmpl-used faint">No merge fields. Every lead gets the same words.</p>
-        )}
-      </div>
+      {item.subject && (
+        <p className="tpl-peek-subject">
+          <span className="k">Subject</span>
+          {withFields(item.subject)}
+        </p>
+      )}
+      <div className="tpl-peek-body">{item.body ? withFields(item.body) : <span className="muted">No text</span>}</div>
     </>
+  );
+}
+
+/** The preview kept open: a modal with the whole template and its actions. Esc, Close or a click outside closes it. */
+function PreviewDialog({ item, onClose, actions }: { item: TemplateItem; onClose: () => void; actions: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="tpl-dialog"
+      aria-label={`Preview of ${item.name}`}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) e.currentTarget.close();
+      }}
+    >
+      <div className="tpl-dialog-in">
+        <PreviewBody item={item} />
+        <div className="tpl-dialog-acts">
+          {actions}
+          <button type="button" className="a-btn a-btn-sm a-btn-ghost tpl-dialog-close" onClick={() => ref.current?.close()}>
+            Close
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+/** Hover (or keyboard focus) on a saved template shows the whole of it in a panel beside the list. Wide screens with a mouse only. */
+function usePeek() {
+  const [peek, setPeek] = useState<Peek | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || !peek) return;
+    const top = Math.max(16, Math.min(peek.top, window.innerHeight - 16 - el.offsetHeight));
+    if (top !== peek.top) el.style.top = `${top}px`;
+  }, [peek]);
+  const show = (item: TemplateItem, el: HTMLElement) => {
+    if (!window.matchMedia("(hover: hover) and (min-width: 961px)").matches) return;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      const r = el.getBoundingClientRect();
+      setPeek({ item, top: r.top, right: window.innerWidth - r.left + 12 });
+    }, 220);
+  };
+  const hide = () => {
+    window.clearTimeout(timer.current);
+    setPeek(null);
+  };
+  const view = peek && (
+    <div ref={box} className="tpl-peek" role="tooltip" style={{ top: peek.top, right: peek.right }}>
+      <PreviewBody item={peek.item} />
+    </div>
+  );
+  return { show, hide, view };
+}
+
+/** Two panels: the editor on the left, saved templates on the right. Copy puts a template on the clipboard and into the editor as a new one. */
+export function TemplateWorkspace({ items }: { items: TemplateItem[] }) {
+  const [mode, setMode] = useState<Mode>({ kind: "new" });
+  const [round, setRound] = useState(0);
+  const editorRef = useRef<HTMLElement>(null);
+  const peek = usePeek();
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const pinned = pinnedId ? (items.find((t) => t.id === pinnedId) ?? null) : null;
+
+  // The template being edited was deleted (here or elsewhere): go back to a blank editor.
+  const live = mode.kind === "edit" && !items.some((t) => t.id === mode.item.id) ? ({ kind: "new" } as Mode) : mode;
+
+  const load = (next: Mode) => {
+    setMode(next);
+    setRound((n) => n + 1);
+  };
+
+  // After loading a template, bring the editor into view (stacked layout) and put the cursor in the text.
+  useEffect(() => {
+    if (round === 0 || live.kind === "new") return;
+    const box = editorRef.current;
+    if (!box) return;
+    if (window.matchMedia("(max-width: 960px)").matches) box.scrollIntoView({ behavior: "smooth", block: "start" });
+    box.querySelector<HTMLTextAreaElement>("textarea")?.focus({ preventScroll: true });
+  }, [round]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fresh = () => load({ kind: "new" });
+  const copyButton = (t: TemplateItem) => (
+    <CopyTextButton
+      text={asText(t)}
+      label="Copy"
+      className="a-btn a-btn-sm"
+      tip="Copy to the clipboard and open it in the editor as a new template"
+      onCopy={() => {
+        peek.hide();
+        setPinnedId(null);
+        load({ kind: "copy", item: t });
+      }}
+    />
+  );
+  const editButton = (t: TemplateItem) => (
+    <button
+      type="button"
+      className="a-btn a-btn-sm a-btn-ghost"
+      onClick={() => {
+        peek.hide();
+        setPinnedId(null);
+        load({ kind: "edit", item: t });
+      }}
+    >
+      Edit
+    </button>
+  );
+  const initial = live.kind === "new" ? undefined : { name: live.kind === "copy" ? `${live.item.name} (copy)` : live.item.name, type: live.item.type, subject: live.item.subject, body: live.item.body };
+  // Saved templates grouped by type, in sequence order; A to Z inside each group (the server sorts by name).
+  const groups = [...TEMPLATE_TYPES.map((t) => t.key as string), ...new Set(items.map((t) => t.type).filter((k) => templateTypeOrder(k) === TEMPLATE_TYPES.length))]
+    .map((key) => ({ key, items: items.filter((t) => t.type === key) }))
+    .filter((g) => g.items.length > 0);
+  const title = live.kind === "edit" ? `Edit “${live.item.name}”` : live.kind === "copy" ? `Copy of “${live.item.name}”` : "New template";
+  const selected = live.kind === "new" ? null : live.item.id;
+
+  return (
+    <div className="tpl-split">
+      <section className="card tpl-editor" aria-label={title} ref={editorRef}>
+        <CardHead title={title} aside={live.kind === "new" ? "Nothing is sent from here" : undefined} />
+        <div className="tpl-pad">
+          {live.kind === "copy" && <p className="small muted">Copied to your clipboard too. Saving makes a new template of your own; the original stays as it is.</p>}
+          <p className="small muted">Use merge fields where the lead&apos;s details go: {MERGE_FIELDS.map((f) => `{{${f.key}}}`).join(", ")}.</p>
+          <TemplateEditor
+            key={`${live.kind}-${selected ?? ""}-${round}`}
+            id={live.kind === "edit" ? live.item.id : ""}
+            initial={initial}
+            onSaved={fresh}
+            onCancel={live.kind === "new" ? undefined : fresh}
+          />
+        </div>
+      </section>
+
+      <aside className="card tpl-saved" aria-label="Saved templates">
+        <CardHead title="Saved templates" aside={`${items.length}`} />
+        {items.length === 0 ? (
+          <Empty title="No templates yet" small>
+            Save the email you write most often, with {"{{first_name}}"} and {"{{company}}"} where they go.
+          </Empty>
+        ) : (
+          <div className="tpl-scroll" onScroll={peek.hide}>
+            {groups.map((g) => (
+              <section className="tpl-group" key={g.key} aria-label={templateTypeLabel(g.key)}>
+                <h3 className="tpl-group-head">
+                  <TypeTag type={g.key} />
+                  <span className="tpl-group-n">{g.items.length}</span>
+                </h3>
+                <ul className="tpl-cards">
+                {g.items.map((t) => (
+                  <li
+                    key={t.id}
+                    className={`tpl-card${t.id === selected ? " tpl-on" : ""}`}
+                    aria-current={t.id === selected ? "true" : undefined}
+                    onMouseEnter={(e) => peek.show(t, e.currentTarget)}
+                    onMouseLeave={peek.hide}
+                    onFocus={(e) => peek.show(t, e.currentTarget)}
+                    onBlur={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) peek.hide();
+                    }}
+                  >
+                    <div className="tpl-card-head">
+                      <strong title={t.name}>{t.name}</strong>
+                      {t.mine && <span className="pill pill-blue">Yours</span>}
+                    </div>
+                    <p className="tpl-card-sub">{t.subject || t.body.split("\n").find((l) => l.trim()) || "No text"}</p>
+                    <div className="tpl-card-acts">
+                      {copyButton(t)}
+                      <button
+                        type="button"
+                        className="a-btn a-btn-sm a-btn-ghost"
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                          peek.hide();
+                          setPinnedId(t.id);
+                        }}
+                      >
+                        Preview
+                      </button>
+                      {t.mine && (
+                        <>
+                          {editButton(t)}
+                          <form action={deleteTemplate.bind(null, t.id)}>
+                            <ConfirmButton label="Delete" confirmLabel="Sure?" pendingText="Deleting…" className="a-btn a-btn-sm a-btn-ghost tpl-del" />
+                          </form>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        )}
+      </aside>
+      {!pinned && peek.view}
+      {pinned && (
+        <PreviewDialog key={pinned.id} item={pinned} onClose={() => setPinnedId(null)} actions={<>{copyButton(pinned)}{pinned.mine && editButton(pinned)}</>} />
+      )}
+    </div>
   );
 }

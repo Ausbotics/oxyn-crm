@@ -8,6 +8,7 @@ export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 export type LeadState = "open" | "held" | "contacted";
 
 export { LEAD_STAGES, type LeadStage } from "@/domain/types";
+import type { OutreachStatus } from "@/lib/outreach/status";
 import { LEAD_STAGES, type LeadStage } from "@/domain/types";
 export const STAGE_LABEL: Record<LeadStage, string> = {
   replied: "Replied",
@@ -33,6 +34,7 @@ export const LEAD_FIELDS = [
   { key: "title", label: "Job title" },
   { key: "phone", label: "Phone" },
   { key: "website", label: "Website" },
+  { key: "linkedin", label: "LinkedIn" },
   { key: "city", label: "City" },
   { key: "country", label: "Country" },
   { key: "industry", label: "Industry" },
@@ -57,6 +59,11 @@ export type LeadRecord = LeadDetails & {
   stageAt: Date | null;
   dealValue: number | null;
   closeOn: string | null;
+  /** The linked companies row; `company` holds its name. */
+  companyId?: string | null;
+  /** When a user verified the lead by hand: outreach skips the profile rules for it. */
+  verifiedAt?: Date | null;
+  verifiedBy?: string | null;
 };
 
 export type LeadFollowUp = { emailId: string; step: number; subject: string | null };
@@ -66,6 +73,8 @@ export type LeadRow = LeadRecord & {
   addedByName: string | null;
   followUp: LeadFollowUp | null;
   activities: number;
+  /** Outreach status (Verified, or the profile status); left out where it wasn't worked out. */
+  outreach?: OutreachStatus | null;
 };
 
 export type LeadPick = {

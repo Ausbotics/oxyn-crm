@@ -1,0 +1,120 @@
+/* Schedule an email: a trigger beside "I've sent it" and a modal with a calendar and time. */
+.sch { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.sch-trigger { display: inline-flex; align-items: center; gap: 8px; }
+
+.sch-note { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--a-ink); }
+.sch-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--a-orange); box-shadow: 0 0 0 3px var(--a-orange-wash); }
+.sch-clear { margin-left: 4px; font-size: 13px; }
+
+/* The modal: calendar on the left, quick picks, time and summary on the right. */
+dialog.modal.sch-modal { width: min(94vw, 620px); }
+.sch-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.sch-side { display: flex; flex-direction: column; gap: 18px; padding-left: 24px; border-left: 1px solid var(--a-line-soft); min-height: 100%; }
+@media (max-width: 600px) {
+  .sch-body { grid-template-columns: 1fr; gap: 18px; }
+  .sch-side { padding-left: 0; border-left: 0; padding-top: 18px; border-top: 1px solid var(--a-line-soft); }
+}
+
+/* Quick picks */
+.sch-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.sch-chip {
+  font: inherit; font-size: 12px; font-weight: 600; height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+  background: var(--a-sunken); color: var(--a-ink); border: 1px solid var(--a-line);
+}
+.sch-chip:hover { border-color: var(--a-sel-line); background: var(--a-sel-wash); }
+
+/* Calendar */
+.sch-cal { display: flex; flex-direction: column; gap: 10px; }
+.sch-cal-head { display: flex; align-items: center; justify-content: space-between; }
+.sch-month { font-size: 15px; font-weight: 700; }
+.sch-nav {
+  font: inherit; font-size: 18px; line-height: 1; width: 32px; height: 32px; border-radius: 9px; cursor: pointer;
+  background: transparent; color: var(--a-ink); border: 1px solid transparent;
+}
+.sch-nav:hover:not(:disabled) { background: var(--a-sunken); border-color: var(--a-line); }
+.sch-nav:disabled { opacity: .3; cursor: default; }
+
+.sch-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.sch-wd { font-size: 11px; font-weight: 600; text-align: center; color: var(--a-grey-ink); padding-bottom: 4px; }
+.sch-day {
+  font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; aspect-ratio: 1; border-radius: 10px; cursor: pointer;
+  background: transparent; color: var(--a-ink); border: 1px solid transparent; position: relative;
+}
+.sch-day:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--a-sunken); border-color: var(--a-line); }
+.sch-day[data-outside] { color: var(--a-grey-ink); }
+.sch-day[data-today]::after {
+  content: ""; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--a-blue);
+}
+.sch-day[aria-pressed="true"] { background: var(--a-blue); color: #fff; font-weight: 700; box-shadow: 0 3px 0 var(--a-blue-edge); }
+.sch-day[aria-pressed="true"]::after { background: #fff; }
+.sch-day:disabled { color: var(--a-grey-ink); opacity: .45; cursor: default; }
+.sch-day:focus-visible, .sch-nav:focus-visible, .sch-chip:focus-visible {
+  outline: 2px solid var(--a-focus); outline-offset: 1px;
+}
+
+/* Time: a drop-down with a fixed-height list that scrolls inside */
+.sch-time { display: flex; flex-direction: column; gap: 6px; }
+.sch-time-label { font-size: 12px; font-weight: 600; color: var(--a-grey-ink); }
+.tsel { position: relative; width: 100%; }
+.tsel-trigger {
+  width: 100%; height: 42px; padding: 0 4px 0 12px; display: flex; align-items: center; gap: 8px; cursor: text;
+  background: var(--a-card); color: var(--a-ink); border: 1px solid var(--a-line); border-radius: 10px;
+  transition: border-color .12s, box-shadow .12s;
+}
+.tsel-trigger:hover { border-color: var(--a-sel-line); }
+.tsel-trigger:focus-within, .tsel-trigger[data-open] { border-color: var(--a-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a-focus) 18%, transparent); }
+.tsel-trigger[data-bad] { border-color: var(--a-red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a-red) 16%, transparent); }
+.tsel-trigger > svg { color: var(--a-grey-ink); flex-shrink: 0; }
+.tsel-input {
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; color: inherit;
+  font: inherit; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.tsel-input::placeholder { color: var(--a-grey-ink); font-weight: 500; }
+.tsel-caret-btn {
+  flex-shrink: 0; width: 32px; height: 32px; display: grid; place-items: center; cursor: pointer;
+  background: transparent; color: var(--a-ink); border: 0; border-radius: 8px;
+}
+.tsel-caret-btn:hover { background: var(--a-sunken); }
+.tsel-caret { opacity: .6; transition: transform 160ms ease; }
+.tsel-trigger[data-open] .tsel-caret { transform: rotate(180deg); }
+.tsel-hint { margin: 6px 0 0; font-size: 12px; color: var(--a-red); }
+
+.tsel-list {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 5;
+  height: 220px; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: auto;
+  display: flex; flex-direction: column; gap: 1px; padding: 4px;
+  background: var(--a-card); border: 1px solid var(--a-line); border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .16);
+  scrollbar-width: thin; scrollbar-color: var(--a-line) transparent;
+  animation: tsel-drop 140ms cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes tsel-drop { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .tsel-list { animation: none; } .tsel-caret { transition: none; } }
+.tsel-list[hidden] { display: none; }
+.tsel-opt {
+  font-size: 13px; font-variant-numeric: tabular-nums; flex-shrink: 0; height: 34px; padding: 0 10px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: space-between; cursor: pointer; color: var(--a-ink); user-select: none;
+}
+.tsel-opt[data-active] { background: var(--a-sunken); }
+.tsel-opt[aria-selected="true"] { background: var(--a-blue-wash); color: var(--a-blue-ink); font-weight: 700; }
+.tsel-opt[aria-selected="true"][data-active] { box-shadow: inset 0 0 0 1px var(--a-blue-line); }
+.tsel-opt[aria-disabled="true"] { color: var(--a-grey-ink); opacity: .45; cursor: default; }
+
+/* What was picked */
+.sch-summary {
+  display: flex; flex-direction: column; gap: 3px; margin-top: auto; padding: 12px 14px;
+  border-radius: 12px; background: var(--a-blue-wash); border: 1px solid var(--a-blue-line);
+}
+.sch-summary-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--a-blue-ink); }
+.sch-summary-val { font-size: 14px; font-weight: 700; color: var(--a-ink); }
+.sch-bad { color: var(--a-red); font-weight: 600; }
+
+/* Let the time list hang outside the modal instead of being clipped by it. */
+@media (min-width: 601px) {
+  dialog.modal.sch-modal, dialog.modal.sch-modal .modal-body { overflow: visible; }
+  dialog.modal.sch-modal .modal-foot { border-radius: 0 0 16px 16px; }
+}
+/* On a phone the modal may scroll, so the list opens in place and pushes the rest down. */
+@media (max-width: 600px) {
+  .tsel-list { position: static; margin-top: 6px; box-shadow: none; }
+}

@@ -3,10 +3,10 @@
 import { useActionState, useId, useRef, useState, type KeyboardEvent } from "react";
 import { saveTemplate, type TemplateFormState } from "@/app/template-actions";
 import { SubmitButton } from "@/components/SubmitButton";
-import { MAX_TEMPLATE_BODY, MAX_TEMPLATE_NAME, MAX_TEMPLATE_SUBJECT, MERGE_FIELDS } from "@/lib/templates";
+import { DEFAULT_TEMPLATE_TYPE, MAX_TEMPLATE_BODY, MAX_TEMPLATE_NAME, MAX_TEMPLATE_SUBJECT, MERGE_FIELDS, TEMPLATE_TYPES } from "@/lib/templates";
 import { MergeText } from "./MergeText";
 
-type Initial = { name: string; subject: string; body: string };
+type Initial = { name: string; type?: string; subject: string; body: string };
 
 const LEAD_FIELDS = MERGE_FIELDS.filter((f) => !f.key.startsWith("my_"));
 const MY_FIELDS = MERGE_FIELDS.filter((f) => f.key.startsWith("my_"));
@@ -24,18 +24,18 @@ function Count({ n, max, id }: { n: number; max: number; id: string }) {
 export function TemplateEditor({
   id = "",
   initial,
-  onDone,
+  onSaved,
   onCancel,
 }: {
   id?: string;
   initial?: Initial;
-  onDone?: () => void;
+  onSaved?: () => void;
   onCancel?: () => void;
 }) {
   const [state, action] = useActionState(
     async (prev: TemplateFormState, form: FormData) => {
       const r = await saveTemplate(id, prev, form);
-      if (r.saved) onDone?.();
+      if (r.saved) onSaved?.();
       return r;
     },
     {} as TemplateFormState,
@@ -79,13 +79,23 @@ export function TemplateEditor({
           defaultValue={initial?.name}
           placeholder="First hello"
           autoComplete="off"
-          autoFocus
           aria-describedby={f("name-hint")}
         />
         <span id={f("name-hint")} className="hint">
           Only your team sees this. Pick something easy to find later.
         </span>
       </div>
+      <fieldset className="field tpl-type">
+        <legend>Type</legend>
+        <div className="tpl-type-opts">
+          {TEMPLATE_TYPES.map((t) => (
+            <label key={t.key} className="tpl-type-opt">
+              <input type="radio" name="type" value={t.key} defaultChecked={(initial?.type ?? DEFAULT_TEMPLATE_TYPE) === t.key} />
+              <span>{t.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <div className="field">
         <div className="tmpl-label-row">
@@ -102,7 +112,11 @@ export function TemplateEditor({
           placeholder="A quick idea for {{company}}"
           autoComplete="off"
           onFocus={() => setTarget("subject")}
-          onInput={(e) => setText((t) => ({ ...t, subject: e.currentTarget.value }))}
+          onInput={(e) => {
+            // Read it now: React clears currentTarget before the updater runs.
+            const value = e.currentTarget.value;
+            setText((t) => ({ ...t, subject: value }));
+          }}
         />
       </div>
 
@@ -121,7 +135,11 @@ export function TemplateEditor({
           defaultValue={initial?.body}
           placeholder={"Hi {{first_name}},\n\nI saw {{company}} in {{city}}…\n\n{{my_first_name}}"}
           onFocus={() => setTarget("body")}
-          onInput={(e) => setText((t) => ({ ...t, body: e.currentTarget.value }))}
+          onInput={(e) => {
+            // Read it now: React clears currentTarget before the updater runs.
+            const value = e.currentTarget.value;
+            setText((t) => ({ ...t, body: value }));
+          }}
         />
       </div>
 

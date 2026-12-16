@@ -6,12 +6,13 @@ import { useRef, useState } from "react";
 
 export type FilterChoice = { key: string; label: string; value: string; options: { value: string; label: string }[] };
 
-export function FilterBar({ show, q, choices, clearHref }: { show: string; q: string; choices: FilterChoice[]; clearHref?: string }) {
+/** Filter pills that submit a GET form to `action` (the leads list unless given), keeping the current search. */
+export function FilterBar({ show, q, choices, clearHref, action = "/leads" }: { show: string; q: string; choices: FilterChoice[]; clearHref?: string; action?: string }) {
   const form = useRef<HTMLFormElement>(null);
   const [picked, setPicked] = useState<Record<string, string>>(() => Object.fromEntries(choices.map((c) => [c.key, c.value])));
   const anySet = choices.some((c) => c.value);
   return (
-    <form ref={form} action="/leads" className="lq-filters" aria-label="Filter the list">
+    <form ref={form} action={action} className="lq-filters" aria-label="Filter the list">
       {show && <input type="hidden" name="show" value={show} />}
       {q && <input type="hidden" name="q" value={q} />}
       <span className="lq-filters-ic" aria-hidden="true">

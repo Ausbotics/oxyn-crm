@@ -53,6 +53,19 @@ The local `.env` points at the live Neon database, and the app applies new migra
 - The Billing page (owners and admins, `/billing`) lists your Dodo plans, takes a one-off amount, and shows plans and payments. In test mode, make one recurring product and one "pay what you want" product first.
 - Known limits: Dodo can't hold or cancel a payment, a partial refund names the product, and a new subscription stays "incomplete" until it is paid. A plan only appears after its first payment, once the webhook arrives.
 
+## 3b. Tutorial site access links
+
+The lead page's **Access links** card makes 16-hour links to the tutorial site. It stays hidden until both are set.
+
+| Variable | What to put |
+|---|---|
+| `TUTORIAL_SITE_URL` | The tutorial site's address, e.g. `https://<tutorial-site>` (https, no trailing slash). |
+| `TUTORIAL_LINKS_SECRET` | The same value as the tutorial site's `ACCESS_LINKS_API_SECRET` (for example `openssl rand -hex 32`). |
+
+- [ ] Set `ACCESS_LINKS_API_SECRET` and `ACCESS_TOKEN_SECRET` on the tutorial site and deploy it first (without them it answers 503).
+- [ ] Set both variables here and redeploy. Migration `0035_lead_access_links` adds the `lead_access_links` table.
+- [ ] On a lead, press **Generate access link**, open the link, then **Revoke** it and check it no longer opens.
+
 ## 4. Safe local testing (never against the live database)
 
 ```bash

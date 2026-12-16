@@ -9,7 +9,7 @@ import {
   type MergeValues,
   type TemplateRecord,
 } from "@/lib/templates";
-import { isManager, type Ctx } from "./base";
+import type { Ctx } from "./base";
 
 export type FilledTemplate = {
   subject: string;
@@ -31,7 +31,7 @@ export class TemplateService {
 
   async create(
     ctx: Ctx,
-    raw: { name?: unknown; subject?: unknown; body?: unknown },
+    raw: { name?: unknown; type?: unknown; subject?: unknown; body?: unknown },
   ): Promise<TemplateResult> {
     const c = cleanTemplate(raw);
     if (!c.ok) return c;
@@ -53,18 +53,14 @@ export class TemplateService {
   async update(
     ctx: Ctx,
     id: string,
-    raw: { name?: unknown; subject?: unknown; body?: unknown },
+    raw: { name?: unknown; type?: unknown; subject?: unknown; body?: unknown },
   ): Promise<TemplateResult> {
     const c = cleanTemplate(raw);
     if (!c.ok) return c;
     const t = await this.repos.templates.find(ctx.orgId, id);
     if (!t) return { ok: false, error: "That template is gone." };
     if (!this.canChange(ctx, t))
-      return {
-        ok: false,
-        error:
-          "Only the person who wrote it, or an owner or admin, can change it.",
-      };
+      return { ok: false, error: "Only the person who wrote it can change it." };
     if (!(await this.repos.templates.update(ctx.orgId, id, c.value)))
       return { ok: false, error: "That template is gone." };
     return { ok: true, template: { ...t, ...c.value, updatedAt: new Date() } };
@@ -101,6 +97,6 @@ export class TemplateService {
   }
 
   private canChange(ctx: Ctx, t: TemplateRecord): boolean {
-    return t.createdBy === ctx.userId || isManager(ctx);
+    return t.createdBy === ctx.userId;
   }
 }

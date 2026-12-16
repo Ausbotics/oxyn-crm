@@ -93,6 +93,14 @@ export const env = {
     };
   },
 
+  /** The tutorial site's access-link API. Both are needed; without them the lead page hides its access links. */
+  get tutorialLinks(): { siteUrl: string | undefined; secret: string | undefined } {
+    return {
+      siteUrl: noSlash(read("TUTORIAL_SITE_URL")),
+      secret: read("TUTORIAL_LINKS_SECRET"),
+    };
+  },
+
   get mcp() {
     return {
       accessToken: read("MCP_ACCESS_TOKEN"),

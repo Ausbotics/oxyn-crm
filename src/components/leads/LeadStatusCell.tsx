@@ -1,6 +1,7 @@
 import { HeldMark } from "@/components/touch/HeldStamp";
 import { money } from "@/lib/deals";
 import { STAGE_LABEL, type LeadRow } from "@/lib/leads";
+import { OUTREACH_STATUS_HELP, OUTREACH_STATUS_LABEL } from "@/lib/outreach/status";
 import { holdLeft } from "./lead-format";
 import { LockIcon } from "./LeadIcons";
 
@@ -49,6 +50,12 @@ export function LeadStatusCell({ r, meId, mine, due, who }: { r: LeadRow; meId: 
             </span>
             <span className="lq-st-sub">by {who === "You" ? "you" : who}</span>
           </>
+        )}
+        {r.outreach && (
+          <span className={`lq-out lq-out-${r.outreach}`} title={`Outreach: ${OUTREACH_STATUS_HELP[r.outreach]}`}>
+            <span className="sr-only">Outreach: </span>
+            {OUTREACH_STATUS_LABEL[r.outreach]}
+          </span>
         )}
         {r.activities > 0 && (
           <span className="lq-deal" title="Emails sent plus chats, calls and LinkedIn messages logged">

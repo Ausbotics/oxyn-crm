@@ -13,7 +13,9 @@ export const asDue = (r: {
   name: string | null;
   subject: string | null;
   dueAt: Date;
+  parentId: string;
   step: number;
+  draftId: string | null;
 }): DueItem => ({
   ...r,
   dueAt: r.dueAt.toISOString(),

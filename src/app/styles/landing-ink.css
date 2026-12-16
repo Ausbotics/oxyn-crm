@@ -1,0 +1,36 @@
+/* Hand-inked illustrations on the landing page (Ink.tsx). */
+.ld-ink { pointer-events: none; user-select: none; }
+.ld-ink img { display: block; width: 100%; height: auto; }
+.ld-ink-d { display: none !important; }
+:root[data-theme="dark"] .ld-ink-l { display: none !important; }
+:root[data-theme="dark"] .ld-ink-d { display: block !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ld-ink-l { display: none !important; }
+  :root:not([data-theme="light"]) .ld-ink-d { display: block !important; }
+}
+
+/* Lead list and follow-ups: in the copy column, closing it, so the eye lands on people before the mock. */
+.ld-ink-leads { width: clamp(200px, 20vw, 280px); margin-top: var(--s-6); margin-left: -12px; }
+.ld-ink-follow { width: clamp(180px, 17vw, 240px); margin-top: var(--s-5); margin-left: -8px; }
+
+/* Kit: beside the heading, standing on the first rule of the list. In flow, so it can never overlap. */
+.ld-kit-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--ld-gap); }
+.ld-kit-head + .ld-kit-list { margin-top: 0; }
+.ld-kit-head .ld-h2 { padding-bottom: var(--s-6, 32px); }
+.ld-ink-kit { flex: none; width: clamp(150px, 15vw, 210px); margin-bottom: -1px; }
+
+/* Pricing: in the empty corner beside the heading. */
+.ld-pricing-head { position: relative; }
+.ld-ink-pricing { position: absolute; grid-column: 1 / span 7; grid-row: 1; right: 0; bottom: -12px; width: clamp(180px, 17vw, 240px); }
+
+/* Closing: at the top of the call-to-action column, above the line and the buttons. */
+.ld-ink-close { width: clamp(150px, 13vw, 190px); margin-bottom: calc(-1 * var(--s-2)); }
+
+@media (max-width: 1180px) {
+  .ld-ink-pricing { display: none; }
+}
+@media (max-width: 640px) {
+  .ld-ink-leads, .ld-ink-follow { width: 180px; margin-inline: auto; }
+  .ld-ink-kit { width: 108px; }
+  .ld-ink-close { width: 150px; margin-inline: auto; }
+}

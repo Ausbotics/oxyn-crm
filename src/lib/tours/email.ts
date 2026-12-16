@@ -39,7 +39,7 @@ export function followUpOnEmailGuide(): TourStep[] {
   return [
     { anchor: "email-followup", title: "The follow-up card", description: "It holds your reminder and the button to write the next email.", side: "left" },
     { anchor: "email-followup-body", title: "Choose when to be reminded", description: "Pick in 2 days, in 3 days, in a week, or a date. Press <b>Set reminder</b> to save it. When a reminder is set you can <b>Change</b> it, <b>Snooze</b> it, or mark it <b>Done</b>.", side: "left" },
-    { anchor: "email-followup-write", title: "Write the follow-up", description: "This opens the Log an email form with this person already filled in. It makes a new email, joined to this one so the whole chain is easy to follow. Only the person who sent the email can do this, and only after it is marked as sent.", side: "left" },
+    { anchor: "email-followup-write", title: "Write the follow-up", description: "This opens the Log an email form with this person already filled in. It makes a new email, joined to this one so the whole thread is easy to follow. Only the person who sent the email can do this, and only after it is marked as sent.", side: "left" },
     { anchor: "email-chain", title: "Your follow-up history", description: "Every follow-up you send to this person is listed here, in order.", side: "top" },
   ];
 }

@@ -197,16 +197,24 @@ th { font-size: 13px; font-weight: 500; }
 .input, input.input, select.input, textarea.input { border-width: 1px; }
 
 @media (min-width: 961px) {
-  .shell { background: var(--a-page); }
+  /* The shell is exactly one window tall; only the main card scrolls, so no page content can drag the sidebar along. */
+  .shell { background: var(--a-page); height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
   .side { background: transparent; border-right: 0; }
 
-  .main {
+  /* position: relative makes .main the containing block for absolute children (.sr-only labels, badges) that have
+     no positioned ancestor. Without it they are placed against the whole page, fall below the window and make the
+     page itself scroll, dragging the sidebar along; with it they are clipped by .main's own scroll. */
+  .shell > .main {
+    position: relative;
     width: auto; max-width: none; margin: 10px 10px 10px 0; box-sizing: border-box;
-    min-height: calc(100vh - 20px);
+    height: calc(100vh - 20px); height: calc(100dvh - 20px); min-height: 0;
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
     padding: 36px max(36px, calc((100% - 1120px) / 2)) 72px;
     background: var(--a-card); border-radius: 16px;
     box-shadow: 0 0 0 1px var(--a-line), 0 1px 3px light-dark(rgba(0, 0, 0, .05), rgba(0, 0, 0, .35));
   }
+  /* .main is a fixed-height flex column now: keep its sections at their full height instead of squeezing them. */
+  .shell > .main > * { flex-shrink: 0; }
   .main .a-card, .main .card, .main .a-tile:not(.a-filled) { box-shadow: none; }
 }
 
@@ -273,7 +281,7 @@ th { font-size: 13px; font-weight: 500; }
     transform: none; visibility: visible; box-shadow: 0 0 0 1px var(--a-line), 8px 0 40px rgba(0, 0, 0, .14);
     transition: transform 320ms cubic-bezier(.32,.72,0,1), box-shadow 320ms, visibility 0s;
   }
-  .shell .side-top, .shell[data-side="closed"] .side-top { flex-direction: row; justify-content: space-between; padding: 0 4px 0 10px; min-height: 40px; }
+  .shell .side-top, .shell[data-side="closed"] .side-top { flex-direction: row; justify-content: space-between; gap: 8px; padding: 0; min-height: 44px; }
   .side .brand { font-size: 22px; }
   .side .brand-mark, .shell[data-side="closed"] .side .brand-mark { display: block; width: 28px; height: 28px; }
   .shell[data-side="closed"] .brand-name { display: inline; }
@@ -282,26 +290,24 @@ th { font-size: 13px; font-weight: 500; }
     display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer;
     background: transparent; border: 1px solid var(--a-line); color: var(--a-ink-2);
   }
-  .side-top .nt-bell.btn { width: 44px; height: 44px; border-radius: 50%; }
   .side-close:hover { background: var(--a-sunken); color: var(--a-ink); }
 
-  .shell .nav, .shell[data-side="closed"] .nav {
-    flex-direction: column; align-items: stretch; gap: 16px; margin: 16px 0 0; overflow-y: auto; overflow-x: hidden; flex: 0 1 auto; min-height: 0;
-  }
+  .shell .side-scroll, .shell[data-side="closed"] .side-scroll { width: auto; overflow-x: hidden; overflow-y: auto; }
+  .shell .nav, .shell[data-side="closed"] .nav { flex-direction: column; align-items: stretch; gap: 16px; }
   .shell[data-side="closed"] .nav-group { align-items: stretch; }
   .shell[data-side="closed"] .nav-heading { display: block; }
   .shell[data-side="closed"] .nav-group + .nav-group { margin-top: 0; padding-top: 0; border-top: 0; }
-  .shell .nav a, .shell[data-side="closed"] .nav a, .nav a:not([aria-current="page"]) {
+  .shell .nav :is(a, .nav-btn), .shell[data-side="closed"] .nav :is(a, .nav-btn), .nav :is(a, .nav-btn):not([aria-current="page"]) {
     height: 44px; padding: 0 12px; gap: 12px; width: auto; justify-content: flex-start; border-radius: 10px;
   }
-  .nav a:not([aria-current="page"]) .nav-label { position: static; width: auto; height: auto; margin: 0; clip-path: none; }
+  .nav :is(a, .nav-btn):not([aria-current="page"]) .nav-label { position: static; width: auto; height: auto; margin: 0; clip-path: none; }
   .nav-label { font-size: 15px; }
   .nav-heading { padding-inline: 12px; }
   .nav-ic svg { width: 19px; height: 19px; }
   .shell .side-track, .shell[data-side="closed"] .side-track { display: inline-flex; width: 100%; height: 46px; margin: 14px 0 0; padding: 0 14px; font-size: 15px; border-radius: 12px; flex: none; }
   .side-track svg { display: block; width: 18px; height: 18px; }
   .shell[data-side="closed"] .side-track-label { position: static; width: auto; height: auto; margin: 0; clip-path: none; }
-  .shell .side-foot, .shell[data-side="closed"] .side-foot { margin-top: auto; padding-top: 12px; width: auto; display: block; }
+  .shell .side-foot, .shell[data-side="closed"] .side-foot { padding-top: 12px; width: auto; align-items: stretch; }
   .side .user-menu summary { padding: 8px; gap: 10px; }
   .side .user-menu .who-me, .shell[data-side="closed"] .side .who-me { display: flex; }
   .side .user-menu .chev { display: block; }
@@ -310,7 +316,7 @@ th { font-size: 13px; font-weight: 500; }
   .shell[data-side="closed"] .side .user-pop { left: 0; width: auto; }
 
   @keyframes mnav-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  .shell[data-drawer="open"] .side .nav a, .shell[data-drawer="open"] .side .side-track, .shell[data-drawer="open"] .side .side-foot {
+  .shell[data-drawer="open"] .side .nav :is(a, .nav-btn), .shell[data-drawer="open"] .side .side-track, .shell[data-drawer="open"] .side .side-foot {
     animation: mnav-in 260ms cubic-bezier(.32,.72,0,1) both; animation-delay: calc(90ms + var(--n, 0) * 30ms);
   }
   .side .side-track { --n: 0; } .side .side-foot { --n: 11; }
@@ -318,7 +324,7 @@ th { font-size: 13px; font-weight: 500; }
   @media (prefers-reduced-motion: reduce) {
     .shell .side, .shell[data-side="closed"] .side { transform: none; opacity: 0; transition: opacity 160ms ease, visibility 0s linear 160ms; }
     .shell[data-drawer="open"] .side { opacity: 1; transition: opacity 200ms ease, visibility 0s; }
-    .shell[data-drawer="open"] .side .nav a, .shell[data-drawer="open"] .side .side-track, .shell[data-drawer="open"] .side .side-foot { animation: none; }
+    .shell[data-drawer="open"] .side .nav :is(a, .nav-btn), .shell[data-drawer="open"] .side .side-track, .shell[data-drawer="open"] .side .side-foot { animation: none; }
     .mbar-burger span { transition: opacity 120ms; }
   }
 }

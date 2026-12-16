@@ -4,47 +4,68 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 import {
+  IconAddressBook,
+  IconBuilding,
   IconChartBar,
-  IconCreditCard,
   IconHome,
-  IconMail,
   IconSettings,
   IconShare,
-  IconShieldLock,
   IconTargetArrow,
   IconTemplate,
   IconTrophy,
-  IconUser,
   IconUsers,
 } from "@tabler/icons-react";
 
 const ic = { size: 18, stroke: 1.7 } as const;
 
-type Item = { href: string; label: string; icon: ReactNode; active: boolean };
+type Item = { href: string; label: string; icon: ReactNode; active: boolean; count?: string; tip?: string };
 type Group = { label?: string; items: Item[] };
 
-export function Nav({ admin, superAdmin = false }: { admin: boolean; superAdmin?: boolean }) {
+function NavLink({ item, n }: { item: Item; n: number }) {
+  return (
+    <Link href={item.href} aria-current={item.active ? "page" : undefined} data-tip={item.tip ?? item.label} style={{ "--n": n } as CSSProperties}>
+      <span className="nav-ic" aria-hidden="true">
+        {item.icon}
+      </span>
+      <span className="nav-label">{item.label}</span>
+      {item.count && <span className="nav-count">{item.count}</span>}
+    </Link>
+  );
+}
+
+/**
+ * The main links, grouped by job. `bell` is the notifications row: it is fetched on the server, so the layout
+ * passes it in and it sits under Home. `due` is how many follow-ups are due now.
+ */
+export function Nav({ due = 0, dueCapped = false, bell }: { due?: number; dueCapped?: boolean; bell?: ReactNode }) {
   const path = usePathname();
+  const dueText = `${due}${dueCapped ? "+" : ""} due`;
   const groups: Group[] = [
     {
+      items: [{ href: "/", label: "Home", icon: <IconHome {...ic} />, active: path === "/" || path.startsWith("/emails") }],
+    },
+    {
+      label: "Outreach",
       items: [
-        { href: "/", label: "Home", icon: <IconHome {...ic} />, active: path === "/" || path.startsWith("/emails") },
-        { href: "/leads", label: "Leads", icon: <IconMail {...ic} />, active: path.startsWith("/leads") },
-        { href: "/templates", label: "Templates", icon: <IconTemplate {...ic} />, active: path.startsWith("/templates") },
+        {
+          href: "/leads",
+          label: "Leads",
+          icon: <IconAddressBook {...ic} />,
+          active: path.startsWith("/leads"),
+          count: due > 0 ? dueText : undefined,
+          tip: due > 0 ? `Leads · ${due}${dueCapped ? "+" : ""} follow-${due === 1 ? "up" : "ups"} due` : undefined,
+        },
+        { href: "/companies", label: "Companies", icon: <IconBuilding {...ic} />, active: path.startsWith("/companies") },
         { href: "/campaigns", label: "Campaigns", icon: <IconTargetArrow {...ic} />, active: path.startsWith("/campaigns") },
-        { href: "/insights", label: "Insights", icon: <IconChartBar {...ic} />, active: path.startsWith("/insights") },
-        { href: "/leaderboard", label: "Leaderboard", icon: <IconTrophy {...ic} />, active: path.startsWith("/leaderboard") },
+        { href: "/templates", label: "Templates", icon: <IconTemplate {...ic} />, active: path.startsWith("/templates") },
       ],
     },
     {
-      label: "Workspace",
+      label: "Results",
       items: [
-        { href: "/profile", label: "Profile", icon: <IconUser {...ic} />, active: path === "/profile" },
-        ...(admin ? [{ href: "/billing", label: "Billing", icon: <IconCreditCard {...ic} />, active: path.startsWith("/billing") }] : []),
-        ...(admin ? [{ href: "/team", label: "Team", icon: <IconUsers {...ic} />, active: path.startsWith("/team") }] : []),
-        { href: "/shares", label: "Shared", icon: <IconShare {...ic} />, active: path.startsWith("/shares") },
-        { href: "/settings", label: "Settings", icon: <IconSettings {...ic} />, active: path.startsWith("/settings") },
-        ...(superAdmin ? [{ href: "/admin", label: "Platform admin", icon: <IconShieldLock {...ic} />, active: path.startsWith("/admin") }] : []),
+        { href: "/insights", label: "Insights", icon: <IconChartBar {...ic} />, active: path.startsWith("/insights") },
+        { href: "/leaderboard", label: "Leaderboard", icon: <IconTrophy {...ic} />, active: path.startsWith("/leaderboard") },
+        { href: "/shares", label: "Shared links", icon: <IconShare {...ic} />, active: path.startsWith("/shares") },
       ],
     },
   ];
@@ -59,21 +80,29 @@ export function Nav({ admin, superAdmin = false }: { admin: boolean; superAdmin?
             </div>
           )}
           {g.items.map((i) => (
-            <Link
-              key={i.href}
-              href={i.href}
-              aria-current={i.active ? "page" : undefined}
-              data-tip={i.label}
-              style={{ "--n": n++ } as CSSProperties}
-            >
-              <span className="nav-ic" aria-hidden="true">
-                {i.icon}
-              </span>
-              <span className="nav-label">{i.label}</span>
-            </Link>
+            <NavLink key={i.href} item={i} n={n++} />
           ))}
+          {gi === 0 && bell}
         </div>
       ))}
+    </nav>
+  );
+}
+
+/** Workspace links pinned above your name. Profile, Billing and Platform admin are in the user menu. */
+export function NavFoot({ admin }: { admin: boolean }) {
+  const path = usePathname();
+  const items: Item[] = [
+    ...(admin ? [{ href: "/team", label: "Team", icon: <IconUsers {...ic} />, active: path.startsWith("/team") }] : []),
+    { href: "/settings", label: "Settings", icon: <IconSettings {...ic} />, active: path.startsWith("/settings") },
+  ];
+  return (
+    <nav className="nav nav-foot" aria-label="Workspace">
+      <div className="nav-group">
+        {items.map((i, k) => (
+          <NavLink key={i.href} item={i} n={10 + k} />
+        ))}
+      </div>
     </nav>
   );
 }

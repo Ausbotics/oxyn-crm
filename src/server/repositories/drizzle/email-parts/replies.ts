@@ -1,8 +1,8 @@
-import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { emails } from "@/db/schema";
 import type { EmailReplies } from "../../contracts/email";
-import { ownedBy } from "./shared";
+import { chainIdsOf, ownedBy } from "./shared";
 
 export class DrizzleReplies implements EmailReplies {
   constructor(private readonly db: Db) {}
@@ -12,7 +12,7 @@ export class DrizzleReplies implements EmailReplies {
       .update(emails)
       .set({ repliedAt: sql`coalesce(${emails.repliedAt}, ${at.toISOString()}::timestamptz)` })
       .where(and(ownedBy(orgId, emailId, ownerId), isNotNull(emails.sentAt)))
-      .returning({ recipient: emails.recipientEmail, root: sql<string>`coalesce(${emails.threadId}, ${emails.id})` });
+      .returning({ recipient: emails.recipientEmail });
     if (!row) return null;
     await this.db
       .update(emails)
@@ -20,7 +20,7 @@ export class DrizzleReplies implements EmailReplies {
       .where(
         and(
           eq(emails.orgId, orgId),
-          or(eq(emails.id, row.root), eq(emails.threadId, row.root)),
+          sql`${emails.id} in ${chainIdsOf(orgId, emailId)}`,
           isNotNull(emails.followUpAt),
           isNull(emails.followUpDoneAt),
         ),

@@ -1,20 +1,22 @@
 import pg from "pg";
 import { randomBytes } from "node:crypto";
 
-const BASE = process.env.DEMO_BASE || "http://localhost:3118";
-// Must be the same database the app at BASE uses. Run with `node --env-file=.env` to pick up DATABASE_URL_LOCAL.
-const DB = process.env.DEMO_DB || process.env.DATABASE_URL_LOCAL || "postgres://ashish@localhost:5432/oxyn_dev?sslmode=disable";
+const BASE = process.env.DEMO_BASE || process.env.APP_URL || "http://localhost:3000";
+const DB = process.env.DATABASE_URL;
+if (!DB) throw new Error("DATABASE_URL is not set. Run with: node --env-file=.env scripts/demo/seed-demo.mjs");
 const PASSWORD = "northwind-demo-2026";
 const SLUG = "northwind-demo";
 const TERMS_VERSION = "2026-12-11"; // keep in step with src/lib/legal.ts
 
+const dbHost = new URL(DB).hostname;
+if (!["localhost", "127.0.0.1", "::1"].includes(dbHost)) throw new Error("Refusing to run: DATABASE_URL host is " + dbHost + ", not a local database.");
 const client = new pg.Client({ connectionString: DB });
 await client.connect();
 // Demo data only ever goes into a database on this machine.
 const host = new URL(DB).hostname;
 if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(host)) throw new Error("Refusing to run: database host is " + host + ", not localhost");
 const who = (await client.query("select current_database() d")).rows[0].d;
-console.log("seeding database", who);
+console.log("Seeding database", who, "via", BASE);
 const q = (s, p) => client.query(s, p);
 const id = (n = 10) => randomBytes(n).toString("hex").slice(0, n);
 
@@ -78,7 +80,7 @@ const atHour = (base, h, m = 0) => { const x = new Date(base); x.setHours(0, 0, 
 
 const used = new Set();
 const mk = () => {
-  for (;;) {
+  for (; ;) {
     const f = pick(FIRST), l = pick(LAST), [dom, company] = pick(CO);
     const email = `${f}.${l}@${dom}.example`.toLowerCase();
     if (!used.has(email)) { used.add(email); return { email, name: `${f} ${l}`, company }; }
@@ -119,8 +121,8 @@ star.keep = true;
 const eid = {};
 for (const e of emails) {
   await q(
-    `insert into emails (id, org_id, owner_id, token, recipient_email, recipient_name, label, status, created_at, sent_at, notes, follow_up_at, follow_up_if)
-     values ($1,$2,$3,$4,$5,$6,$7,'sent',$8,$8,$9,$10,$11)`,
+    `insert into emails (id, thread_id, org_id, owner_id, token, recipient_email, recipient_name, label, status, created_at, sent_at, notes, follow_up_at, follow_up_if)
+     values ($1,$1,$2,$3,$4,$5,$6,$7,'sent',$8,$8,$9,$10,$11)`,
     [e.id, orgId, e.owner, e.token, e.email, e.name, e.label, e.sent, e.notes ?? null, e.followDue ?? null, e.followDue ? "always" : null],
   );
   eid[e.id] = e;
@@ -146,7 +148,7 @@ const holders = [uid[owner.email], uid[PEOPLE[1].email], uid[PEOPLE[2].email]];
 for (let i = 4; i < 7; i++) {
   const L = LEADS[i]; const draft = id(12);
   const held = new Date(NOW.getTime() - (i - 3) * 3600000 * 5);
-  await q("insert into emails (id, org_id, owner_id, token, recipient_email, recipient_name, label, status, created_at) values ($1,$2,$3,$4,$5,$6,$7,'draft',$8)",
+  await q("insert into emails (id, thread_id, org_id, owner_id, token, recipient_email, recipient_name, label, status, created_at) values ($1,$1,$2,$3,$4,$5,$6,$7,'draft',$8)",
     [draft, orgId, holders[i - 4], randomBytes(12).toString("hex"), L.email, L.name, "Quick intro from Northwind", held]);
   await q("insert into leads (id, org_id, email, name, company, title, industry, city, added_by, created_at, held_by, held_at, email_id) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
     [L.id, orgId, L.email, L.name, L.company, L.title, L.industry, L.city, L.by, L.created, holders[i - 4], held, draft]);
@@ -159,10 +161,55 @@ for (let i = 7; i < 15; i++) {
     [L.id, orgId, L.email, L.name, L.company, L.title, L.industry, L.city, L.by, L.created]);
 }
 
+// Follow-ups for Maya's contacted leads. Every email is in its initiate's thread (thread_id) and points at the email it
+// follows up on (previous_email_id). Each keeps its own reminder; the thread's due time is on its last sent email.
+// Most are past due, one is not due yet.
+const DAY = 86400000;
+const DUE_THREADS = [
+  { name: "Petra Lindholm", company: "Cedar & Pine", sends: [6], dueDays: -3 },
+  { name: "Omar Rashidi", company: "Bluefin Studio", sends: [4], dueDays: -1 },
+  { name: "Selma Brandt", company: "Northline Coffee", sends: [9, 5], dueDays: -2 },
+  { name: "Ivo Kessler", company: "Parkway Dental", sends: [14, 10, 4], dueDays: -1 },
+  { name: "Lena Moritz", company: "Copper Kettle", sends: [5], dueDays: -0.2, draft: true },
+  { name: "Rafael Costa", company: "Brightside Gym", sends: [2], dueDays: 1 },
+];
+const FU_SUBJ = ["Quick intro from Northwind", "Following up on my last email", "One more thought", "Closing the loop"];
+for (const t of DUE_THREADS) {
+  const [first, last] = t.name.split(" ");
+  const to = `${first}.${last}@${t.company.toLowerCase().replace(/[^a-z]/g, "")}.example`.toLowerCase();
+  const ids = t.sends.map(() => id(12));
+  const sentAt = t.sends.map((d) => atHour(isoDayOffset(d), 10 + Math.floor(rnd() * 6), Math.floor(rnd() * 60)));
+  const due = new Date(NOW.getTime() + t.dueDays * DAY);
+  for (let i = 0; i < ids.length; i++) {
+    const root = i === 0;
+    const last = i === ids.length - 1;
+    // The last sent email has the thread's due time; earlier ones keep the time they were given when sent.
+    const followUpAt = last ? due : new Date(sentAt[i].getTime() + 3 * DAY);
+    const doneAt = null;
+    await q(
+      `insert into emails (id, thread_id, org_id, owner_id, token, recipient_email, recipient_name, label, subject, status, created_at, sent_at,
+         type, step, previous_email_id, follow_up_at, follow_up_if, follow_up_done_at)
+       values ($1,$14,$2,$3,$4,$5,$6,$7,$7,'sent',$8,$8,$9,$10,$11,$12,'always',$13)`,
+      [ids[i], orgId, uid[owner.email], randomBytes(12).toString("hex"), to, t.name, FU_SUBJ[Math.min(i, FU_SUBJ.length - 1)], sentAt[i],
+        root ? "initiate" : "follow-up", i + 1, root ? null : ids[i - 1], followUpAt, doneAt, ids[0]],
+    );
+  }
+  if (t.draft) {
+    // A follow-up written but not sent yet: the list offers "Finish draft".
+    await q(
+      `insert into emails (id, thread_id, org_id, owner_id, token, recipient_email, recipient_name, label, subject, status, created_at, type, step, previous_email_id, follow_up_if)
+       values ($1,$11,$2,$3,$4,$5,$6,$7,$7,'draft',$8,'follow-up',$9,$10,'always')`,
+      [id(12), orgId, uid[owner.email], randomBytes(12).toString("hex"), to, t.name, "Following up on my last email", new Date(NOW.getTime() - 3600000), ids.length + 1, ids[ids.length - 1], ids[0]],
+    );
+  }
+  await q("insert into leads (id, org_id, email, name, company, title, industry, city, added_by, created_at, held_by, held_at, email_id, contacted_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",
+    [id(12), orgId, to, t.name, t.company, pick(titles), pick(inds), pick(["Lisbon", "Austin", "Leeds", "Toronto", "Berlin"]), uid[owner.email], isoDayOffset(t.sends[0] + 2), uid[owner.email], sentAt[0], ids[0], sentAt[0]]);
+}
+
 const ownerId = uid[owner.email];
 const notes = [
   ["lead", "Elena Hartmann is contacted", "Brightwave · locked for you on the lead list", "/leads", 14, false],
-  ["follow_up", "4 follow-ups are ready today", "No reply yet? A short nudge might help.", "/", 95, false],
+  ["follow_up", "5 follow-ups are ready today", "No reply yet? A short nudge might help.", "/", 95, false],
   ["team", "Priya Raman moved up to 2nd place", "Bronze league, this week", "/leaderboard", 260, true],
   ["share", "Daniel Okafor shared an email with you", "A note about the Fernhill proposal", "/shares", 600, true],
 ];

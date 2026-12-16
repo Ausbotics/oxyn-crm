@@ -235,7 +235,7 @@ function build(db: Db, repos: Repositories) {
             }
           },
         },
-        sendInvitationEmail: async () => {},
+        sendInvitationEmail: async () => { },
       }),
       admin({
         ac: platformAc,

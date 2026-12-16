@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { doneFollowUp, snoozeFollowUp } from "@/app/actions";
@@ -102,12 +103,18 @@ export function FollowUpsDue({ items }: { items: DueItem[] }) {
                 <span className="fu-item-due">{words ? words.text : " "}</span>
               </div>
               <div className="fu-item-acts">
-                <TrackButton
-                  className="a-btn a-btn-sm"
-                  followUp={{ parentId: i.id, recipient: i.email, step: i.step + 1, name: (i.name || "").split(" ")[0] || i.email, subject: i.subject }}
-                >
-                  Follow up
-                </TrackButton>
+                {i.draftId ? (
+                  <Link href={`/emails/${i.draftId}`} className="a-btn a-btn-sm">
+                    Finish draft
+                  </Link>
+                ) : (
+                  <TrackButton
+                    className="a-btn a-btn-sm"
+                    followUp={{ parentId: i.parentId, recipient: i.email, step: i.step + 1, name: (i.name || "").split(" ")[0] || i.email, subject: i.subject }}
+                  >
+                    Follow up
+                  </TrackButton>
+                )}
                 <span className="fu-quiet">
                   Snooze
                   {SNOOZE_CHOICES.map((s) => (

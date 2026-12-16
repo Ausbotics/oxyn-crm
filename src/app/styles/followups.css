@@ -25,6 +25,15 @@
   background: var(--a-sel-wash); color: var(--a-sel-ink); font-size: 11px; font-weight: 500; line-height: 16px;
 }
 
+/* Email type: initiate takes the pill's default, a follow-up is orange and a close is green. */
+.em-type-follow-up { background: var(--a-orange-wash); color: var(--a-orange-ink); }
+.em-type-close { background: var(--a-green-wash); color: var(--a-green-ink); }
+
+/* The text written in the app, shown on the email's page. */
+.em-text { padding: 16px 20px 20px; display: grid; gap: 10px; }
+.em-text-subject { margin: 0; font-size: 14px; font-weight: 600; color: var(--a-ink); }
+.em-text-body { overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; color: var(--a-ink-2); }
+
 .fu-card .fu-body { padding: 16px 20px 20px; display: grid; gap: 14px; }
 .fu-card .fu-body p { margin: 0; }
 .fu-due { font-size: 13px; font-weight: 500; color: var(--a-ink-3); }
@@ -41,36 +50,6 @@
 .fu-date { max-width: 200px; }
 .fu-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.fu-chain { list-style: none; margin: 0; padding: 6px 0; position: relative; }
-.fu-step-li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 4px 20px; position: relative; }
-.fu-step-li:not(:last-child)::before {
-  content: ""; position: absolute; left: calc(20px + 13px); top: 34px; bottom: -8px; width: 2px; background: var(--a-line);
-}
-.fu-num {
-  width: 28px; height: 28px; margin-top: 8px; border-radius: 50%; display: grid; place-items: center;
-  border: 1px solid var(--a-line); background: var(--a-card); color: var(--a-ink-2);
-  font-family: var(--font-game); font-weight: 500; font-size: 13px;
-}
-.fu-here .fu-num { border-color: var(--a-sel-line); background: var(--a-sel-wash); color: var(--a-sel-ink); }
-.fu-step-link {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 8px 12px; border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid transparent;
-}
-.fu-step-link:hover { background: var(--a-sunken); border-color: var(--a-line-soft); }
-.fu-here .fu-step-link { background: var(--a-sunken); border-color: var(--a-line); }
-.fu-step-main { display: grid; gap: 2px; min-width: 0; }
-.fu-step-title { font-family: var(--font-game); font-weight: 500; font-size: 15px; color: var(--a-ink); }
-.fu-step-sub { font-size: 13px; color: var(--a-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 36ch; }
-.fu-step-when { font-size: 13px; color: var(--a-ink-3); white-space: nowrap; }
-.fu-step-meta { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: var(--a-ink-3); }
-.fu-step-clicks { color: var(--a-ink-2); font-weight: 500; }
-
-@media (max-width: 560px) {
-  .fu-step-li { padding-left: 14px; padding-right: 14px; }
-  .fu-step-li:not(:last-child)::before { left: calc(14px + 13px); }
-  .fu-step-sub { max-width: 22ch; }
-}
-
 /* Touch screens: the date choices and the text-link actions ("Snooze", "Done")
    are primary controls here, so give them finger-sized hit areas. */
 @media (pointer: coarse) {
@@ -80,4 +59,62 @@
 }
 @media (max-width: 560px) {
   .fu-date { max-width: none; }
+}
+
+/* Email chain as an accordion: pills while closed, an indented tree while open. */
+.ec { padding: 0; overflow: hidden; }
+.ec-sum { list-style: none; cursor: pointer; display: grid; gap: 10px; padding: 14px 20px; }
+.ec-sum::-webkit-details-marker { display: none; }
+.ec-sum:hover { background: var(--a-sunken); }
+.ec-sum:focus-visible { outline: 2px solid var(--a-sel-line); outline-offset: -2px; }
+.ec-sum-top { display: flex; align-items: center; gap: 10px; }
+.ec-title { font-family: var(--font-game); font-weight: 500; font-size: 18px; color: var(--a-ink); }
+.ec-count { font-size: 13px; color: var(--a-ink-3); }
+.ec-chev { margin-left: auto; color: var(--a-ink-3); transition: transform .15s ease; }
+.ec[open] .ec-chev { transform: rotate(180deg); }
+.ec[open] .ec-sum { border-bottom: 1px solid var(--a-line-soft); }
+
+.ec-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ec-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 3px; border-radius: 999px;
+  background: var(--a-sel-wash); color: var(--a-sel-ink); font-size: 12px; font-weight: 500; line-height: 18px;
+  border: 1px solid transparent;
+}
+.ec-pill + .ec-pill { position: relative; margin-left: 10px; }
+.ec-pill + .ec-pill::before { content: ""; position: absolute; left: -13px; top: 50%; width: 10px; height: 2px; background: var(--a-line); }
+.ec-pill-n {
+  display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--a-card); font-size: 11px; font-family: var(--font-game);
+}
+.ec-pill-draft { background: transparent; border-style: dashed; border-color: currentColor; }
+.ec-pill-here { box-shadow: 0 0 0 2px var(--a-card), 0 0 0 4px var(--a-sel-line); }
+
+.ec-tree { list-style: none; margin: 0; padding: 8px 12px 12px; display: grid; gap: 4px; }
+.ec-node { position: relative; --ec-lvl: 0; padding-left: calc(var(--ec-lvl) * 28px); }
+.ec-lvl-1 { --ec-lvl: 1; }
+.ec-lvl-2 { --ec-lvl: 2; }
+/* An elbow from the level above into each indented email. */
+.ec-node:not(.ec-lvl-0)::before {
+  content: ""; position: absolute; left: calc(var(--ec-lvl) * 28px - 18px); top: -4px; width: 12px; height: 26px;
+  border-left: 2px solid var(--a-line); border-bottom: 2px solid var(--a-line); border-bottom-left-radius: 8px;
+}
+.ec-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 8px 12px; border-radius: 10px; text-decoration: none; color: inherit; border: 1px solid transparent;
+}
+.ec-link:hover { background: var(--a-sunken); border-color: var(--a-line-soft); }
+.ec-here .ec-link { background: var(--a-sunken); border-color: var(--a-line); }
+.ec-main { display: grid; gap: 2px; min-width: 0; }
+.ec-head { display: inline-flex; align-items: center; gap: 8px; }
+.ec-step { font-family: var(--font-game); font-weight: 500; font-size: 15px; color: var(--a-ink); }
+.ec-sub { font-size: 13px; color: var(--a-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
+.ec-meta { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.ec-when { font-size: 13px; color: var(--a-ink-3); white-space: nowrap; }
+
+@media (max-width: 560px) {
+  .ec-sum { padding: 12px 14px; }
+  .ec-tree { padding: 6px 8px 10px; }
+  .ec-node { padding-left: calc(var(--ec-lvl) * 18px); }
+  .ec-node:not(.ec-lvl-0)::before { left: calc(var(--ec-lvl) * 18px - 14px); width: 10px; }
+  .ec-sub { max-width: 22ch; }
 }
