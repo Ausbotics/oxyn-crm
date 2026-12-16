@@ -93,11 +93,15 @@ export const env = {
     };
   },
 
-  /** The tutorial site's access-link API. Both are needed; without them the lead page hides its access links. */
-  get tutorialLinks(): { siteUrl: string | undefined; secret: string | undefined } {
+  /**
+   * The tutorial site's access-link API. URL and secret are both needed; without them the lead page hides its access
+   * links. orgIds lists the organizations (by id, comma separated) that get them; empty means none do.
+   */
+  get tutorialLinks(): { siteUrl: string | undefined; secret: string | undefined; orgIds: string[] } {
     return {
       siteUrl: noSlash(read("TUTORIAL_SITE_URL")),
       secret: read("TUTORIAL_LINKS_SECRET"),
+      orgIds: (read("TUTORIAL_LINKS_ORG_IDS") ?? "").split(",").map((v) => v.trim()).filter(Boolean),
     };
   },
 

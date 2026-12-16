@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OxynCRM sidebar proposal</title>
+<style>
+@font-face { font-family: "Satoshi"; src: url("public/fonts/satoshi/Satoshi-Variable.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f4f4, #111111); --card: light-dark(#ffffff, #1a1a1a);
+  --line: light-dark(#e6e6e6, #2a2a2a); --ink: light-dark(#1c1c1c, #ededed);
+  --ink-2: light-dark(#565656, #b1b1b1); --ink-3: light-dark(#6a6a6a, #8e8e8e);
+  --hover: light-dark(rgba(24, 24, 22, .055), rgba(255, 255, 255, .07));
+  --chip: light-dark(rgba(24, 24, 22, .07), rgba(255, 255, 255, .1));
+  --blue: #3b6bc0; --blue-hover: #335fad;
+  --gold: light-dark(#b88200, #ffc93d);
+  --ease: cubic-bezier(.65, 0, .35, 1);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink-2); font-family: "Satoshi", system-ui, sans-serif; font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: transparent; cursor: pointer; text-align: left; }
+:focus-visible { outline: 2px solid light-dark(#6a6a6a, #a6a6a6); outline-offset: 2px; }
+svg { flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Shell ---------- */
+.shell { --side-w: 248px; display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100dvh; transition: grid-template-columns .28s var(--ease); }
+.shell[data-side="closed"] { --side-w: 64px; }
+.side { position: sticky; top: 0; height: 100dvh; min-width: 0; display: flex; flex-direction: column; padding: 12px; border-right: 1px solid var(--line); }
+
+/* 1. Who and where: organization, then the collapse button. */
+.hd { flex: none; display: flex; align-items: center; gap: 6px; }
+.org { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px; border-radius: 10px; transition: background-color .12s; }
+.org:hover { background: var(--hover); }
+.org img { width: 24px; height: 24px; flex: none; object-fit: contain; }
+.org b { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sel { color: var(--ink-3); }
+.icon-btn { position: relative; flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--ink-3); transition: background-color .12s, color .12s; }
+.icon-btn:hover { background: var(--hover); color: var(--ink); }
+
+/* 2. The one primary action. */
+.cta {
+  position: relative; flex: none; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 36px; border-radius: 9px;
+  font-size: 14px; font-weight: 600; letter-spacing: -.005em; background: var(--blue); color: #fff;
+  box-shadow: 0 1px 2px rgba(20, 40, 80, .28), inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 0 1px rgba(0, 0, 0, .08);
+  transition: background-color .12s, transform .08s;
+}
+.cta:hover { background: var(--blue-hover); }
+.cta:active { transform: translateY(1px); }
+.cta svg { stroke-width: 1.9; }
+
+/* 3. Navigation. It scrolls on short screens; everything below it stays pinned. */
+.scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 16px -12px 0; padding: 0 12px 12px; scrollbar-width: thin; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.head { margin-top: 18px; padding: 0 10px 6px; font-size: 12px; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
+.sep { display: none; height: 1px; margin: 9px 8px; background: var(--line); }
+.row { position: relative; flex: none; display: flex; align-items: center; gap: 11px; width: 100%; height: 34px; padding: 0 10px; border-radius: 8px; color: var(--ink-2); transition: background-color .12s, color .12s; }
+.row svg { color: var(--ink-3); transition: color .12s; }
+.row:hover { background: var(--hover); color: var(--ink); }
+.row:hover svg { color: var(--ink-2); }
+.row[aria-current="page"] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(0, 0, 0, .06); }
+.row[aria-current="page"] svg { color: var(--ink); }
+.row .lbl { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; letter-spacing: -.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.quiet .lbl { color: var(--ink-3); }
+kbd { flex: none; font: inherit; font-size: 11.5px; line-height: 18px; padding: 0 6px; border-radius: 5px; color: var(--ink-3); background: var(--chip); }
+.cnt { flex: none; min-width: 20px; text-align: center; font-size: 12px; font-weight: 600; line-height: 20px; padding: 0 6px; border-radius: 999px; font-variant-numeric: tabular-nums; background: var(--chip); color: var(--ink-2); }
+.cnt.new { background: var(--blue); color: #fff; }
+.dot { display: none; position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); box-shadow: 0 0 0 2px var(--page); }
+.dot.new { background: var(--blue); }
+
+/* 4. Pinned foot: progress, workspace links, you. */
+.foot { flex: none; display: flex; flex-direction: column; gap: 2px; padding-top: 10px; }
+.goal { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-bottom: 8px; padding: 10px 12px 12px; border-radius: 10px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.goal-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; }
+.goal-top b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bar { display: block; height: 4px; border-radius: 2px; overflow: hidden; background: var(--line); }
+.bar i { display: block; height: 100%; border-radius: 2px; background: var(--blue); }
+.rule { height: 1px; margin: 8px 0; background: var(--line); }
+.me { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border-radius: 10px; transition: background-color .12s; }
+.me:hover { background: var(--hover); }
+.ring { position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; }
+.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); stroke-width: 2; }
+.ring span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; background: #e6edfe; color: #2346b8; }
+.two { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.two b { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.two span { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+
+/* Collapsed: a 64px rail. Labels become tips, counts become dots, headings become hairlines. */
+.shell[data-side="closed"] .side :is(.lbl, .org b, .sel, kbd, .cnt, .head, .goal, .two) { display: none; }
+.shell[data-side="closed"] .side :is(.dot, .sep) { display: block; }
+.shell[data-side="closed"] .side .hd { flex-direction: column; gap: 4px; }
+.shell[data-side="closed"] .side .org { flex: none; width: 40px; padding: 0; justify-content: center; position: relative; }
+.shell[data-side="closed"] .side :is(.row, .me) { padding: 0; justify-content: center; }
+.shell[data-side="closed"] .side .scroll { overflow: visible; }
+.shell[data-side="closed"] .side [data-tip]:is(:hover, :focus-visible)::after {
+  content: attr(data-tip); position: absolute; left: calc(100% + 14px); top: 50%; transform: translateY(-50%); z-index: 5;
+  padding: 4px 8px; border-radius: 6px; white-space: nowrap; font-size: 12.5px; font-weight: 500; letter-spacing: 0; background: var(--ink); color: var(--page);
+}
+
+/* ---------- Page (notes and comparison; not part of the proposal) ---------- */
+main { min-width: 0; padding: 28px clamp(16px, 4vw, 40px) 56px; display: flex; flex-direction: column; gap: 24px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+h1 { flex: 1; margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -.015em; line-height: 1.2; color: var(--ink); }
+h2 { margin: 0 0 12px; font-size: 18px; font-weight: 500; color: var(--ink); }
+.seg { display: flex; padding: 3px; border-radius: 9px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.seg button { padding: 5px 12px; border-radius: 6px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--chip); color: var(--ink); }
+.check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.cols { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.stack { flex: 999 1 420px; min-width: 0; max-width: 720px; display: flex; flex-direction: column; gap: 24px; }
+.card { padding: 22px 24px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.card ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.card li b { font-weight: 600; color: var(--ink); }
+.card p { margin: 14px 0 0; font-size: 13.5px; color: var(--ink-3); }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+.icons li { display: flex; align-items: center; gap: 10px; height: 32px; font-size: 13.5px; white-space: nowrap; }
+.icons svg { color: var(--ink); }
+.icons span { color: var(--ink-3); }
+.old-wrap { flex: 0 0 auto; }
+.old { width: 248px; display: flex; flex-direction: column; padding: 14px 10px 12px; border-radius: 12px; background: var(--page); box-shadow: 0 0 0 1px var(--line); }
+.old .brand { flex: 1; display: flex; align-items: center; gap: 8px; padding-left: 8px; font-size: 18px; font-weight: 500; color: var(--ink); }
+.old .brand img { width: 24px; height: 24px; }
+.old .nav { gap: 1px; margin-top: 16px; }
+.old .row { height: 32px; padding: 0 8px; gap: 10px; cursor: default; }
+.old .head { margin-top: 13px; padding: 0 10px 5px; font-size: 12px; font-weight: 500; }
+.old .org { flex: none; margin-top: 12px; padding: 6px 8px; height: auto; }
+.old .cta { margin-top: 8px; height: 32px; border-radius: 8px; font-size: 12px; box-shadow: 0 2px 0 #2d5496; cursor: default; }
+.old .me { margin-top: 28px; padding: 6px; align-items: flex-start; }
+.tile { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: #e6edfe; color: #2346b8; font-size: 13px; font-weight: 500; box-shadow: inset 0 0 0 1.5px #3d6bf5; }
+.av { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 500; background: #e6edfe; color: #2346b8; }
+.gbar { display: block; height: 4px; margin-top: 5px; max-width: 150px; border-radius: 2px; overflow: hidden; background: light-dark(#fff4d1, #3a2d0c); }
+.gbar i { display: block; width: 65%; height: 100%; background: light-dark(#d99a00, #ffc93d); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="shell" id="shell" data-side="open">
+
+  <aside class="side" aria-label="Proposed sidebar">
+    <div class="hd">
+      <button type="button" class="org" data-tip="Acme Outreach" aria-label="Organization: Acme Outreach. Switch or create an organization">
+        <img src="public/brand/oxyn-logo-128.png" alt="">
+        <b>Acme Outreach</b>
+        <svg class="sel" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path id="sel-path"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="toggle" aria-label="Hide menu" aria-expanded="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path id="toggle-path"/></svg>
+      </button>
+    </div>
+
+    <button type="button" class="cta" data-tip="Log an email">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path id="cta-path"/></svg>
+      <span class="lbl">Log an email</span>
+    </button>
+
+    <div class="scroll">
+      <nav class="nav" id="nav" aria-label="Main"></nav>
+    </div>
+
+    <div class="foot">
+      <button type="button" class="goal" id="goal" aria-label="Weekly goal: 14 of 20 emails">
+        <span class="goal-top"><span>Weekly goal</span><b>14 / 20</b></span>
+        <span class="bar" aria-hidden="true"><i style="width: 70%"></i></span>
+      </button>
+      <div class="nav" id="util"></div>
+      <div class="rule" aria-hidden="true"></div>
+      <button type="button" class="me" data-tip="Priya Shah · Gold league" aria-label="Priya Shah, Gold league: profile, appearance and sign out">
+        <span class="ring">
+          <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true"><circle cx="17" cy="17" r="15.5" stroke="var(--line)"/><circle cx="17" cy="17" r="15.5" stroke="var(--gold)" stroke-dasharray="97.4" stroke-dashoffset="34"/></svg>
+          <span>P</span>
+        </span>
+        <span class="two"><b>Priya Shah</b><span>Gold league · 120 to go</span></span>
+        <svg class="sel" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path id="sel-path-2"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="top">
+      <h1 id="title">Home</h1>
+      <label class="check"><input type="checkbox" id="goal-on" checked> Weekly goal card</label>
+      <div class="seg" role="group" aria-label="Appearance">
+        <button type="button" data-theme-pick="system" aria-pressed="true">System</button>
+        <button type="button" data-theme-pick="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme-pick="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div class="stack">
+        <section class="card">
+          <h2>What changes</h2>
+          <ol>
+            <li><b>Four clear zones, top to bottom.</b> Organization, the one primary action, navigation, then a pinned foot. Navigation scrolls on short screens; the foot never moves.</li>
+            <li><b>One primary button.</b> "Log an email" is the only filled control. It loses the hard bottom edge, gets a 36px height and 14px label, and uses the app's own envelope-plus icon.</li>
+            <li><b>Search is a quiet row,</b> not a second box stacked on the button. It lines up with the links and carries the ⌘K hint. This is new work: today only the lists have search.</li>
+            <li><b>A collapse button that says what it does.</b> Tabler's sidebar icon with an arrow: pointing left to hide, right to show.</li>
+            <li><b>One icon column, one rhythm.</b> Every icon sits on the same vertical line, rows are 34px with 2px between them, and groups are 18px apart under small, quiet headings.</li>
+            <li><b>Links grouped by job.</b> Outreach and Results replace one flat list of seven; Team and Settings are pinned at the bottom. Profile and Platform admin stay in the user menu, and Billing moves under Settings.</li>
+            <li><b>One accent colour.</b> Blue marks the primary button and unread notifications only. Other counts are neutral.</li>
+            <li><b>Leads gets its own icon</b> (an address book). It uses an envelope today, which reads as email.</li>
+          </ol>
+          <p>Click the links, collapse the menu with the button at the top of the sidebar, and switch the appearance above. Names and numbers are sample data.</p>
+        </section>
+
+        <section class="card">
+          <h2>Icons</h2>
+          <ul class="icons" id="icons"></ul>
+          <p>All from @tabler/icons-react, which the app already uses, drawn at 18px with a 1.7 stroke. The "Log an email" icon is the app's own, from ShellIcons.tsx.</p>
+        </section>
+      </div>
+
+      <section class="old-wrap">
+        <h2>Today, for comparison</h2>
+        <div class="old" id="old" aria-label="Sidebar today"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+// Paths copied from @tabler/icons-react (outline set). logmail and oldToggle are the app's own drawings.
+const I = {
+ "home": "M5 12l-2 0l9 -9l9 9l-2 0 M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7 M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6",
+ "bell": "M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6 M9 17v1a3 3 0 0 0 6 0v-1",
+ "mail": "M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10 M3 7l9 6l9 -6",
+ "leads": "M20 6v12a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2 M10 16h6 M11 11a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M4 8h3 M4 12h3 M4 16h3",
+ "building": "M3 21l18 0 M9 8l1 0 M9 12l1 0 M9 16l1 0 M14 8l1 0 M14 12l1 0 M14 16l1 0 M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16",
+ "template": "M4 5a1 1 0 0 1 1 -1h14a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-14a1 1 0 0 1 -1 -1l0 -2 M4 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6 M14 12l6 0 M14 16l6 0 M14 20l6 0",
+ "target": "M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M12 7a5 5 0 1 0 5 5 M13 3.055a9 9 0 1 0 7.941 7.945 M15 6v3h3l3 -3h-3v-3l-3 3 M15 9l-3 3",
+ "chart": "M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6 M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10 M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14 M4 20h14",
+ "trophy": "M8 21l8 0 M12 17l0 4 M7 4l10 0 M17 4v8a5 5 0 0 1 -10 0v-8 M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+ "share": "M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M8.7 10.7l6.6 -3.4 M8.7 13.3l6.6 3.4",
+ "users": "M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2 M16 3.13a4 4 0 0 1 0 7.75 M21 21v-2a4 4 0 0 0 -3 -3.85",
+ "settings": "M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065 M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0",
+ "user": "M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0 M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2",
+ "card": "M3 8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -8 M3 10l18 0 M7 15l.01 0 M11 15l2 0",
+ "search": "M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M21 21l-6 -6",
+ "send": "M10 14l11 -11 M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5",
+ "collapse": "M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12 M9 4v16 M15 10l-2 2l2 2",
+ "expand": "M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12 M9 4v16 M14 10l2 2l-2 2",
+ "selector": "M8 9l4 -4l4 4 M16 15l-4 4l-4 -4",
+ "plus": "M12 5l0 14 M5 12l14 0",
+ "pencil": "M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4 M13.5 6.5l4 4 M16 19h6 M19 16v6",
+ "mailplus": "M12 19h-7a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v5.5 M16 19h6 M19 16v6 M3 7l9 6l9 -6",
+ "logmail": "M14.5 6.5H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5 M3.6 8l7.4 5.2L15 10.4 M19 2.5v5M16.5 5h5",
+ "oldToggle": "M6 4.5h12a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1 -2.5 2.5h-12a2.5 2.5 0 0 1 -2.5 -2.5v-10a2.5 2.5 0 0 1 2.5 -2.5z M9.5 4.5v15",
+ "oldChevron": "M7 14l5-5 5 5"
+};
+const icon = (name, size = 18) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="${I[name]}"/></svg>`;
+const setPath = (id, name) => document.getElementById(id).setAttribute("d", I[name]);
+setPath("sel-path", "selector"); setPath("sel-path-2", "selector"); setPath("cta-path", "logmail");
+
+const NAV = [
+  { id: "search", label: "Search", icon: "search", kbd: "⌘K", quiet: true, tip: "Search  ⌘K" },
+  { id: "home", label: "Home", icon: "home" },
+  { id: "notifications", label: "Notifications", icon: "bell", count: "4", tone: "new", tip: "Notifications · 4 unread" },
+  { head: "Outreach" },
+  { id: "leads", label: "Leads", icon: "leads", count: "3 due", tip: "Leads · 3 follow-ups due" },
+  { id: "companies", label: "Companies", icon: "building" },
+  { id: "campaigns", label: "Campaigns", icon: "target" },
+  { id: "templates", label: "Templates", icon: "template" },
+  { head: "Results" },
+  { id: "insights", label: "Insights", icon: "chart" },
+  { id: "leaderboard", label: "Leaderboard", icon: "trophy" },
+  { id: "shares", label: "Shared links", icon: "share" },
+];
+const UTIL = [
+  { id: "team", label: "Team", icon: "users" },
+  { id: "settings", label: "Settings", icon: "settings" },
+];
+let active = "home";
+
+const rowHtml = (i) =>
+  i.head
+    ? `<div class="head">${i.head}</div><div class="sep" aria-hidden="true"></div>`
+    : `<button type="button" class="row${i.quiet ? " quiet" : ""}" data-id="${i.id}" data-tip="${i.tip ?? i.label}"${i.id === active ? ' aria-current="page"' : ""}>${icon(i.icon)}<span class="lbl">${i.label}</span>${
+        i.kbd ? `<kbd>${i.kbd}</kbd>` : ""
+      }${i.count ? `<span class="cnt ${i.tone ?? ""}">${i.count}</span><span class="dot ${i.tone ?? ""}" aria-hidden="true"></span>` : ""}</button>`;
+
+function draw() {
+  document.getElementById("nav").innerHTML = NAV.map(rowHtml).join("");
+  document.getElementById("util").innerHTML = UTIL.map(rowHtml).join("");
+  document.getElementById("title").textContent = [...NAV, ...UTIL].find((i) => i.id === active).label;
+}
+document.querySelector(".side").addEventListener("click", (e) => {
+  const row = e.target.closest(".row");
+  if (row && row.dataset.id !== "search") { active = row.dataset.id; draw(); }
+  if (e.target.closest("#goal")) { active = "home"; draw(); }
+});
+
+// Collapse, remembered between visits.
+const shell = document.getElementById("shell");
+const toggle = document.getElementById("toggle");
+function setSide(side) {
+  const open = side === "open";
+  shell.dataset.side = side;
+  setPath("toggle-path", open ? "collapse" : "expand");
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.setAttribute("aria-label", open ? "Hide menu" : "Show menu");
+  toggle.dataset.tip = open ? "Hide menu" : "Show menu";
+  try { localStorage.setItem("oxyn_side_proposal", side); } catch {}
+}
+toggle.addEventListener("click", () => setSide(shell.dataset.side === "open" ? "closed" : "open"));
+let start = "open";
+try { if (localStorage.getItem("oxyn_side_proposal") === "closed") start = "closed"; } catch {}
+if (matchMedia("(max-width: 720px)").matches) start = "closed";
+setSide(start);
+
+// Appearance and the weekly goal card.
+document.querySelectorAll("[data-theme-pick]").forEach((b) =>
+  b.addEventListener("click", () => {
+    const t = b.dataset.themePick;
+    if (t === "system") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.dataset.theme = t;
+    document.querySelectorAll("[data-theme-pick]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  }),
+);
+document.getElementById("goal-on").addEventListener("change", (e) => { document.getElementById("goal").hidden = !e.target.checked; });
+
+// The icon set used in the proposal.
+const SET = [
+  ["home", "IconHome"], ["bell", "IconBell"], ["search", "IconSearch"], ["leads", "IconAddressBook"], ["building", "IconBuilding"], ["target", "IconTargetArrow"],
+  ["template", "IconTemplate"], ["chart", "IconChartBar"], ["trophy", "IconTrophy"], ["share", "IconShare"], ["users", "IconUsers"], ["settings", "IconSettings"],
+  ["selector", "IconSelector"], ["collapse", "IconLayoutSidebarLeftCollapse"], ["expand", "IconLayoutSidebarLeftExpand"], ["logmail", "PlaneIcon (app)"],
+];
+document.getElementById("icons").innerHTML = SET.map(([k, n]) => `<li>${icon(k)}<span>${n}</span></li>`).join("");
+
+// Today's sidebar, as it is in src/components/Nav.tsx (admin view).
+const OLD = [
+  ["Home", "home"], ["Leads", "mail"], ["Companies", "building"], ["Templates", "template"], ["Campaigns", "target"], ["Insights", "chart"], ["Leaderboard", "trophy"],
+  "Workspace",
+  ["Profile", "user"], ["Billing", "card"], ["Team", "users"], ["Shared", "share"], ["Settings", "settings"],
+];
+document.getElementById("old").innerHTML = `
+  <div class="hd" style="gap: 2px">
+    <span class="brand"><img src="public/brand/oxyn-logo-128.png" alt="">OxynCRM</span>
+    <span class="icon-btn" style="width: 28px; height: 28px">${icon("bell", 17)}<span class="dot new" style="display: block; top: 4px; right: 4px"></span></span>
+    <span class="icon-btn" style="width: 28px; height: 28px">${icon("oldToggle", 17)}</span>
+  </div>
+  <div class="org"><span class="tile">A</span><span class="two"><b style="font-weight: 500">Acme Outreach</b><span>Admin</span></span>${icon("selector", 15)}</div>
+  <div class="cta">${icon("logmail", 15)}Log an email</div>
+  <div class="nav">${OLD.map((o, n) =>
+    typeof o === "string" ? `<div class="head">${o}</div>` : `<div class="row"${n === 0 ? ' aria-current="page"' : ""}>${icon(o[1], 17)}<span class="lbl">${o[0]}</span></div>`,
+  ).join("")}</div>
+  <div class="me">
+    <span class="av">P</span>
+    <span class="two"><b style="font-weight: 500">Priya Shah</b><span>Gold · 120 to go</span><span class="gbar"><i></i></span></span>
+    ${icon("oldChevron", 16)}
+  </div>`;
+
+draw();
+</script>
+</body>
+</html>
