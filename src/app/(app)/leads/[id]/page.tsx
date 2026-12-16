@@ -47,7 +47,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           throw err;
         })
       : Promise.resolve([]),
-    accessLinks.configured() ? accessLinks.list(ctx, id) : Promise.resolve([]),
+    accessLinks.configured(ctx) ? accessLinks.list(ctx, id) : Promise.resolve([]),
   ]);
   const now = new Date();
   const linkItems: AccessLinkItem[] = links.map((l) => ({
@@ -242,7 +242,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             </div>
           </section>
 
-          {accessLinks.configured() && (
+          {accessLinks.configured(ctx) && (
             <section className="card" aria-label="Access links">
               <CardHead title="Access links" aside={linkItems.length ? `${linkItems.length}` : undefined} />
               <AccessLinks leadId={lead.id} items={linkItems} />
