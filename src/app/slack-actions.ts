@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requireUser } from "@/lib/auth";
 import { slackDetail } from "@/lib/slack";
 import { ctxOf, service } from "@/server/services/base";
+import { OrganizationService } from "@/server/services/organization.service";
 import { PersonalSlackService } from "@/server/services/personal-slack.service";
 import { SlackDeliveryService } from "@/server/services/slack-delivery.service";
 import { WeeklySummaryService } from "@/server/services/weekly-summary.service";
@@ -13,6 +14,18 @@ const NOT_SET_UP = "Slack isn't set up yet. Follow the steps above first";
 function done(ok: boolean, message: string): never {
   const qs = new URLSearchParams({ slack: ok ? "ok" : "no", msg: message.slice(0, 200) });
   redirect(`/team?${qs}`);
+}
+
+export async function disconnectSlack() {
+  const user = await requireAdmin();
+  let ok = true;
+  try {
+    await (await service(OrganizationService)).disconnectSlack(ctxOf(user));
+  } catch {
+    ok = false;
+  }
+  if (!ok) done(false, "Only an owner or admin can do this.");
+  done(true, "Disconnected from Slack.");
 }
 
 export async function sendSlackTest() {

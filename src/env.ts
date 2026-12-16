@@ -66,6 +66,12 @@ export const env = {
   get slackWebhookUrl() {
     return read("SLACK_WEBHOOK_URL");
   },
+  /** The Slack app behind "Add to Slack". Both are needed; without them the team page offers only a pasted link. */
+  get slackOAuth(): { clientId: string; clientSecret: string } | null {
+    const clientId = read("SLACK_CLIENT_ID");
+    const clientSecret = read("SLACK_CLIENT_SECRET");
+    return clientId && clientSecret ? { clientId, clientSecret } : null;
+  },
   get slackEncryptionKey(): Buffer {
     const value = read("SLACK_ENCRYPTION_KEY");
     if (!value)

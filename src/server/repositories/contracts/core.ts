@@ -59,6 +59,10 @@ export type OrganizationRecord = {
   logo: string | null;
   createdAt: Date;
   slackWebhookUrl: string | null;
+  /** Filled in when the link came from "Add to Slack"; null for a link pasted by hand. */
+  slackTeamName: string | null;
+  slackChannel: string | null;
+  slackConfigUrl: string | null;
   timezone: string;
   suspendedAt: Date | null;
   /** When the free trial of the top plan ends (null: never had one). */
@@ -95,6 +99,16 @@ export interface OrganizationRepository {
         "name" | "slug" | "logo" | "slackWebhookUrl" | "timezone"
       >
     >,
+  ): Promise<void>;
+  /** Saves the link "Add to Slack" made, with where it posts; null forgets the link. */
+  setSlackConnection(
+    id: string,
+    connection: {
+      url: string;
+      teamName: string | null;
+      channel: string | null;
+      configUrl: string | null;
+    } | null,
   ): Promise<void>;
   setSuspended(id: string, suspended: boolean): Promise<void>;
   delete(id: string): Promise<void>;
