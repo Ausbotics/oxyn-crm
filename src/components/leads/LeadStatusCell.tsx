@@ -1,6 +1,7 @@
 import { HeldMark } from "@/components/touch/HeldStamp";
 import { money } from "@/lib/deals";
 import { STAGE_LABEL, type LeadRow } from "@/lib/leads";
+import { OUTREACH_STATUS_HELP, OUTREACH_STATUS_LABEL } from "@/lib/outreach/status";
 import { holdLeft } from "./lead-format";
 import { LockIcon } from "./LeadIcons";
 
@@ -24,13 +25,13 @@ export function LeadStatusCell({ r, meId, mine, due, who }: { r: LeadRow; meId: 
           </>
         )}
         {r.state === "held" && !mine && (
-          <span className="lq-st lq-st-lock" data-tour="leads-held-lock" title={`${who} has this · ${holdLeft(r.heldAt)}`}>
-            <LockIcon />
-            <span className="lq-st-text">
-              {who} has this
-              <span className="lq-st-sub" suppressHydrationWarning>{holdLeft(r.heldAt)}</span>
+          <>
+            <span className="lq-st lq-st-lock" data-tour="leads-held-lock" title={`${who} has this · ${holdLeft(r.heldAt)}`}>
+              <LockIcon />
+              Held by {who}
             </span>
-          </span>
+            <span className="lq-st-sub" suppressHydrationWarning>{holdLeft(r.heldAt)}</span>
+          </>
         )}
         {due && (
           <>
@@ -42,12 +43,18 @@ export function LeadStatusCell({ r, meId, mine, due, who }: { r: LeadRow; meId: 
           </>
         )}
         {r.state === "contacted" && !due && (
-          <span className="lq-st lq-st-lock" title={`Contacted by ${who === "You" ? "you" : who}`}>
-            <LockIcon />
-            <span className="lq-st-text">
+          <>
+            <span className="lq-st lq-st-lock" title={`Contacted by ${who === "You" ? "you" : who}`}>
+              <LockIcon />
               Contacted
-              <span className="lq-st-sub">by {who === "You" ? "you" : who}</span>
             </span>
+            <span className="lq-st-sub">by {who === "You" ? "you" : who}</span>
+          </>
+        )}
+        {r.outreach && (
+          <span className={`lq-out lq-out-${r.outreach}`} title={`Outreach: ${OUTREACH_STATUS_HELP[r.outreach]}`}>
+            <span className="sr-only">Outreach: </span>
+            {OUTREACH_STATUS_LABEL[r.outreach]}
           </span>
         )}
         {r.activities > 0 && (

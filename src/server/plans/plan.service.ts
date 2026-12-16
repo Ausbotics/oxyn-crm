@@ -1,22 +1,41 @@
 import "server-only";
 import type { Repositories } from "@/server/repositories";
-import { resolvePlan, upgradeMessage, type Feature, type OrgPlan } from "./plans";
+import {
+  resolvePlan,
+  upgradeMessage,
+  type Feature,
+  type OrgPlan,
+} from "./plans";
 
 export type { OrgPlan } from "./plans";
 
 export class PlanLimitError extends Error {
-  constructor(message: string, readonly feature?: Feature) {
+  constructor(
+    message: string,
+    readonly feature?: Feature,
+  ) {
     super(message);
     this.name = "PlanLimitError";
   }
 }
 
 export class PlanService {
-  constructor(private readonly repos: Pick<Repositories, "organizations" | "payments" | "members" | "leads">) {}
+  constructor(
+    private readonly repos: Pick<
+      Repositories,
+      "organizations" | "payments" | "members" | "leads"
+    >,
+  ) {}
 
   async of(orgId: string, now: Date = new Date()): Promise<OrgPlan> {
-    const [org, subscriptions] = await Promise.all([this.repos.organizations.findById(orgId), this.repos.payments.subscriptionsOf(orgId)]);
-    return resolvePlan({ trialEndsAt: org?.trialEndsAt ?? null, subscriptions }, now);
+    const [org, subscriptions] = await Promise.all([
+      this.repos.organizations.findById(orgId),
+      this.repos.payments.subscriptionsOf(orgId),
+    ]);
+    return resolvePlan(
+      { trialEndsAt: org?.trialEndsAt ?? null, subscriptions },
+      now,
+    );
   }
 
   async has(orgId: string, feature: Feature): Promise<boolean> {
@@ -25,12 +44,16 @@ export class PlanService {
 
   /** Throws a PlanLimitError with a friendly message when the plan doesn't include the feature. */
   async require(orgId: string, feature: Feature): Promise<void> {
-    if (!(await this.has(orgId, feature))) throw new PlanLimitError(upgradeMessage(feature), feature);
+    if (!(await this.has(orgId, feature)))
+      throw new PlanLimitError(upgradeMessage(feature), feature);
   }
 
   /** Null when one more person may join; otherwise why not. Only people who have joined count. */
   async roomForOneMore(orgId: string): Promise<string | null> {
-    const [plan, people] = await Promise.all([this.of(orgId), this.repos.members.list(orgId)]);
+    const [plan, people] = await Promise.all([
+      this.of(orgId),
+      this.repos.members.list(orgId),
+    ]);
     if (people.length < plan.userLimit) return null;
     return plan.extraUsers
       ? `Your ${plan.name} plan has ${plan.userLimit} users and all are taken. An owner or admin can add more users on the Billing page.`

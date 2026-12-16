@@ -42,7 +42,7 @@ export function OrgActions({ id, name, suspended }: { id: string; name: string; 
         setError(r.error ?? "Couldn't open it just now.");
         return;
       }
-      const problem = await viewAs(r.userId, id);
+      const problem = await viewAs(id);
       if (problem) {
         setBusy("");
         setError(problem);

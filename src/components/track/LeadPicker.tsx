@@ -21,9 +21,10 @@ export function LeadPicker({ lead, followUp, onDrop }: { lead: LeadPick | null; 
       {followUp && (
         <>
           <input type="hidden" name="followUpOf" value={followUp.parentId} />
-          <div className="modal-lead">
-            <span className="small">Follow-up {followUp.step} to {followUp.name}</span>
-          </div>
+          <label className="fu-choice" style={{ width: "fit-content" }}>
+            <input type="checkbox" name="closing" value="1" />
+            This is the close: the last email to them, with no reminder after it
+          </label>
         </>
       )}
     </>

@@ -4,19 +4,26 @@ import { revalidatePath } from "next/cache";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import type { LastSent } from "@/lib/lead-claim";
+import type { FollowableRecord } from "@/server/repositories/contracts/email";
 import { ctxOf, service } from "@/server/services/base";
 import { EmailService } from "@/server/services/email.service";
 import { FollowUpService } from "@/server/services/follow-up.service";
+import { logError } from "@/lib/log";
 
 function text(form: FormData, key: string): string {
   const v = form.get(key);
   return typeof v === "string" ? v.trim() : "";
 }
 
-export type TrackState = { errors?: { recipient?: string; notes?: string }; message?: string };
+export type TrackState = {
+  errors?: { recipient?: string; notes?: string; subject?: string; body?: string };
+  message?: string;
+};
 
-export async function createEmail(_prev: TrackState, form: FormData): Promise<TrackState> {
+export async function createEmail(
+  _prev: TrackState,
+  form: FormData,
+): Promise<TrackState> {
   const user = await requireUser();
   try {
     const emails = await service(EmailService);
@@ -25,6 +32,9 @@ export async function createEmail(_prev: TrackState, form: FormData): Promise<Tr
       recipient: text(form, "recipient"),
       notes: text(form, "notes"),
       followUpOf: text(form, "followUpOf") || null,
+      closing: text(form, "closing") === "1",
+      subject: text(form, "subject"),
+      body: text(form, "body"),
     });
     if (r.ok) {
       revalidatePath("/leads");
@@ -38,33 +48,49 @@ export async function createEmail(_prev: TrackState, form: FormData): Promise<Tr
     return { errors: r.errors, message: r.message };
   } catch (err) {
     if (isRedirectError(err)) throw err;
-    console.error("[emails] could not save email", err);
-    return { message: "Couldn't save just now. Nothing was lost, so please try again." };
+    logError("[emails] could not save email", err);
+    return {
+      message: "Couldn't save just now. Nothing was lost, so please try again.",
+    };
   }
 }
 
-export async function trackSettings(): Promise<{ auto: boolean; days: number }> {
+export async function trackSettings(): Promise<{
+  auto: boolean;
+  days: number;
+}> {
   const user = await requireUser();
   return (await service(EmailService)).trackSettings(ctxOf(user));
 }
 
-export async function findLastSent(address: string): Promise<LastSent> {
+export async function findFollowable(address: string): Promise<FollowableRecord[]> {
   const user = await requireUser();
-  return (await service(EmailService)).lastSentTo(ctxOf(user), address);
+  return (await service(EmailService)).followableTo(ctxOf(user), address);
 }
 
 export async function markSent(emailId: string) {
   const user = await requireUser();
-  if (!(await (await service(EmailService)).markSent(ctxOf(user), emailId))) redirect("/");
+  if (!(await (await service(EmailService)).markSent(ctxOf(user), emailId)))
+    redirect("/");
   revalidatePath(`/emails/${emailId}`);
   revalidatePath("/leads");
 }
 
 export async function markNotSent(emailId: string) {
   const user = await requireUser();
-  if (!(await (await service(EmailService)).markNotSent(ctxOf(user), emailId))) redirect("/");
+  if (!(await (await service(EmailService)).markNotSent(ctxOf(user), emailId)))
+    redirect("/");
   revalidatePath(`/emails/${emailId}`);
   revalidatePath("/leads");
+}
+
+/** Sets (ISO time, later than now) or clears (null) when an unsent email is to be sent. Returns why it failed, or null. */
+export async function scheduleEmail(emailId: string, when: string | null): Promise<string | null> {
+  const user = await requireUser();
+  const r = await (await service(EmailService)).schedule(ctxOf(user), emailId, when);
+  if (!r.ok) return r.error;
+  revalidatePath(`/emails/${emailId}`);
+  return null;
 }
 
 export async function markReplied(emailId: string) {
@@ -81,11 +107,13 @@ export async function clearReplied(emailId: string) {
   revalidatePath("/leads");
 }
 
-export async function deleteEmail(emailId: string) {
+/** Redirects home once it's gone; otherwise says why it stayed. */
+export async function deleteEmail(emailId: string): Promise<string> {
   const user = await requireUser();
   const gone = await (await service(EmailService)).delete(ctxOf(user), emailId);
+  if (!gone) return "This email wasn't deleted. If a later email follows on from it, delete that one first.";
   revalidatePath("/leads");
-  redirect(gone ? "/?deleted=1" : "/");
+  redirect("/?deleted=1");
 }
 
 function refreshReminder(emailId: string) {

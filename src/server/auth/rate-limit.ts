@@ -2,7 +2,8 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { getRepositories } from "@/server/repositories";
 import type { RateLimitRepository } from "@/server/repositories/contracts/auth";
-
+import { env } from "@/env";
+import { logError } from "@/lib/log";
 export type RateRule = { window: number; max: number };
 export type RateVerdict = { allowed: boolean; retryAfter: number | null };
 
@@ -18,14 +19,20 @@ export function databaseRateLimit(counters: RateLimitRepository) {
         if (count <= rule.max) return { allowed: true, retryAfter: null };
         return { allowed: false, retryAfter: Math.max(1, secondsLeft) };
       } catch (err) {
-        console.error("[oxyn] rate limit counter failed", err);
+        logError("[oxyn] rate limit counter failed", err);
         return { allowed: true, retryAfter: null };
       }
     },
   };
 }
 
-export async function limitAttempts(key: string, rule: RateRule): Promise<RateVerdict> {
-  if (process.env.NODE_ENV !== "production") return { allowed: true, retryAfter: null };
-  return databaseRateLimit((await getRepositories()).rateLimits).consume(key, rule);
+export async function limitAttempts(
+  key: string,
+  rule: RateRule,
+): Promise<RateVerdict> {
+  if (!env.isProd) return { allowed: true, retryAfter: null };
+  return databaseRateLimit((await getRepositories()).rateLimits).consume(
+    key,
+    rule,
+  );
 }

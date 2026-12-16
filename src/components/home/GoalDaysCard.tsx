@@ -21,7 +21,7 @@ export function GoalDaysCard({ times, olderSends, now }: { times: string[]; olde
 
   const summary = data
     ? data.counted === 0
-      ? `No working days counted yet. Goal: ${data.goal} emails a day.`
+      ? `No working days yet. Goal: ${data.goal} emails a day.`
       : `Goal of ${data.goal} emails a day met on ${data.met} of your last ${data.counted} working ${data.counted === 1 ? "day" : "days"}, with something sent on ${data.some} more.${
           data.bestRun >= 2 ? ` Longest run: ${data.bestRun} goal days in a row.` : ""
         }`
@@ -41,7 +41,7 @@ export function GoalDaysCard({ times, olderSends, now }: { times: string[]; olde
         <>
           <p className="h-gd-lead">
             {data.counted === 0 ? (
-              `Send ${data.goal} emails on a working day to fill in a square.`
+              `${data.goal} emails fills a square.`
             ) : (
               <>
                 Goal met on <b>{data.met}</b> of your last <b>{data.counted}</b> working {data.counted === 1 ? "day" : "days"}.

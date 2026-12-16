@@ -1,12 +1,11 @@
 import { cookies } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BrandMark } from "@/components/BrandMark";
 import { getGameState } from "@/components/game/state";
 import { LiveCelebrations } from "@/components/live/LiveCelebrations";
 import { getLiveState } from "@/components/live/data";
 import { MobileNav } from "@/components/MobileNav";
-import { Nav } from "@/components/Nav";
+import { Nav, NavFoot } from "@/components/Nav";
+import { SideGoal } from "@/components/SideGoal";
 import { SideToggle } from "@/components/SideToggle";
 import { PlaneIcon } from "@/components/ShellIcons";
 import { TrackButton, TrackEmailModal } from "@/components/TrackEmail";
@@ -18,18 +17,27 @@ import { ViewingAs } from "@/components/org/ViewingAs";
 import { SoundsProvider } from "@/components/sounds/SoundsProvider";
 import { THEME_COOKIE, themeFrom } from "@/lib/theme";
 import { userRow } from "@/lib/auth-session";
+import { ctxOf, service } from "@/server/services/base";
+import { DUE_LIST_LIMIT, FollowUpService } from "@/server/services/follow-up.service";
+import { GoalService } from "@/server/services/goal.service";
 
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   if (!user.onboardedAt) redirect("/onboarding");
-  const [jar, game, live, memberships, prefsRow] = await Promise.all([
+  const ctx = ctxOf(user);
+  // The sidebar's two numbers. Neither may break the page, so a failure just leaves the number out.
+  const dueCount = async () => (await (await service(FollowUpService)).due(ctx)).length;
+  const weeklyGoal = async () => (await service(GoalService)).progress(ctx);
+  const [jar, game, live, memberships, prefsRow, due, goal] = await Promise.all([
     cookies(),
     getGameState(user.id, user.orgId),
     getLiveState(user.id, user.orgId),
     membershipsOf(user.id),
     userRow(user.id),
+    dueCount().catch(() => 0),
+    weeklyGoal().catch(() => null),
   ]);
   const soundsOn = prefsRow?.notifyPrefs.sounds === true;
   const theme = themeFrom(jar.get(THEME_COOKIE)?.value);
@@ -41,11 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </MobileNav>
       <aside className="side" id="mobile-menu">
         <div className="side-top">
-          <Link href="/" className="brand" aria-label="OxynCRM, home">
-            <BrandMark />
-            <span className="brand-name">OxynCRM</span>
-          </Link>
-          <NotificationBell userId={user.id} orgId={user.orgId} sounds={soundsOn} />
+          <OrgSwitcher current={{ id: user.orgId, name: user.orgName }} memberships={memberships} />
           <SideToggle closed={closed} />
           <button type="button" className="side-close" data-drawer-close aria-label="Close menu">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
@@ -53,13 +57,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </svg>
           </button>
         </div>
-        <OrgSwitcher current={{ id: user.orgId, name: user.orgName }} memberships={memberships} />
         <TrackButton className="a-btn side-track">
           <PlaneIcon />
           <span className="side-track-label">Log an email</span>
         </TrackButton>
-        <Nav admin={user.role === "admin"} superAdmin={user.platformRole === "superadmin"} />
+        <div className="side-scroll">
+          <Nav due={due} dueCapped={due >= DUE_LIST_LIMIT} bell={<NotificationBell userId={user.id} orgId={user.orgId} sounds={soundsOn} />} />
+        </div>
         <div className="side-foot">
+          {goal && <SideGoal goal={goal} />}
+          <NavFoot admin={user.role === "admin"} />
           <UserMenu name={user.name} email={user.email} admin={user.role === "admin"} theme={theme} level={game.level} superAdmin={user.platformRole === "superadmin"} />
         </div>
       </aside>

@@ -38,13 +38,28 @@
 .auth-more > summary::-webkit-details-marker { display: none; }
 .auth-more[open] > summary { margin-bottom: 16px; }
 
+.field-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.field-aside { font-size: var(--fs-small); }
+.auth-help {
+  margin-top: -6px; padding: 12px 14px; border-radius: 12px;
+  background: var(--a-sunken); color: var(--ink-2);
+  font-size: var(--fs-small); line-height: 1.5;
+  animation: auth-help-in 160ms ease-out;
+}
+.auth-help strong { color: var(--ink); font-weight: 600; }
+@keyframes auth-help-in { from { opacity: 0; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .auth-help { animation: none; } }
+.pw-caps { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--amber); }
+.pw-caps::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--amber-dot); }
+.auth-card .input::placeholder { color: var(--ink-3); opacity: 0.7; }
+
 .pw-wrap { position: relative; }
 .pw-input.input { padding-right: 88px; }
 .pw-toggle {
   position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px;
   border: 0; border-radius: 9px; background: transparent; cursor: pointer;
-  font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--a-ink-2);
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--a-ink-2);
 }
 .pw-toggle:hover { background: var(--a-sunken); color: var(--a-ink); }
 .pw-toggle:focus-visible { outline-offset: 0; }
@@ -68,3 +83,129 @@
 .signup-submit { display: flex; flex-direction: column; gap: 10px; }
 .auth-card .signup-submit .btn-lg { margin-top: 0; }
 .signup-trial { margin: 0; text-align: center; font-size: 13px; color: var(--ink-3); text-wrap: balance; }
+
+/* Sign-up agreement */
+.terms-agree-row { display: flex; align-items: flex-start; gap: 10px; font-size: var(--fs-small); font-weight: 400; color: var(--ink-2); line-height: 1.5; cursor: pointer; }
+.terms-agree-row input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+.terms-agree-row a { color: var(--a-sel-ink); font-weight: 600; }
+
+/* Touch: bigger hit areas without moving anything. */
+@media (max-width: 520px), (pointer: coarse) {
+  .auth-card .pw-toggle { height: 44px; }
+  .field-row .link-btn { padding-block: 12px; margin-block: -12px; }
+  .auth-switch a, .auth-foot a { display: inline-block; padding-block: 13px; margin-block: -13px; }
+  .auth-brand .brand { min-height: 44px; }
+}
+
+/* Sign-up: a wider, two-column page. The benefits panel sits beside the form on wide screens and
+   below it on phones (the form comes first there, so nobody scrolls past marketing to sign up). */
+.auth-split { align-items: center; gap: clamp(32px, 5vw, 72px); }
+.auth-split .auth-col { max-width: 560px; }
+.auth-split .auth-card { padding: 32px clamp(20px, 4vw, 36px) clamp(20px, 4vw, 32px); }
+.auth-aside { width: 100%; max-width: 420px; }
+@media (min-width: 960px) {
+  .auth-split { flex-direction: row; justify-content: center; }
+  .auth-split .auth-col { flex: 0 1 560px; }
+  .auth-aside { flex: 0 1 420px; position: sticky; top: 48px; }
+}
+@media (max-width: 959px) {
+  .auth-split { flex-direction: column-reverse; align-items: center; justify-content: flex-start; }
+  .auth-aside { max-width: 560px; }
+}
+
+.signup-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 560px) { .signup-row { grid-template-columns: minmax(0, 1fr); } }
+
+
+/* Sign-in: split page. Form on plain page (left), product preview panel (right, wide screens only). */
+.auth-show { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); background: var(--card); }
+.auth-show-form { display: flex; flex-direction: column; padding: 28px clamp(20px, 5vw, 56px); min-height: 100vh; min-height: 100dvh; }
+.auth-show-brand { align-self: flex-start; font-size: 22px; gap: 9px; color: var(--a-blue); }
+.auth-show-brand .brand-mark { width: 26px; height: 26px; }
+.auth-show-col { width: 100%; max-width: 380px; margin: auto; padding-block: 40px; display: flex; flex-direction: column; gap: 24px; }
+.auth-show-col .auth-head { gap: 8px; }
+.auth-show-col .auth-head p { text-wrap: pretty; }
+.auth-show-col .auth-head-m { align-items: flex-start; text-align: left; }
+.auth-show-col .auth-head h1 { font-size: 34px; }
+.auth-show-col .form { gap: 16px; }
+.auth-show-col .form .btn-lg { width: 100%; margin-top: 4px; height: 50px; border-radius: 14px; font-size: 15px; }
+.auth-show-col .input { height: 46px; border-radius: 12px; font-size: 16px; }
+.auth-show-col .input::placeholder { color: var(--ink-3); opacity: 0.7; }
+.auth-show-foot { text-align: left; max-width: 380px; width: 100%; margin-inline: auto; }
+.auth-show-panel { display: none; }
+
+@media (min-width: 1000px) {
+  .auth-show { grid-template-columns: minmax(440px, 1fr) minmax(0, 1.1fr); }
+  .auth-show-foot { margin-bottom: 4px; }
+  .auth-show-panel {
+    display: flex; overflow: hidden; margin: 12px 12px 12px 0; border-radius: 16px;
+    background: var(--a-sunken); border: 1px solid var(--a-line-soft);
+  }
+}
+@media (max-width: 480px) {
+  .auth-show-form { padding: 20px 16px; }
+  .auth-show-col { padding-block: 28px; gap: 20px; }
+  .auth-show-col .auth-head h1 { font-size: 28px; }
+}
+
+/* The preview inside the panel: a flat crop of the follow-up list, bleeding off the right and bottom. */
+.ls { position: relative; display: flex; flex-direction: column; width: 100%; padding: 72px 0 0 56px; }
+.ls-window {
+  flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  background: var(--card); border: 1px solid var(--a-line); border-right: 0; border-bottom: 0;
+  border-radius: 12px 0 0 0;
+}
+.ls-bar { display: flex; align-items: baseline; gap: 12px; padding: 18px 24px 14px; border-bottom: 1px solid var(--a-line-soft); }
+.ls-bar-title { font-size: 15px; font-weight: 600; color: var(--ink); }
+.ls-bar-count { font-size: 13px; color: var(--ink-3); }
+.ls-table { display: flex; flex-direction: column; }
+.ls-tr {
+  display: grid; grid-template-columns: minmax(180px, 1.2fr) minmax(160px, 1fr) 90px; gap: 16px; align-items: center;
+  padding: 12px 24px; border-bottom: 1px solid var(--a-line-soft); font-size: 13.5px; color: var(--ink-2);
+}
+.ls-th { padding-block: 9px; font-size: 12.5px; color: var(--ink-3); background: var(--a-sunken); }
+.ls-lead { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ls-lead b { font-weight: 500; color: var(--ink); }
+.ls-lead span, .ls-step { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-lead span { font-size: 12.5px; color: var(--ink-3); }
+.ls-due { font-variant-numeric: tabular-nums; }
+.ls-due-now { color: var(--amber); font-weight: 500; }
+.ls-caption {
+  position: absolute; left: 56px; top: 28px; margin: 0;
+  font-size: 13px; color: var(--ink-2);
+}
+
+/* Sign-in polish: neutral ink, flat controls, quiet wordmark. */
+.auth-show-brand { color: var(--ink); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.auth-show-brand .brand-mark { width: 22px; height: 22px; }
+.auth-show-col .auth-head h1 { font-size: 30px; letter-spacing: -0.01em; }
+.auth-show-col .auth-head p { color: var(--ink-2); }
+.auth-show-col .input { height: 44px; border-radius: 10px; }
+.auth-show-col .btn-primary,
+.auth-show-col .btn-primary:hover,
+.auth-show-col .btn-primary:active:not(:disabled),
+.auth-show-col .btn-primary[aria-busy="true"],
+.auth-show-col .btn-primary:disabled:hover {
+  background: var(--ink); border-color: var(--ink); color: var(--card); box-shadow: none; filter: none;
+}
+.auth-show-col .btn-primary:hover:not(:disabled) { background: color-mix(in oklab, var(--ink) 86%, var(--card)); }
+.auth-show-col .form .btn-lg { height: 44px; border-radius: 10px; font-size: 14px; font-weight: 500; }
+.auth-show-col .link-btn, .auth-show-foot a { color: var(--ink); font-weight: 500; }
+.auth-show-col .link-btn { color: var(--ink-2); }
+.auth-show-col .link-btn:hover { color: var(--ink); }
+.ls-window { -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+
+/* Sign-up on the split page: a wider form column, and the panel's three steps above the product crop. */
+.auth-show-wide .auth-show-col, .auth-show-wide .auth-show-foot { max-width: 460px; }
+.auth-show-col .signup-group-title { font-family: inherit; font-size: 15px; font-weight: 600; color: var(--ink); }
+.auth-show-col .signup-group-note { color: var(--ink-3); }
+.auth-show-col .signup-group + .signup-group { border-top-color: var(--a-line-soft); }
+.auth-show-col .signup-trial { color: var(--ink-3); text-align: left; }
+.ls-signup { padding-top: 56px; gap: 40px; }
+.ls-next { padding-right: 56px; max-width: 520px; }
+.ls-next h2 { margin: 0 0 16px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.ls-next ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; counter-reset: step; }
+.ls-next li { display: grid; grid-template-columns: 22px 1fr; column-gap: 10px; row-gap: 2px; counter-increment: step; }
+.ls-next li::before { content: counter(step); grid-row: span 2; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-3); line-height: 1.5; }
+.ls-next b { font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.5; }
+.ls-next span { font-size: 13px; color: var(--ink-2); line-height: 1.5; }

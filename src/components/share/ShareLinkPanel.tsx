@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { createShareLink, stopSharing } from "@/app/share-actions";
 import type { ShareState } from "@/server/services/share.service";
@@ -106,11 +107,16 @@ export function ShareLinkPanel({ ops, state, base }: { ops: ShareOps; state: Sha
         <label className="shm-lbl" htmlFor="shm-exp">
           {link ? "New link, runs out" : "Runs out"}
         </label>
-        <select id="shm-exp" className="input shm-select" value={expiry} onChange={(e) => setExpiry(e.target.value)}>
-          <option value="never">Never</option>
-          <option value="7">After 7 days</option>
-          <option value="30">After 30 days</option>
-        </select>
+        <Select
+          id="shm-exp"
+          value={expiry}
+          onChange={setExpiry}
+          options={[
+            { value: "never", label: "Never" },
+            { value: "7", label: "After 7 days" },
+            { value: "30", label: "After 30 days" },
+          ]}
+        />
         <button type="button" className="btn btn-sm btn-primary" disabled={busy !== null} onClick={makeLink} data-tip="Makes a link and copies it">
           {busy === "link" ? "Making link…" : link ? "Make new link" : "Copy public link"}
         </button>

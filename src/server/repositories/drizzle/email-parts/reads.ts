@@ -1,8 +1,9 @@
+import { openToken } from "@/server/crypto/link-token";
 import { and, asc, desc, eq, gte, ilike, inArray, or, sql } from "drizzle-orm";
 import { type Db } from "@/db";
 import { emailStatus, emails, leads, users } from "@/db/schema";
 import type { ChainStepRecord, EmailDetailRecord, EmailListQuery, EmailListRow, EmailReads, EmailTotalsRecord } from "../../contracts/email";
-import { forLeadSql, storedStatuses } from "./shared";
+import { chainIdsOf, forLeadSql, storedStatuses } from "./shared";
 
 export class DrizzleEmailReads implements EmailReads {
   constructor(private readonly db: Db) {}
@@ -10,21 +11,20 @@ export class DrizzleEmailReads implements EmailReads {
   async detail(orgId: string, id: string): Promise<EmailDetailRecord | null> {
     const db = this.db;
 
-    const root = db
-      .select({ r: sql<string>`coalesce(${emails.threadId}, ${emails.id})` })
-      .from(emails)
-      .where(and(eq(emails.id, id), eq(emails.orgId, orgId)));
     const chain = db
       .select({
         id: emails.id,
         step: emails.step,
+        type: emails.type,
+        previousEmailId: emails.previousEmailId,
         label: emails.label,
+        subject: emails.subject,
         status: emails.status,
         sentAt: emails.sentAt,
         forLead: forLeadSql,
       })
       .from(emails)
-      .where(and(eq(emails.orgId, orgId), or(eq(emails.id, root), eq(emails.threadId, root))))
+      .where(and(eq(emails.orgId, orgId), sql`${emails.id} in ${chainIdsOf(orgId, id)}`))
       .orderBy(asc(emails.step), asc(emails.createdAt))
       .limit(50);
 
@@ -45,10 +45,16 @@ export class DrizzleEmailReads implements EmailReads {
           shareToken: emails.shareToken,
           notes: emails.notes,
           step: emails.step,
+          type: emails.type,
+          previousEmailId: emails.previousEmailId,
+          subject: emails.subject,
+          body: emails.body,
+          templateName: emails.templateName,
           followUpAt: emails.followUpAt,
           followUpIf: emails.followUpIf,
           followUpDoneAt: emails.followUpDoneAt,
           repliedAt: emails.repliedAt,
+          scheduledTime: emails.scheduledTime,
           createdAt: emails.createdAt,
         })
         .from(emails)
@@ -64,7 +70,7 @@ export class DrizzleEmailReads implements EmailReads {
     ]);
     if (!email) return null;
     return {
-      email: { ...email, status: emailStatus(email.status), forLead: Boolean(email.forLead) },
+      email: { ...email, shareToken: openToken(email.shareToken), status: emailStatus(email.status), forLead: Boolean(email.forLead) },
       chain: chainRows.map((c): ChainStepRecord => ({ ...c, status: emailStatus(c.status), forLead: Boolean(c.forLead) })),
       lead: lead ?? null,
     };
@@ -103,6 +109,8 @@ export class DrizzleEmailReads implements EmailReads {
         sentAt: emails.sentAt,
         forLead: forLeadSql,
         step: emails.step,
+        type: emails.type,
+        subject: emails.subject,
       })
       .from(emails)
       .where(
@@ -110,7 +118,7 @@ export class DrizzleEmailReads implements EmailReads {
           eq(emails.orgId, orgId),
           eq(emails.ownerId, ownerId),
           q.statuses?.length ? inArray(emails.status, storedStatuses(q.statuses)) : undefined,
-          search ? or(ilike(emails.recipientEmail, like), ilike(emails.recipientName, like), ilike(emails.label, like), ilike(emails.notes, like)) : undefined,
+          search ? or(ilike(emails.recipientEmail, like), ilike(emails.recipientName, like), ilike(emails.label, like), ilike(emails.subject, like), ilike(emails.notes, like)) : undefined,
         ),
       )
       .orderBy(desc(sql`coalesce(${emails.sentAt}, ${emails.createdAt})`))

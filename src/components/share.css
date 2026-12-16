@@ -33,7 +33,7 @@
 .shm-wide { width: 100%; flex: none; }
 .shm-stop { margin-left: -10px; }
 @media (max-width: 600px) {
-  .shm-panel { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; max-height: 80vh; overflow-y: auto; }
+  .shm-panel { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; max-height: 80vh; max-height: 80dvh; overflow-y: auto; overscroll-behavior: contain; }
 }
 
 .shared-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -45,6 +45,13 @@
 .shared-meta { font-size: var(--fs-small); color: var(--ink-3); }
 .shared-msg { font-size: var(--fs-small); color: var(--ink-2); font-style: italic; overflow-wrap: anywhere; }
 .shared-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+@media (max-width: 960px) {
+  .share-input.input, .shm-select.input { font-size: 16px; }
+}
+@media (pointer: coarse) {
+  .share-input, .shm-select { height: 44px; }
+  .shm-panel .btn, .share-card .btn, .shared-item .btn { min-height: 44px; }
+}
 .shared-off { color: var(--ink-3); }
 
 .pub-list { list-style: none; margin: 0; padding: 0; }

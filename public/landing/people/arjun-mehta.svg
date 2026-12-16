@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g transform="translate(-4 -5) scale(1.07)" stroke="#151515" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<!-- clothes -->
+<path d="M-2 128V112C2 103 22 98 46 95L64 118 84 95C106 98 124 103 130 112V128Z" fill="#a19c95" stroke-width="2.4"/>
+<!-- neck -->
+<path d="M54 78C55 88 54 92 52 96L64 118 84 95C78 92 74 88 73 80Z" fill="#fff" stroke-width="2"/>
+<path d="M55 84C60 90 68 90 73 82L73 80 54 78Z" fill="#d9d6d1" stroke="none"/>
+<!-- collar -->
+<path d="M46 95L40 106 50 106 64 120 78 106 90 106 84 95L64 118Z" fill="#a19c95" stroke-width="1.8"/>
+<path d="M18 128C20 118 24 110 30 105M110 128C108 118 104 110 98 105M64 120V128M92 112C98 118 100 122 100 128" stroke-width="1.3"/>
+<!-- face -->
+<path d="M41 47C40 62 46 73 55 80C60 85 64 87 70 84C82 78 90 66 90 52C91 38 83 29 66 28C50 28 42 35 41 47Z" fill="#fff" stroke-width="2.2"/>
+<!-- side-parted wavy crop; parting on the viewer's left -->
+<path d="M40 58C36 50 36 40 40 32C44 24 50 18 58 15C62 13 66 13 70 14C78 15 88 20 91 30C92 38 92 44 91 50L89 42C86 38 84 37 80 38C76 39 72 36 68 38C64 40 60 36 56 36C52 38 46 44 44 50L43 56Z" fill="#151515" stroke-width="2.2"/>
+<path d="M58 25C57 20 58 16 62 13C61 17 61 21 59 25Z" fill="#fff" stroke="none"/>
+<path d="M60 22C66 18 74 20 80 28C84 33 82 38 78 40M58 30C64 26 70 26 76 30M52 22C48 26 46 30 46 36" stroke="#6f6f6f" stroke-width="1"/>
+<path d="M62 18C68 15 76 17 82 22" stroke="#fff" stroke-width=".9"/>
+<!-- ear -->
+<path d="M43 50C37 49 36 58 40 64 42 67 45 66 46 63" fill="#fff" stroke-width="1.6"/>
+<path d="M40 54C42 53 43 56 43 59" stroke-width="1"/>
+<!-- eyes -->
+<path d="M52.5 56C52.5 53.5 55 52.3 58 52.5C60.5 52.8 62.5 54.3 62 56.5C61 58.8 56 59.2 54 58.3C53 57.8 52.5 57 52.5 56Z" fill="#151515" stroke-width=".8"/>
+<path d="M50.5 54.8L52.3 53.8C55 51.2 60 51 63 53.3" stroke-width="1.9"/>
+<circle cx="59" cy="54.7" r=".7" fill="#fff" stroke="none"/>
+<path d="M75.5 55.5C75.5 53.5 77 52.6 79 52.8C80.8 53 82 54.2 81.6 55.8C80.8 57.6 77.5 57.8 76.5 57.2C75.9 56.8 75.5 56.3 75.5 55.5Z" fill="#151515" stroke-width=".7"/>
+<path d="M74 54.3C76.5 51.6 80.5 51.4 83.8 53" stroke-width="1.6"/>
+<circle cx="80.2" cy="54.5" r=".55" fill="#fff" stroke="none"/>
+<!-- short neat beard along the jaw -->
+<path d="M42 56C44 70 50 78 56 82C60 84 66 85 70 84C78 82 86 74 90 56C88 66 86 72 80 76C76 78 72 78 66 78C60 78 56 77 52 74C48 70 46 64 42 56Z" fill="#151515" stroke-width="1.6"/>
+<!-- brows, nose, mouth -->
+<path d="M49 48C54 45 60 45 64 47M73 46.5C77 44 82 44.5 85.5 47.5" stroke-width="1.7"/>
+<path d="M71 57.5C72 61 73.5 63 71.5 65.5C70.5 66.5 68.5 66.5 67 65.8" stroke-width="1.3"/>
+<path d="M59 73C63 76 68 75 72 71" stroke-width="1.4"/>
+</g>
+</svg>

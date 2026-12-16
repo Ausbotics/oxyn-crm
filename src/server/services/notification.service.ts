@@ -3,6 +3,7 @@ import type { NotifyPrefs } from "@/domain/types";
 import type { Repositories } from "@/server/repositories";
 import type { RepoSlice } from "./base";
 import type { NotificationKind } from "@/server/repositories/contracts/notification";
+import { logError } from "@/lib/log";
 
 const PREF_FOR: Record<NotificationKind, keyof NotifyPrefs | null> = {
   follow_up: "followUps",
@@ -24,7 +25,7 @@ export class NotificationService {
       }
       await this.repos.notifications.create(n);
     } catch (err) {
-      console.error("[oxyn] could not send notice", err);
+      logError("[oxyn] could not send notice", err);
     }
   }
 

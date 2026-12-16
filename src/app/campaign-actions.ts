@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { CAMPAIGN_KINDS } from "@/lib/campaigns";
 import { ctxOf, service } from "@/server/services/base";
 import { CampaignService } from "@/server/services/campaign.service";
+import { logError } from "@/lib/log";
 
 export type CampaignFormState = { error?: string; saved?: number };
 
@@ -16,7 +17,7 @@ export async function createCampaign(_prev: CampaignFormState, form: FormData): 
     const r = await (await service(CampaignService)).create(ctxOf(user), { name: form.get("name"), tag: form.get("tag"), startsOn: form.get("startsOn"), endsOn: form.get("endsOn"), targets });
     if (!r.ok) return { error: r.error };
   } catch (err) {
-    console.error("[campaigns] could not save", err);
+    logError("[campaigns] could not save", err);
     return { error: "Couldn't save just now. Please try again." };
   }
   revalidatePath("/campaigns");
@@ -48,7 +49,7 @@ async function run(id: string, what: string, fn: (svc: CampaignService, ctx: Ret
     const r = await fn(await service(CampaignService), ctxOf(user));
     if (!r.ok) return { error: r.error };
   } catch (err) {
-    console.error(`[campaigns] could not ${what}`, err);
+    logError(`[campaigns] could not ${what}`, err);
     return FAILED;
   }
   refresh(id);

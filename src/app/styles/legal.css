@@ -1,0 +1,30 @@
+/* Extra pieces for the longer legal pages. Base .legal styles live in consent.css. */
+.legal .legal-updated { font-size: 14px; color: var(--a-ink-3, var(--a-ink-2)); margin: 0 0 16px; }
+.legal h3 { font-size: 1rem; margin: 24px 0 6px; color: var(--a-ink); }
+.legal ul, .legal ol { margin: 0 0 12px; padding-left: 1.25em; color: var(--a-ink-2); }
+.legal li { margin: 0 0 6px; }
+.legal li > strong, .legal p > strong { color: var(--a-ink); }
+.legal .legal-see { font-size: 14px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--a-line-soft); }
+
+/* Landing footer: the row of legal links sits where the single Cookies link used to. */
+.ld-footer-legal { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin-right: auto; }
+.ld-footer-legal .ld-footer-link { margin-right: 0; }
+
+/* Phones: each table row becomes a small card, so nothing needs a sideways scroll. */
+@media (max-width: 600px) {
+  main.legal { padding: 28px 16px 72px; overflow-wrap: break-word; }
+  .legal-table-wrap { overflow: visible; border: 0; background: none; border-radius: 0; }
+  .legal-table, .legal-table tbody, .legal-table tr, .legal-table th, .legal-table td { display: block; min-width: 0; width: auto; }
+  .legal-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .legal-table tbody { display: grid; gap: 10px; }
+  .legal-table tr { border: 1px solid var(--a-line); border-radius: 14px; background: var(--a-card); padding: 4px 0; }
+  .legal-table th, .legal-table td { border-bottom: 0; padding: 6px 14px; overflow-wrap: anywhere; }
+  .legal-table tbody th { font-weight: 600; font-size: 15px; padding-top: 10px; }
+  .legal-table code { white-space: normal; overflow-wrap: anywhere; }
+  .legal-table td::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 600; color: var(--a-ink); margin-bottom: 1px; }
+  .legal-table td:last-child { padding-bottom: 10px; }
+}
+/* Touch: links that stand on their own line get a 44px target. */
+@media (max-width: 600px), (pointer: coarse) {
+  .legal-back a { display: inline-flex; align-items: center; min-height: 44px; }
+}

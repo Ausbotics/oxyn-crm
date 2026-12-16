@@ -7,6 +7,7 @@ import {
   type Refund, type RefundStatus, type Subscription, type SubscriptionId, type SubscriptionStatus,
 } from "@/server/payments/contracts";
 import { PaymentRecordStore } from "@/server/payments/gateway";
+import { logError } from "@/lib/log";
 
 const PROVIDER = "dodo";
 
@@ -226,7 +227,7 @@ export class DrizzlePaymentStore extends PaymentRecordStore {
     try {
       await act(this);
     } catch (err) {
-      await this.db.delete(payWebhookEvents).where(eq(payWebhookEvents.eventId, eventId)).catch((e) => console.error("[payments] couldn't release webhook claim", eventId, e));
+      await this.db.delete(payWebhookEvents).where(eq(payWebhookEvents.eventId, eventId)).catch((e) => logError(`[payments] couldn't release webhook claim ${eventId}`, e));
       throw err;
     }
     return true;

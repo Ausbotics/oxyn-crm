@@ -6,7 +6,7 @@ import type { LeadField } from "@/lib/leads";
 export type LeadValues = Record<LeadField, string>;
 export type LeadSuggestions = { companies?: string[]; industries?: string[]; countries?: string[]; sources?: string[]; tags?: string[] };
 
-const EMPTY: LeadValues = { email: "", name: "", company: "", title: "", phone: "", website: "", city: "", country: "", industry: "", source: "", tags: "", notes: "" };
+const EMPTY: LeadValues = { email: "", name: "", company: "", title: "", phone: "", website: "", linkedin: "", city: "", country: "", industry: "", source: "", tags: "", notes: "" };
 
 export function useLeadValues(initial: Partial<Record<LeadField, string | null>> = {}) {
   const [values, setValues] = useState<LeadValues>(() => {

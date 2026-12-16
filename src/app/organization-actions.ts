@@ -8,6 +8,7 @@ import { getAuth } from "@/server/auth/auth";
 import { ctxOf, service } from "@/server/services/base";
 import { OrganizationService } from "@/server/services/organization.service";
 import { problem, text } from "./action-helpers";
+import { logError } from "@/lib/log";
 
 export type OrgFormState = { error?: string; field?: string; next?: string };
 
@@ -22,7 +23,7 @@ export async function createOrganization(_prev: OrgFormState, form: FormData): P
   }
   const auth = await getAuth();
   await auth.api.setActiveOrganization({ headers: await headers(), body: { organizationId: orgId } }).catch((err) => {
-    console.error("[oxyn] could not open the new organization", err);
+    logError("[oxyn] could not open the new organization", err);
   });
   revalidatePath("/", "layout");
   return { next: viewer.onboardedAt ? "/" : "/onboarding" };

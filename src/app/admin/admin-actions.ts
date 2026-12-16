@@ -1,12 +1,25 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { requireSuperAdmin } from "@/lib/auth";
+import { getAuth } from "@/server/auth/auth";
+import { logError } from "@/lib/log";
 import { service } from "@/server/services/base";
 import { PlatformService } from "@/server/services/platform.service";
 import { TeamError } from "@/server/services/team.service";
 
 type Result = { error?: string };
+
+/**
+ * Start viewing the app as someone. better-auth's /admin/* HTTP endpoints are closed (see CLOSED_PATHS),
+ * so this server-side call is the only way in, and it only runs after PlatformService has checked the
+ * target and written the audit entry.
+ */
+async function startViewingAs(userId: string): Promise<void> {
+  const auth = await getAuth();
+  await auth.api.impersonateUser({ body: { userId }, headers: await headers() });
+}
 
 async function run(what: string, fn: (p: PlatformService, actor: { id: string; name: string }) => Promise<unknown>): Promise<Result> {
   const me = await requireSuperAdmin();
@@ -14,7 +27,7 @@ async function run(what: string, fn: (p: PlatformService, actor: { id: string; n
     await fn(await service(PlatformService), { id: me.id, name: me.name });
   } catch (err) {
     if (err instanceof TeamError) return { error: err.message };
-    console.error(`[oxyn] platform: ${what}`, err);
+    logError(`[oxyn] platform: ${what}`, err);
     return { error: "Something went wrong just now. Please try again." };
   }
   revalidatePath("/admin", "layout");
@@ -46,10 +59,11 @@ export async function prepareOpenAsOwner(orgId: string): Promise<Result & { user
   const me = await requireSuperAdmin();
   try {
     const owner = await (await service(PlatformService)).ownerToOpen({ id: me.id, name: me.name }, orgId);
+    await startViewingAs(owner.userId);
     return { userId: owner.userId };
   } catch (err) {
     if (err instanceof TeamError) return { error: err.message };
-    console.error("[oxyn] platform: open as owner", err);
+    logError("[oxyn] platform: open as owner", err);
     return { error: "Something went wrong just now. Please try again." };
   }
 }
@@ -58,10 +72,11 @@ export async function prepareViewAs(userId: string): Promise<Result> {
   const me = await requireSuperAdmin();
   try {
     await (await service(PlatformService)).beforeImpersonate({ id: me.id, name: me.name }, userId);
+    await startViewingAs(userId);
     return {};
   } catch (err) {
     if (err instanceof TeamError) return { error: err.message };
-    console.error("[oxyn] platform: view as", err);
+    logError("[oxyn] platform: view as", err);
     return { error: "Something went wrong just now. Please try again." };
   }
 }
@@ -73,7 +88,7 @@ export async function makeResetLinkForUser(userId: string): Promise<Result & { u
     return { url: link.url, expiresAt: link.expiresAt.toISOString() };
   } catch (err) {
     if (err instanceof TeamError) return { error: err.message };
-    console.error("[oxyn] platform: reset link", err);
+    logError("[oxyn] platform: reset link", err);
     return { error: "Something went wrong just now. Please try again." };
   }
 }

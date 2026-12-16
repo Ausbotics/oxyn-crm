@@ -106,7 +106,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: SP 
         <Stats cols={3} label="The last 30 days in numbers" tour="insights-stats">
           <Stat label="Emails sent" value={total} sub="in the last 30 days" />
           <Stat label="To leads" value={leadEmails} sub={leadEmails === 1 ? "email to a lead from the list" : "emails to leads from the list"} />
-          <Stat label="Follow-ups sent" value={followUps} sub={followUps === 1 ? "later email in a chain" : "later emails in a chain"} />
+          <Stat label="Follow-ups sent" value={followUps} sub={followUps === 1 ? "later email in a thread" : "later emails in a thread"} />
         </Stats>
 
         <div data-tour="insights-trend">

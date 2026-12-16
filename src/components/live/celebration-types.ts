@@ -1,7 +1,14 @@
 import type { ComponentType } from "react";
 import type { Stamp, Level } from "@/lib/game";
 
-export type Kind = "league" | "tier" | "medal" | "prize" | "goals" | "race" | "streak";
+export type Kind =
+  | "league"
+  | "tier"
+  | "medal"
+  | "prize"
+  | "goals"
+  | "race"
+  | "streak";
 export type Item = { id: number; play: number } & (
   | { kind: "league"; level: number }
   | { kind: "tier"; level: number }
@@ -11,10 +18,20 @@ export type Item = { id: number; play: number } & (
   | { kind: "race"; from: number; to: number }
   | { kind: "streak"; days: number }
 );
-export type NewItem = Item extends infer T ? (T extends Item ? Omit<T, "id" | "play"> : never) : never;
+export type NewItem = Item extends infer T
+  ? T extends Item
+    ? Omit<T, "id" | "play">
+    : never
+  : never;
 export type ItemOf<K extends Kind> = Extract<Item, { kind: K }>;
 
-export type ViewProps<K extends Kind> = { item: ItemOf<K>; level: Level; calm: boolean; onClose: () => void; onReplay: () => void };
+export type ViewProps<K extends Kind> = {
+  item: ItemOf<K>;
+  level: Level;
+  calm: boolean;
+  onClose: () => void;
+  onReplay: () => void;
+};
 
 export type CelebrationKind<K extends Kind> = {
   priority: number;

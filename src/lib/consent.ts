@@ -2,6 +2,12 @@ export const CONSENT_COOKIE = "oxyn_consent";
 export const CONSENT_VERSION = 1;
 export const CONSENT_MAX_AGE = 31_536_000;
 export const CONSENT_EVENT = "oxyn-consent";
+/**
+ * Set when someone closes the banner with × without choosing. Strictly necessary (it only remembers that the
+ * banner was dismissed), holds no choice, and expires after a day, when the banner asks again.
+ */
+export const CONSENT_SNOOZE_COOKIE = "oxyn_consent_later";
+export const CONSENT_SNOOZE_MAX_AGE = 86_400;
 
 export type ConsentCategory = "necessary" | "preferences" | "analytics";
 export type Consent = { preferences: boolean; analytics: boolean };

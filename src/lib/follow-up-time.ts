@@ -14,7 +14,11 @@ export type DueItem = {
   name: string | null;
   subject: string | null;
   dueAt: string;
+  /** The last email sent in the chain: a follow-up goes after it. */
+  parentId: string;
   step: number;
+  /** A follow-up already written after it and not yet sent. */
+  draftId: string | null;
 };
 
 export const CHOICES = [

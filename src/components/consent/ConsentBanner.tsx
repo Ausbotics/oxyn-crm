@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { saveConsent } from "@/lib/client/consent";
+import { CONSENT_SNOOZE_COOKIE, CONSENT_SNOOZE_MAX_AGE } from "@/lib/consent";
 
 export function ConsentBanner({ decided: startDecided }: { decided: boolean }) {
   const [decided, setDecided] = useState(startDecided);
@@ -17,8 +18,24 @@ export function ConsentBanner({ decided: startDecided }: { decided: boolean }) {
     setDecided(true);
   };
 
+  /** Close for a day without choosing: only the necessary cookie is used meanwhile. */
+  const later = () => {
+    try {
+      const secure = window.location.protocol === "https:" ? "; secure" : "";
+      document.cookie = `${CONSENT_SNOOZE_COOKIE}=1; path=/; max-age=${CONSENT_SNOOZE_MAX_AGE}; samesite=lax${secure}`;
+    } catch {
+      // Cookies blocked: it just closes for this visit.
+    }
+    setDecided(true);
+  };
+
   return (
     <section className="consent" role="region" aria-label="Cookie choices" data-consent-banner>
+      <button type="button" className="consent-close" onClick={later} aria-label="Close for now. We'll ask again tomorrow, and only use the necessary cookie until then." title="Close for now">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
       <h2 className="consent-title">Your cookie choices</h2>
       <p className="consent-text">
         We only need one cookie to keep you signed in. With your permission, we also remember small things like light or dark and whether the menu is folded.{" "}

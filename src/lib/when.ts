@@ -16,7 +16,8 @@ export function zoneName(d: Date = new Date()): string {
     .formatToParts(d)
     .find((p) => p.type === "timeZoneName")?.value;
   const offset = offsetOf(d);
-  if (!name || /^GMT/.test(name)) return offset === "UTC" ? "Coordinated Universal Time (UTC)" : offset;
+  if (!name || /^GMT/.test(name))
+    return offset === "UTC" ? "Coordinated Universal Time (UTC)" : offset;
   return `${name} (${offset})`;
 }
 

@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { logError } from "@/lib/log";
 
 export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    console.error("[tracker] page could not load", error);
+    logError("[tracker] page could not load", error);
   }, [error]);
 
   return (

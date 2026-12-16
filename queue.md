@@ -13,14 +13,14 @@ The local `.env` points at the live Neon database, and the app applies new migra
 
 | Variable | What to put |
 |---|---|
-| `MCP_ACCESS_TOKEN` | A long random secret, at least 24 characters (for example `openssl rand -hex 24`). Without it `/api/mcp/...` answers 404. |
+| `MCP_ACCESS_TOKEN` | A long random secret, at least 24 characters (for example `openssl rand -hex 24`). Without it `/api/mcp` answers 401. |
 | `MCP_USER_EMAIL` | The OxynCRM account the phone acts as. |
 | `MCP_ORG_SLUG` | (optional) Which organization, when that account is in several. |
 
 - [ ] Set the variables and redeploy.
-- [ ] In the Claude app: Settings > Connectors > Add custom connector > `https://<your-app>/api/mcp/<MCP_ACCESS_TOKEN>`.
+- [ ] In your MCP client, add the server URL `https://<your-app>/api/mcp` and send the token as a header: `Authorization: Bearer <MCP_ACCESS_TOKEN>`. The token is never accepted in the URL (`/api/mcp/<token>` answers 404), so it stays out of access logs.
 - [ ] Try: "what's due today", "mark the Priya follow-up done", "what's my pipeline".
-- Anyone with that address can **change** data (mark done, snooze, replied, stage, deal, note, claim). Keep it private and rotate it by changing the variable. OAuth (each person signs in as themselves) is the safer next step.
+- Anyone with that token can **change** data (limited to 120 requests a minute; mark done, snooze, replied, stage, deal, note, claim). Keep it private and rotate it by changing the variable. OAuth (each person signs in as themselves) is the safer next step.
 
 ## 2. Morning messages (Slack)
 
@@ -52,6 +52,19 @@ The local `.env` points at the live Neon database, and the app applies new migra
 - [ ] Only then switch to the live key and the live webhook endpoint.
 - The Billing page (owners and admins, `/billing`) lists your Dodo plans, takes a one-off amount, and shows plans and payments. In test mode, make one recurring product and one "pay what you want" product first.
 - Known limits: Dodo can't hold or cancel a payment, a partial refund names the product, and a new subscription stays "incomplete" until it is paid. A plan only appears after its first payment, once the webhook arrives.
+
+## 3b. Tutorial site access links
+
+The lead page's **Access links** card makes 16-hour links to the tutorial site. It stays hidden until both are set.
+
+| Variable | What to put |
+|---|---|
+| `TUTORIAL_SITE_URL` | The tutorial site's address, e.g. `https://<tutorial-site>` (https, no trailing slash). |
+| `TUTORIAL_LINKS_SECRET` | The same value as the tutorial site's `ACCESS_LINKS_API_SECRET` (for example `openssl rand -hex 32`). |
+
+- [ ] Set `ACCESS_LINKS_API_SECRET` and `ACCESS_TOKEN_SECRET` on the tutorial site and deploy it first (without them it answers 503).
+- [ ] Set both variables here and redeploy. Migration `0035_lead_access_links` adds the `lead_access_links` table.
+- [ ] On a lead, press **Generate access link**, open the link, then **Revoke** it and check it no longer opens.
 
 ## 4. Safe local testing (never against the live database)
 

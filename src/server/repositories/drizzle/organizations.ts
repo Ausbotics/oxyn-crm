@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, inArray, isNotNull, notLike, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { emails, leads, members, organizations, users } from "@/db/schema";
 import type {
@@ -8,7 +8,7 @@ import type {
   OrganizationSummary,
 } from "../contracts/core";
 import { authId } from "./core-shared";
-import { canSeal, open, seal, sealNullable, SEALED_PREFIX } from "@/server/crypto/secret-box";
+import { open, sealNullable } from "@/server/crypto/secret-box";
 
 const orgCols = {
   id: organizations.id,
@@ -24,31 +24,6 @@ const orgCols = {
 
 function readable<T extends { slackWebhookUrl: string | null }>(row: T): T {
   return { ...row, slackWebhookUrl: open(row.slackWebhookUrl) };
-}
-
-const LEGACY_BATCH = 500;
-
-export async function encryptLegacySlackLinks(db: Db): Promise<number> {
-  if (!canSeal()) return 0;
-  let done = 0;
-  for (const table of [organizations, members] as const) {
-    const col = table.slackWebhookUrl;
-    const rows = await db
-      .select({ id: table.id, url: col })
-      .from(table)
-      .where(and(isNotNull(col), notLike(col, `${SEALED_PREFIX}%`)))
-      .limit(LEGACY_BATCH);
-    for (const r of rows) {
-      if (!r.url) continue;
-      const changed = await db
-        .update(table)
-        .set({ slackWebhookUrl: seal(r.url) })
-        .where(and(eq(table.id, r.id), eq(col, r.url)))
-        .returning({ id: table.id });
-      done += changed.length;
-    }
-  }
-  return done;
 }
 
 export class DrizzleOrganizationRepository implements OrganizationRepository {
@@ -83,10 +58,6 @@ export class DrizzleOrganizationRepository implements OrganizationRepository {
     if (!Object.keys(patch).length) return;
     const stored = "slackWebhookUrl" in patch ? { ...patch, slackWebhookUrl: sealNullable(patch.slackWebhookUrl) } : patch;
     await this.db.update(organizations).set(stored).where(eq(organizations.id, id));
-  }
-
-  async encryptLegacySlackLinks(): Promise<number> {
-    return encryptLegacySlackLinks(this.db);
   }
 
   async setSuspended(id: string, suspended: boolean) {

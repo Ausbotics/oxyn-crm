@@ -20,7 +20,7 @@ export function RaceCard({ rows, meId, now }: { rows: WeekRow[]; meId: string; n
   if (race) {
     if (!race.me || race.position === null) {
       title = "You're not in the race yet";
-      sub = "Log an email to earn your first points this week.";
+      sub = "No points yet this week.";
     } else {
       title = (
         <>
@@ -29,7 +29,7 @@ export function RaceCard({ rows, meId, now }: { rows: WeekRow[]; meId: string; n
       );
       tone = PLACE_TROPHY[race.position - 1] ?? tone;
       if (race.position === 1) {
-        sub = race.rival ? `You lead ${race.rival.name.split(" ")[0]} by ${pts(race.me.total - race.rival.total)}.` : "Nobody else has points this week yet.";
+        sub = race.rival ? `You lead ${race.rival.name.split(" ")[0]} by ${pts(race.me.total - race.rival.total)}.` : "No rival has points yet.";
       } else if (race.ahead) {
         sub = `${pts(race.ahead.total - race.me.total)} behind ${race.ahead.name.split(" ")[0]}.`;
       }

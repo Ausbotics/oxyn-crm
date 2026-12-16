@@ -34,24 +34,29 @@
   .consent-choices { gap: 8px; margin-top: 10px; }
   .consent-row small { font-size: 12px; }
 }
-@media (max-width: 520px), (max-height: 520px) {
-  body:has([data-consent-banner]) .auth { padding-bottom: 240px; }
-  body:has([data-consent-banner] .consent-choices) .auth { padding-bottom: calc(70dvh + 24px); }
+/* Touch: 44px buttons. */
+@media (max-width: 520px), (pointer: coarse) {
+  .consent-actions .btn { min-height: 44px; }
+  .consent-row { min-height: 44px; }
+  .consent-row input { width: 20px; height: 20px; margin-top: 1px; }
+}
+/* Sign-in, sign-up, reset and invite pages: wherever the fixed banner could land on the form (anything smaller than a
+   wide desktop), it sits after the form in the page flow instead, so it never covers a field or the main button.
+   It is still reachable by scrolling and fully usable. */
+@media (max-width: 1279px), (max-height: 759px) {
+  body:has(.auth) > .consent {
+    position: relative; width: min(460px, calc(100% - 32px)); max-height: none; overflow: visible;
+    margin: 0 auto max(16px, env(safe-area-inset-bottom));
+    animation: none;
+  }
+  body:has(> .consent) .auth { min-height: 0; padding-bottom: 16px; }
 }
 
-.legal { max-width: 760px; margin: 0 auto; padding: 40px 20px 96px; color: var(--a-ink); font-size: 16px; line-height: 1.6; }
-.legal h1 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem); letter-spacing: -0.02em; margin: 8px 0 12px; }
-.legal h2 { font-size: 1.125rem; margin: 40px 0 8px; }
-.legal p { margin: 0 0 12px; color: var(--a-ink-2); }
-.legal .legal-lead { font-size: 1.0625rem; }
-.legal-back { font-size: 14px; }
-.consent-panel { margin: 16px 0 0; padding: 16px 18px; border: 1px solid var(--a-line); border-radius: 14px; background: var(--a-card); }
-.consent-panel .consent-choices { margin-top: 0; }
-.consent-saved { min-height: 1.5em; margin: 12px 0 0 !important; font-size: 14px; color: var(--a-green-ink) !important; }
-.legal-table-wrap { overflow-x: auto; border: 1px solid var(--a-line); border-radius: 14px; background: var(--a-card); }
-.legal-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }
-.legal-table th, .legal-table td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--a-line-soft); color: var(--a-ink-2); font-weight: 400; }
-.legal-table thead th { color: var(--a-ink); font-weight: 600; font-size: 13px; }
-.legal-table tbody th { color: var(--a-ink); }
-.legal-table tr:last-child > * { border-bottom: 0; }
-.legal-table code { font-size: 13px; word-break: break-word; }
+/* × closes the banner for a day without making a choice. */
+.consent-title { padding-right: 36px; }
+.consent-close {
+  position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 32px; height: 32px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--a-ink-3); cursor: pointer;
+}
+.consent-close:hover { background: var(--a-sunken); color: var(--a-ink); }
+@media (pointer: coarse) { .consent-close { width: 44px; height: 44px; top: 4px; right: 4px; } }

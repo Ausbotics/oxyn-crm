@@ -38,25 +38,6 @@
 .ld-edge-league canvas { color: var(--ld-field); }
 .ld-edge-footer canvas { color: var(--ld-deep); }
 
-.ld-sun {
-  --sun-r: clamp(60px, 9.5vw, 136px);
-  position: absolute; bottom: 0; left: 70%;
-  width: calc(var(--sun-r) * 2); height: calc(var(--sun-r) * 1.3);
-  transform: translateX(-50%);
-  pointer-events: none; user-select: none;
-}
-.ld-sun canvas {
-  position: absolute; left: 0; bottom: 0; display: block;
-  color: light-dark(rgb(78 70 200 / .46), rgb(150 140 245 / .5));
-  image-rendering: crisp-edges; image-rendering: pixelated;
-  opacity: 0; transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.ld-sun[data-ready] canvas { opacity: 1; }
-
-@media (prefers-reduced-motion: reduce) {
-  .ld-sun canvas { transition: none; }
-}
-
 @media (prefers-contrast: more), (forced-colors: active), print {
-  .ld-edge, .ld-sun { display: none; }
+  .ld-edge { display: none; }
 }

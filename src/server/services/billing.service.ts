@@ -6,7 +6,9 @@ import type { Repositories } from "@/server/repositories";
 import { isManager, type Ctx } from "./base";
 import { extraUserAddon, higher, PLANS, tierOfProduct, type Interval, type Tier } from "@/server/plans/plans";
 import { PlanService, type OrgPlan } from "@/server/plans/plan.service";
+import { logError } from "@/lib/log";
 
+import { env } from "@/env";
 /** Most extra users one change can ask for, so a typo can't order thousands. */
 const MAX_EXTRA_USERS = 500;
 const PAYING = new Set(["active", "trialing", "past_due"]);
@@ -18,7 +20,7 @@ const PLANS_TTL_MS = 5 * 60 * 1000;
 let plansCache: { apiKey: string; at: number; plans: Plan[] } | null = null;
 
 async function cachedPlans(dodo: NonNullable<ReturnType<typeof dodoFromEnv>>): Promise<Plan[]> {
-  const apiKey = process.env.DODO_API_KEY ?? "";
+  const apiKey = env.dodo.apiKey ?? "";
   if (plansCache && plansCache.apiKey === apiKey && Date.now() - plansCache.at < PLANS_TTL_MS) return plansCache.plans;
   // Only products listed in DODO_TEAM_PLAN_IDS / DODO_BUSINESS_PLAN_IDS are offered: anything else would unlock nothing.
   const plans = (await dodo.subscriptions.listPlans()).filter((p) => tierOfProduct(p.id) !== null);
@@ -85,7 +87,7 @@ export class BillingService {
     const [subscriptions, payments] = await Promise.all([
       this.repos.payments.subscriptionsOf(ctx.orgId),
       this.repos.payments.list(ctx.orgId, { limit: 20 }),
-      this.repos.payments.purgeStalePendingSubscriptions(ctx.orgId).catch((err) => console.error("[billing] couldn't clear abandoned plan checkouts", err)),
+      this.repos.payments.purgeStalePendingSubscriptions(ctx.orgId).catch((err) => logError("[billing] couldn't clear abandoned plan checkouts", err)),
     ]);
     let plans: Plan[] = [];
     let plansError: string | null = null;
@@ -93,14 +95,14 @@ export class BillingService {
       try {
         plans = await cachedPlans(dodo);
       } catch (err) {
-        console.error("[billing] could not load plans", err);
+        logError("[billing] could not load plans", err);
         plansError = "Couldn't load the plans from Dodo Payments just now.";
       }
     }
     const plan = await new PlanService(this.repos).of(ctx.orgId);
     const [members, leads] = await Promise.all([this.repos.members.list(ctx.orgId).then((m) => m.length), plan.leadLimit === null ? Promise.resolve(null) : this.repos.leads.total(ctx.orgId)]);
     return {
-      configured: Boolean(dodo), canPayOnce: Boolean(dodo?.payments), plans, plansError, subscriptions, payments, testMode: (process.env.DODO_API_KEY ?? "").startsWith("dodo_test_"),
+      configured: Boolean(dodo), canPayOnce: Boolean(dodo?.payments), plans, plansError, subscriptions, payments, testMode: (env.dodo.apiKey ?? "").startsWith("dodo_test_"),
       plan: { tier: plan.tier, name: plan.name, source: plan.source, trialEndsAt: plan.trialEndsAt, userLimit: plan.userLimit, leadLimit: plan.leadLimit, includedUsers: plan.includedUsers },
       current: currentPlanOf(subscriptions, plans),
       members,
@@ -115,7 +117,7 @@ export class BillingService {
     try {
       offered = await cachedPlans(dodo);
     } catch (err) {
-      console.error("[billing] could not load plans to check the chosen one", err);
+      logError("[billing] could not load plans to check the chosen one", err);
       return { error: "Couldn't load the plans from Dodo Payments just now. Please try again." };
     }
     const plan = offered.find((p) => p.id === planId);
@@ -208,7 +210,7 @@ export class BillingService {
   }
 
   private async audit(ctx: Ctx, action: string, meta: Record<string, unknown>) {
-    await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action, targetType: "organization", targetId: ctx.orgId, meta }).catch((err) => console.error("[billing] couldn't write the audit line", action, err));
+    await this.repos.audit.record({ orgId: ctx.orgId, actorId: ctx.userId, action, targetType: "organization", targetId: ctx.orgId, meta }).catch((err) => logError(`[billing] couldn't write the audit line ${action}`, err));
   }
 
   async subscribe(ctx: Ctx, person: { email: string; name: string }, planId: string, nonce: unknown): Promise<{ url: string } | { error: string }> {
@@ -243,7 +245,7 @@ export class BillingService {
         orgId: ctx.orgId, id: pendingId, customerId: customer, planId: asPlanId(planId), status: "incomplete", currentPeriodEnd: null, cancelAtPeriodEnd: false, actionUrl: null, providerUpdatedAt: null,
       });
     } catch (err) {
-      console.error("[billing] couldn't save the pending plan", pendingId, err);
+      logError(`[billing] couldn't save the pending plan ${pendingId}`, err);
       return { error: "We couldn't record the plan here just now. Nothing has been charged. Please try again." };
     }
     if (!claimed) return { error: "A checkout for this plan is already open. Finish paying there, or reload this page to start again." };
@@ -253,7 +255,7 @@ export class BillingService {
       planCheckouts.set(key, { url: sub.actionUrl, at: now });
       return { url: sub.actionUrl };
     } catch (err) {
-      await this.repos.payments.dropPendingSubscription(ctx.orgId, pendingId).catch((e) => console.error("[billing] couldn't remove the pending plan", pendingId, e));
+      await this.repos.payments.dropPendingSubscription(ctx.orgId, pendingId).catch((e) => logError(`[billing] couldn't remove the pending plan ${pendingId}`, e));
       return { error: this.words(err) };
     }
   }
@@ -268,7 +270,7 @@ export class BillingService {
     const description = typeof input.description === "string" ? input.description.trim().slice(0, 200) : "";
     const key = `${ctx.orgId}:once:${keyPart(input.nonce)}`;
     const earlier = await this.repos.payments.byIdempotencyKey(ctx.orgId, key).catch((err) => {
-      console.error("[billing] couldn't look for an earlier payment", err);
+      logError("[billing] couldn't look for an earlier payment", err);
       return null;
     });
     if (earlier) {
@@ -292,12 +294,12 @@ export class BillingService {
     try {
       await this.repos.payments.save(p);
     } catch (err) {
-      console.error("[billing] payment page made but not saved", p.id, err);
+      logError(`[billing] payment page made but not saved ${p.id}`, err);
       return { error: "The payment page was made, but we couldn't record it here. Nothing has been charged. Please try again." };
     }
     await this.repos.audit
       .record({ orgId: ctx.orgId, actorId: ctx.userId, action: "payment.start", targetType: "payment", targetId: p.id, meta: { amountMinor: minor } })
-      .catch((err) => console.error("[billing] couldn't write the audit line for", p.id, err));
+      .catch((err) => logError(`[billing] couldn't write the audit line for ${p.id}`, err));
     return { url: p.actionUrl };
   }
 
@@ -311,7 +313,7 @@ export class BillingService {
 
   private words(err: unknown): string {
     if (err instanceof PaymentError) return err.message;
-    console.error("[billing]", err);
+    logError("[billing]", err);
     return "Couldn't reach Dodo Payments just now. Please try again.";
   }
 }

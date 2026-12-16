@@ -1,4 +1,6 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
+import { randomToken } from "@/lib/ids";
+import { hashToken, openToken, sealToken } from "@/server/crypto/link-token";
 import type { Db } from "@/db";
 import { invitations, organizations, users, type OrgRole } from "@/db/schema";
 import type {
@@ -19,10 +21,21 @@ const inviteCols = {
   inviterName: users.name,
   expiresAt: invitations.expiresAt,
   createdAt: invitations.createdAt,
+  tokenSealed: invitations.tokenSealed,
 };
 
 const asStatus = (s: string): InvitationStatus => (s === "accepted" || s === "rejected" || s === "canceled" ? s : "pending");
-const asInvite = <T extends { role: string; status: string }>(r: T) => ({ ...r, role: asRole(r.role), status: asStatus(r.status) });
+const asInvite = <T extends { id: string; role: string; status: string; tokenSealed: string | null }>({ tokenSealed, ...r }: T) => ({
+  ...r,
+  role: asRole(r.role),
+  status: asStatus(r.status),
+  linkToken: openToken(tokenSealed) ?? r.id,
+});
+
+function newLinkToken() {
+  const token = randomToken(32);
+  return { tokenHash: hashToken(token), tokenSealed: sealToken(token) };
+}
 
 export class DrizzleInvitationRepository implements InvitationRepository {
   constructor(private readonly db: Db) {}
@@ -30,7 +43,7 @@ export class DrizzleInvitationRepository implements InvitationRepository {
   async create(input: { orgId: string; email: string; role: OrgRole; inviterId: string; expiresAt: Date }): Promise<InvitationRecord> {
     const [row] = await this.db
       .insert(invitations)
-      .values({ id: authId(), organizationId: input.orgId, email: input.email.trim().toLowerCase(), role: input.role, status: "pending", inviterId: input.inviterId, expiresAt: input.expiresAt })
+      .values({ id: authId(), organizationId: input.orgId, email: input.email.trim().toLowerCase(), role: input.role, status: "pending", inviterId: input.inviterId, expiresAt: input.expiresAt, ...newLinkToken() })
       .returning({ id: invitations.id });
     return (await this.findInOrg(input.orgId, row.id))!;
   }
@@ -55,7 +68,17 @@ export class DrizzleInvitationRepository implements InvitationRepository {
     return row ? asInvite(row) : null;
   }
 
-  async findDetail(id: string): Promise<InvitationDetail | null> {
+  /** `token` is the secret from the invite link. Invites made before link tokens existed are found by id. */
+  async findDetail(token: string): Promise<InvitationDetail | null> {
+    return this.detailWhere(or(eq(invitations.tokenHash, hashToken(token)), and(isNull(invitations.tokenHash), eq(invitations.id, token)))!);
+  }
+
+  /** By row id: only for server code that already holds a trusted invitation id. */
+  async findDetailById(id: string): Promise<InvitationDetail | null> {
+    return this.detailWhere(eq(invitations.id, id));
+  }
+
+  private async detailWhere(where: SQL): Promise<InvitationDetail | null> {
     const [row] = await this.db
       .select({
         ...inviteCols,
@@ -67,7 +90,7 @@ export class DrizzleInvitationRepository implements InvitationRepository {
       .from(invitations)
       .innerJoin(organizations, eq(organizations.id, invitations.organizationId))
       .leftJoin(users, eq(users.id, invitations.inviterId))
-      .where(eq(invitations.id, id))
+      .where(where)
       .limit(1);
     if (!row) return null;
     const { orgSuspendedAt, ...rest } = row;

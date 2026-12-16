@@ -37,8 +37,8 @@ If follow-up reminders are on, the person shows up on your home page when it's t
 
 ## Old links
 
-Emails sent before December 2026 may contain links that start with `/c/`. They still take people to the
-address that was saved, but nothing about the visit is recorded.
+Emails sent before December 2026 may contain links that start with `/c/`. Those links no longer work and
+return 404.
 
 ---
 
@@ -64,11 +64,9 @@ Without a `DATABASE_URL` the data is stored in the `.data` folder, so there's no
    - `DATABASE_URL`: the Neon connection string
    - `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`, `SUPERADMIN_NAME`: the platform admin account
    - `BETTER_AUTH_SECRET`: any long random text; `BETTER_AUTH_URL` and `APP_URL`: your app's address
-   - `SLACK_ENCRYPTION_KEY` (recommended): the key that encrypts the saved Slack links in the database. Make one with
-     `openssl rand -base64 32` (it must be 32 bytes, base64). If it isn't set, the key is derived from `BETTER_AUTH_SECRET`,
-     so **changing `BETTER_AUTH_SECRET` would make every saved Slack link unreadable** (people would have to paste them
-     again). Set `SLACK_ENCRYPTION_KEY` explicitly and keep it; changing it has the same effect. Links saved before
-     encryption existed are encrypted by the hourly cron run, or when they are next saved.
+   - `SLACK_ENCRYPTION_KEY` (required): the key that encrypts the saved Slack links in the database. Make one with
+     `openssl rand -base64 32` (it must be 32 bytes, base64). Keep it: changing it makes every saved Slack link
+     unreadable (people would have to paste them again).
 4. Click **Deploy**. Sign up, start your organization, then invite your team from **Team**.
 
 The platform admin account is created automatically when the app starts.
@@ -88,12 +86,12 @@ Each morning at 9:30 am India time, the app posts one message in each organizati
 
 - Next.js 15 (App Router, server actions) with [Drizzle ORM](https://orm.drizzle.team). The tables, indexes and types are in `src/db/schema.ts`.
 - Database: a normal Postgres server (Aiven, Supabase, RDS, ...) for any `DATABASE_URL`, `@neondatabase/serverless` for neon.tech, or [PGlite](https://pglite.dev) stored in `./.data` when `DATABASE_URL` is empty.
-- Changing the database: edit `src/db/schema.ts`, run `npm run db:generate`, and read the new file in `drizzle/`. The app applies pending files by itself the first time it starts (`src/db/index.ts`), so a running app costs one quick check per start. Write migrations so they are safe to run twice.
+- Changing the database: edit `src/db/schema.ts`, run `npm run db:generate`, and read the new file in `drizzle/`. Apply pending files with `npm run db:migrate` (locally and before each deploy); the app does not migrate by itself. Write migrations so they are safe to run twice.
 - A database made before Drizzle was added is recognised and adopted as it is: the first migration (`0000_baseline`) describes it and is skipped, then the later ones run.
 - Pages and server actions call services (`src/server/services`), which use the repositories (`src/server/repositories`). Only `src/server/repositories/drizzle/` touches the database, and every read and write is scoped to one organization.
 - Sign-in is [Better Auth](https://better-auth.com) (`src/server/auth/auth.ts`, endpoints at `/api/auth/*`).
-- No recipient activity is recorded. `GET /c/<token>/<n>` only redirects (302) to a URL saved for an older email, and writes nothing. New emails get no links.
-- Kept with older data but no longer written: the `open_events`, `click_events` and `links` tables (links are still read by `/c/`), the `open_count`, `maybe_count`, `click_count`, `first_open_at` and `last_open_at` columns on emails, and `last_ip` / `last_ip_at` on users. Older `opened`, `maybe` and `clicked` statuses are read as `sent`, and older `open` / `click` notices show as "Earlier activity".
+- No recipient activity is recorded. New emails get no links, and old `/c/` links return 404.
+- Kept with older data but no longer written: the `open_events`, `click_events` and `links` tables, the `open_count`, `maybe_count`, `click_count`, `first_open_at` and `last_open_at` columns on emails, and `last_ip` / `last_ip_at` on users. Older `opened`, `maybe` and `clicked` statuses are read as `sent`, and older `open` / `click` notices show as "Earlier activity".
 - Every page checks access on the server: members only see their own emails, and owners and admins can see everyone in their organization.
 - Backing up a live database: use `pg_dump` from the same major version as the server (for example `docker run postgres:18-alpine pg_dump ...`). Keep the file out of git; `.data` is already ignored.
 - Putting saved data into a new database: first start the app once with `SUPERADMIN_EMAIL` and `SUPERADMIN_PASSWORD` empty (it only builds the tables), stop it, load the data file with `psql`, then start it normally. Loading it into a database where the platform admin was already created will clash on that admin's email.

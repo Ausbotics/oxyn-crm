@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ConsentControls } from "@/components/consent/ConsentControls";
 import { getConsent } from "@/lib/consent-server";
+import "../styles/legal.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Cookies · OxynCRM" };
@@ -46,9 +47,9 @@ export default async function CookiesPage() {
             {ROWS.map((r) => (
               <tr key={r.name}>
                 <th scope="row"><code>{r.name}</code></th>
-                <td>{r.kind}</td>
-                <td>{r.why}</td>
-                <td>{r.howLong}</td>
+                <td data-label="Kind">{r.kind}</td>
+                <td data-label="What it is for">{r.why}</td>
+                <td data-label="How long">{r.howLong}</td>
               </tr>
             ))}
           </tbody>

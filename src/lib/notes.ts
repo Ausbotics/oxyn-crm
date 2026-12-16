@@ -1,6 +1,7 @@
 import { normaliseUrl } from "./format";
 
-const COMMON_ENDINGS = "com|in|co|io|org|net|app|dev|ai|me|info|biz|uk|us|ca|au|de|fr|sg|ae";
+const COMMON_ENDINGS =
+  "com|in|co|io|org|net|app|dev|ai|me|info|biz|uk|us|ca|au|de|fr|sg|ae";
 const LINK = new RegExp(
   `\\[[^\\]]*\\]\\(([^)\\s]+)\\)|(https?:\\/\\/[^\\s<>()\\]]+)|(?<![@\\w./-])((?:www\\.)?[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:${COMMON_ENDINGS})(?![a-z0-9-])(?:\\/[^\\s<>()\\]]*)?)`,
   "gi",

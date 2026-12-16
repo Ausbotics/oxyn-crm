@@ -77,7 +77,24 @@ export function asNotes(subject: string, body: string): string {
   return s && b ? `${s}\n\n${b}` : s || b;
 }
 
-export type TemplateInput = { name: string; subject: string; body: string };
+/** Where in a lead's sequence a template is meant to go, in order. */
+export const TEMPLATE_TYPES = [
+  { key: "initiate", label: "Initiate" },
+  { key: "follow-up-1", label: "Follow-up 1" },
+  { key: "follow-up-2", label: "Follow-up 2" },
+  { key: "follow-up-3", label: "Follow-up 3" },
+  { key: "close", label: "Close" },
+] as const;
+export type TemplateType = (typeof TEMPLATE_TYPES)[number]["key"];
+export const DEFAULT_TEMPLATE_TYPE: TemplateType = "initiate";
+export const isTemplateType = (v: unknown): v is TemplateType => TEMPLATE_TYPES.some((t) => t.key === v);
+export const templateTypeLabel = (v: string) => TEMPLATE_TYPES.find((t) => t.key === v)?.label ?? v;
+export const templateTypeOrder = (v: string) => {
+  const i = TEMPLATE_TYPES.findIndex((t) => t.key === v);
+  return i < 0 ? TEMPLATE_TYPES.length : i;
+};
+
+export type TemplateInput = { name: string; type: TemplateType; subject: string; body: string };
 export type TemplateRecord = TemplateInput & {
   id: string;
   createdBy: string | null;
@@ -87,6 +104,7 @@ export type TemplateRecord = TemplateInput & {
 
 export function cleanTemplate(raw: {
   name?: unknown;
+  type?: unknown;
   subject?: unknown;
   body?: unknown;
 }): { ok: true; value: TemplateInput } | { ok: false; error: string } {
@@ -96,6 +114,9 @@ export function cleanTemplate(raw: {
   const subject = str(raw.subject).trim();
   const body = str(raw.body).trim();
   if (!name) return { ok: false, error: "Give the template a name." };
+  const rawType = str(raw.type).trim();
+  const type = rawType === "" ? DEFAULT_TEMPLATE_TYPE : rawType;
+  if (!isTemplateType(type)) return { ok: false, error: "Choose a type: Initiate, Follow-up 1, 2 or 3, or Close." };
   if (name.length > MAX_TEMPLATE_NAME)
     return {
       ok: false,
@@ -115,5 +136,5 @@ export function cleanTemplate(raw: {
       ok: false,
       error: `Keep the text under ${MAX_TEMPLATE_BODY.toLocaleString("en")} characters.`,
     };
-  return { ok: true, value: { name, subject, body } };
+  return { ok: true, value: { name, type, subject, body } };
 }

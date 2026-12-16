@@ -4,6 +4,7 @@
 .tt-sent.sm-root { align-items: flex-start; max-width: none; width: auto; gap: 6px; }
 .tt-send-form { flex-direction: column; align-items: flex-start; gap: 8px; }
 .tt-error { margin: 0; font-size: 13px; color: var(--a-red); }
+.tt-send-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
 .tt-enter { animation: tt-rise 320ms var(--cel-out) both; }
 
 .tt-copy { position: relative; overflow: visible; gap: 8px; }

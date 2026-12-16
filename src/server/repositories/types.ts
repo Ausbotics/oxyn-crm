@@ -1,8 +1,21 @@
-import type { AuditRepository, InvitationRepository, MemberRepository, OrganizationRepository, PlatformUserRepository, UserRepository } from "./contracts/core";
-import type { RateLimitRepository, ResetLinkRepository } from "./contracts/auth";
+import type {
+  AuditRepository,
+  InvitationRepository,
+  MemberRepository,
+  OrganizationRepository,
+  PlatformUserRepository,
+  UserRepository,
+} from "./contracts/core";
+import type {
+  RateLimitRepository,
+  ResetLinkRepository,
+} from "./contracts/auth";
 import type { CampaignRepository } from "./contracts/campaign";
+import type { CompanyRepository } from "./contracts/company";
+import type { OutreachRepository } from "./contracts/outreach";
 import type { GoalRepository } from "./contracts/goal";
 import type { ReportRepository } from "./contracts/report";
+import type { CelebrationSeenRepository, MaintenanceRepository, PersonalDataRepository } from "./contracts/compliance";
 import type { EmailRepository } from "./contracts/email";
 import type { InteractionRepository } from "./contracts/interaction";
 import type { InsightsRepository } from "./contracts/insights";
@@ -12,6 +25,8 @@ import type { ShareRepository } from "./contracts/share";
 import type { PaymentRecordStore } from "@/server/payments/gateway";
 import type { StatsRepository } from "./contracts/stats";
 import type { TemplateRepository } from "./contracts/template";
+import type { EmailDraftRepository } from "./contracts/email-draft";
+import type { AccessLinkRepository } from "./contracts/access-link";
 
 export interface Repositories {
   users: UserRepository;
@@ -22,6 +37,8 @@ export interface Repositories {
   invitations: InvitationRepository;
   emails: EmailRepository;
   leads: LeadRepository;
+  companies: CompanyRepository;
+  outreach: OutreachRepository;
   stats: StatsRepository;
   insights: InsightsRepository;
   notifications: NotificationRepository;
@@ -29,9 +46,14 @@ export interface Repositories {
   resetLinks: ResetLinkRepository;
   rateLimits: RateLimitRepository;
   templates: TemplateRepository;
+  emailDrafts: EmailDraftRepository;
   payments: PaymentRecordStore;
   interactions: InteractionRepository;
+  accessLinks: AccessLinkRepository;
   campaigns: CampaignRepository;
   goals: GoalRepository;
   reports: ReportRepository;
+  personalData: PersonalDataRepository;
+  maintenance: MaintenanceRepository;
+  celebrationsSeen: CelebrationSeenRepository;
 }

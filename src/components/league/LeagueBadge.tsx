@@ -3,10 +3,10 @@ import { leagueFor } from "@/lib/game";
 
 export type LeagueBadgeState = "reached" | "passed" | "next" | "later";
 
-const SHIELD = "M8 10 Q24 2 40 10 V30 Q40 44 24 52 Q8 44 8 30 Z";
+const SHIELD = "M24 4.5 C31 4.5 36.5 6 40 8.2 C41.6 9.3 42 11 42 13 V28 C42 42 34 53.5 24 53.5 C14 53.5 6 42 6 28 V13 C6 11 6.4 9.3 8 8.2 C11.5 6 17 4.5 24 4.5 Z";
 /** The shield split down the middle, for a lit left face and a shaded right face. */
-const SHIELD_LEFT = "M24 6 Q16 6 8 10 V30 Q8 44 24 52 Z";
-const SHIELD_RIGHT = "M24 6 Q32 6 40 10 V30 Q40 44 24 52 Z";
+const SHIELD_LEFT = "M24 4.5 C17 4.5 11.5 6 8 8.2 C6.4 9.3 6 11 6 13 V28 C6 42 14 53.5 24 53.5 Z";
+const SHIELD_RIGHT = "M24 4.5 C31 4.5 36.5 6 40 8.2 C41.6 9.3 42 11 42 13 V28 C42 42 34 53.5 24 53.5 Z";
 /** Below this size the fine detail turns to noise, so small badges stay flat. */
 const DETAIL_FROM = 28;
 
@@ -186,13 +186,13 @@ function Wings({ fill, light, detail }: { fill: string; light: string; detail: b
   return (
     <g>
       <g fill={fill}>
-        <path d="M8 16 L-1 12 L1 21 L-1 26 L8 27 Z" />
-        <path d="M40 16 L49 12 L47 21 L49 26 L40 27 Z" />
+        <path d="M6.5 15 C3 13.5 0 13 -2 12.5 C-.5 16 0 18 -.2 21 C0 23 -1 24.5 -2 26 C1 26 4 26.5 6.5 27 Z" />
+        <path d="M41.5 15 C45 13.5 48 13 50 12.5 C48.5 16 48 18 48.2 21 C48 23 49 24.5 50 26 C47 26 44 26.5 41.5 27 Z" />
       </g>
       {detail && (
         <g fill="none" stroke={light} strokeWidth=".6" strokeLinecap="round" opacity=".7">
-          <path d="M7.5 18.5 L1.5 15.5 M7.5 21.5 L2.6 21 M7.5 24.5 L1.6 25" />
-          <path d="M40.5 18.5 L46.5 15.5 M40.5 21.5 L45.4 21 M40.5 24.5 L46.4 25" />
+          <path d="M5.8 18.5 L0 16 M5.8 21.5 L1 21 M5.8 24.5 L.2 24.8" />
+          <path d="M42.2 18.5 L48 16 M42.2 21.5 L47 21 M42.2 24.5 L47.8 24.8" />
         </g>
       )}
     </g>
@@ -204,7 +204,7 @@ const RIVETED = new Set(["bronze", "silver", "gold", "master", "champion"]);
 
 export function LeagueBadge({
   level,
-  size = 40,
+  size = 34,
   showTier = true,
   state = "reached",
   decorative = false,
@@ -222,37 +222,37 @@ export function LeagueBadge({
   const light = `var(--lg-${id}-light)`;
   const detail = size >= DETAIL_FROM;
   const pips = showTier && L.tier > 0 ? L.tier : 0;
-  const h = pips ? 62 : 56;
+  const h = pips ? 63 : 57;
   return (
     <span className="lg-badge" data-state={state} style={{ width: size }} {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": L.name })}>
       <svg viewBox={`-4 0 56 ${h}`} focusable="false">
         {id === "gold" && <Wings fill={edge} light={light} detail={detail} />}
         <path d={SHIELD} fill={edge} />
-        {detail && <path d="M8.6 10.4 Q24 2.8 39.4 10.4" fill="none" stroke="rgba(255,255,255,.35)" strokeWidth=".7" strokeLinecap="round" />}
+        {detail && <path d="M9.5 9.6 C14 7.2 19 6.2 24 6.2 C29 6.2 34 7.2 38.5 9.6" fill="none" stroke="rgba(255,255,255,.35)" strokeWidth=".7" strokeLinecap="round" />}
         {detail && RIVETED.has(id) && (
           <g fill={light}>
-            <circle cx="10.2" cy="11.6" r=".95" />
-            <circle cx="37.8" cy="11.6" r=".95" />
-            <circle cx="9.9" cy="30" r=".8" />
-            <circle cx="38.1" cy="30" r=".8" />
+            <circle cx="6.9" cy="14" r=".6" />
+            <circle cx="41.1" cy="14" r=".6" />
+            <circle cx="6.7" cy="28" r=".55" />
+            <circle cx="41.3" cy="28" r=".55" />
           </g>
         )}
-        <g transform="translate(24 28) scale(.86) translate(-24 -28)">
+        <g transform="translate(24 28) scale(.93) translate(-24 -28)">
           <path d={SHIELD} fill={main} />
           {detail && (
             <g>
               <path d={SHIELD_LEFT} fill="rgba(255,255,255,.1)" />
               <path d={SHIELD_RIGHT} fill="rgba(0,0,0,.1)" />
-              <path d={SHIELD} fill="none" stroke="rgba(0,0,0,.2)" strokeWidth=".8" />
-              <path d="M24 7 V50" stroke="rgba(255,255,255,.14)" strokeWidth=".6" />
-              <ellipse cx="14.5" cy="15.5" rx="2.6" ry="1.1" transform="rotate(-28 14.5 15.5)" fill="rgba(255,255,255,.4)" />
+              <path d={SHIELD} fill="none" stroke="rgba(0,0,0,.18)" strokeWidth=".5" />
+              <path d="M24 6.5 V52" stroke="rgba(255,255,255,.14)" strokeWidth=".6" />
+              <ellipse cx="13" cy="16" rx="2.6" ry="1.1" transform="rotate(-28 13 16)" fill="rgba(255,255,255,.4)" />
             </g>
           )}
-          <path d="M9 11.2 Q24 4 39 11.2" fill="none" stroke={light} strokeWidth="1" strokeLinecap="round" opacity=".85" />
+          <path d="M8.5 11 C13.5 8.4 19 7.6 24 7.6 C29 7.6 34.5 8.4 39.5 11" fill="none" stroke={light} strokeWidth="1" strokeLinecap="round" opacity=".85" />
           {FACES[id]?.({ main, light, edge }, detail) ?? null}
         </g>
         {Array.from({ length: pips }).map((_, i) => (
-          <rect key={i} x={24 - (pips * 7 - 2) / 2 + i * 7} y="56" width="5" height="2.4" rx="1.2" fill={edge} />
+          <rect key={i} x={24 - (pips * 8 - 2) / 2 + i * 8} y="56.5" width="5" height="2.4" rx="1.2" fill={edge} />
         ))}
       </svg>
     </span>

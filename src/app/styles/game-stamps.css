@@ -70,6 +70,14 @@
   .st-faint { width: 25%; }
 }
 
+/* Touch screens have no hover, so the "how to earn it" line stays visible instead of living in a tooltip. */
+@media (hover: none) {
+  @container (max-width: 459px) {
+    .st-tile .st-how { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; white-space: normal; font-size: var(--fs-micro); }
+    .st-tile[data-tip]::after { display: none; }
+  }
+}
+
 .st-press { display: block; width: 44px; height: 44px; animation: st-press 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .st-press .st-ring { stroke-dasharray: 100; animation: st-draw 420ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both; }
 @keyframes st-press {

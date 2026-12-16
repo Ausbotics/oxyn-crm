@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { service } from "@/server/services/base";
 import { UserSettingsService } from "@/server/services/user-settings.service";
 import { getAuth } from "@/server/auth/auth";
+import { getRepositories } from "@/server/repositories";
+import { logError } from "@/lib/log";
 import { limitAttempts } from "@/server/auth/rate-limit";
 import { requireUser } from "@/lib/auth";
 import { hasConsent } from "@/lib/consent-server";
@@ -14,6 +16,7 @@ import { THEME_COOKIE } from "@/lib/theme";
 import { settingsSchema } from "@/lib/user-settings";
 import type { NotifyPrefs } from "@/domain/types";
 
+import { env } from "@/env";
 export type SettingsState = { error?: string; field?: string; saved?: number };
 
 export async function saveSettings(_prev: SettingsState, form: FormData): Promise<SettingsState> {
@@ -35,7 +38,7 @@ export async function completeOnboarding(form: FormData) {
   const jar = await cookies();
   if (!(await hasConsent("preferences"))) {
   } else if (theme === "light" || theme === "dark") {
-    jar.set(THEME_COOKIE, theme, { path: "/", maxAge: 31_536_000, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
+    jar.set(THEME_COOKIE, theme, { path: "/", maxAge: 31_536_000, sameSite: "lax", secure: env.isProd });
   } else {
     jar.delete(THEME_COOKIE);
   }
@@ -67,7 +70,12 @@ export async function saveProfile(_prev: ProfileState, form: FormData): Promise<
     if (await users.emailTaken(email, user.id)) return { error: "Someone else already uses that email address.", field: "email" };
   }
   await users.updateProfile(user.id, { name, email });
-  if (changingEmail) await (await getAuth()).api.revokeOtherSessions({ headers: await headers() }).catch((err) => console.error("[oxyn] could not sign out other sessions", err));
+  if (changingEmail) {
+    await (await getAuth()).api.revokeOtherSessions({ headers: await headers() }).catch((err) => logError("[oxyn] could not sign out other sessions", err));
+    await (await getRepositories()).audit
+      .record({ orgId: null, actorId: user.id, action: "auth.email_change", targetType: "user", targetId: user.id })
+      .catch((err) => logError("[oxyn] could not record the email change", err));
+  }
   revalidatePath("/", "layout");
   return { saved: Date.now() };
 }

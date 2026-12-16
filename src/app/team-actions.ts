@@ -5,14 +5,15 @@ import { headers } from "next/headers";
 import type { OrgRole } from "@/domain/types";
 import { requireUser, requireViewer } from "@/lib/auth";
 import { baseUrl } from "@/lib/request";
+import { logError } from "@/lib/log";
 import { ctxOf, service } from "@/server/services/base";
 import { TeamService } from "@/server/services/team.service";
 import { problem, text } from "./action-helpers";
 
 const asRole = (v: string): OrgRole | null => (v === "owner" || v === "admin" || v === "member" ? v : null);
 
-async function inviteLink(id: string) {
-  return `${baseUrl(await headers())}/invite/${id}`;
+async function inviteLink(token: string) {
+  return `${baseUrl(await headers())}/invite/${token}`;
 }
 
 export type InviteState = { error?: string; link?: string; email?: string; at?: number };
@@ -24,7 +25,7 @@ export async function inviteMember(_prev: InviteState, form: FormData): Promise<
   try {
     const inv = await (await service(TeamService)).invite(ctxOf(user), { email, role });
     revalidatePath("/team");
-    return { link: await inviteLink(inv.id), email: inv.email, at: Date.now() };
+    return { link: await inviteLink(inv.linkToken), email: inv.email, at: Date.now() };
   } catch (err) {
     return { ...problem(err, "could not invite"), email };
   }
@@ -35,7 +36,7 @@ export async function resendInvite(invitationId: string): Promise<InviteState> {
   try {
     const inv = await (await service(TeamService)).resend(ctxOf(user), invitationId);
     revalidatePath("/team");
-    return { link: await inviteLink(inv.id), email: inv.email, at: Date.now() };
+    return { link: await inviteLink(inv.linkToken), email: inv.email, at: Date.now() };
   } catch (err) {
     return problem(err, "could not renew invite");
   }
@@ -54,7 +55,7 @@ export async function cancelInvite(invitationId: string): Promise<{ error?: stri
 
 export async function inviteAccepted(invitationId: string): Promise<{ next: string }> {
   const viewer = await requireViewer();
-  await (await service(TeamService)).joined(viewer, invitationId).catch((err) => console.error("[oxyn] after joining", err));
+  await (await service(TeamService)).joined(viewer, invitationId).catch((err) => logError("[oxyn] after joining", err));
   return { next: viewer.onboardedAt ? "/" : "/onboarding" };
 }
 

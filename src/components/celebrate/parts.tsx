@@ -1,13 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 export function wantsCalm(calm?: boolean): boolean {
   if (calm) return true;
-  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }
 
-export function useCount(from: number, to: number, delay: number, duration: number, calm?: boolean): { value: number; landed: boolean } {
+export function useCount(
+  from: number,
+  to: number,
+  delay: number,
+  duration: number,
+  calm?: boolean,
+): { value: number; landed: boolean } {
   const [state, setState] = useState({ value: from, landed: false });
   useEffect(() => {
     if (wantsCalm(calm)) {
@@ -35,11 +52,31 @@ export function useCount(from: number, to: number, delay: number, duration: numb
   return state;
 }
 
-export function useCountUp(from: number, to: number, delay: number, duration: number, calm?: boolean): number {
+export function useCountUp(
+  from: number,
+  to: number,
+  delay: number,
+  duration: number,
+  calm?: boolean,
+): number {
   return useCount(from, to, delay, duration, calm).value;
 }
 
-export function Count({ from, to, delay, duration, calm, suffix }: { from: number; to: number; delay: number; duration: number; calm?: boolean; suffix?: string }) {
+export function Count({
+  from,
+  to,
+  delay,
+  duration,
+  calm,
+  suffix,
+}: {
+  from: number;
+  to: number;
+  delay: number;
+  duration: number;
+  calm?: boolean;
+  suffix?: string;
+}) {
   const { value, landed } = useCount(from, to, delay, duration, calm);
   return (
     <span className={`cel-count${landed ? " cel-landed" : ""}`}>
@@ -60,7 +97,13 @@ export function useAfter(ms: number, fn?: () => void) {
   }, [ms, !!fn]);
 }
 
-export function Announce({ text, delay = 120 }: { text: string; delay?: number }) {
+export function Announce({
+  text,
+  delay = 120,
+}: {
+  text: string;
+  delay?: number;
+}) {
   const [said, setSaid] = useState("");
   useEffect(() => {
     const t = window.setTimeout(() => setSaid(text), delay);
@@ -77,9 +120,11 @@ export function restartAnimations(el: HTMLElement | null) {
   if (!el || typeof el.getAnimations !== "function") return;
   const targets = new Set<HTMLElement>();
   for (const a of el.getAnimations({ subtree: true })) {
-    if (typeof CSSAnimation !== "undefined" && !(a instanceof CSSAnimation)) continue;
+    if (typeof CSSAnimation !== "undefined" && !(a instanceof CSSAnimation))
+      continue;
     const t = (a.effect as KeyframeEffect | null)?.target;
-    if (t instanceof HTMLElement || (t && "style" in t)) targets.add(t as HTMLElement);
+    if (t instanceof HTMLElement || (t && "style" in t))
+      targets.add(t as HTMLElement);
   }
   targets.forEach((t) => {
     t.style.animationName = "none";
@@ -90,17 +135,40 @@ export function restartAnimations(el: HTMLElement | null) {
   });
 }
 
-export function withReplay<P extends { play?: number }>(Inner: ComponentType<P>, name: string): ComponentType<P> {
+export function withReplay<P extends { play?: number }>(
+  Inner: ComponentType<P>,
+  name: string,
+): ComponentType<P> {
   const Wrapped = (props: P) => <Inner key={props.play ?? 0} {...props} />;
   Wrapped.displayName = name;
   return Wrapped;
 }
 
-export function Obj({ onReplay, className = "", style, children }: { onReplay?: () => void; className?: string; style?: CSSProperties; children: ReactNode }) {
+export function Obj({
+  onReplay,
+  className = "",
+  style,
+  children,
+}: {
+  onReplay?: () => void;
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
   return (
-    <span className={`cel-objwrap${onReplay ? " cel-objwrap-on" : ""}${className ? ` ${className}` : ""}`} style={style}>
+    <span
+      className={`cel-objwrap${onReplay ? " cel-objwrap-on" : ""}${className ? ` ${className}` : ""}`}
+      style={style}
+    >
       {children}
-      {onReplay && <button type="button" className="cel-obj" aria-label="Play again" onClick={onReplay} />}
+      {onReplay && (
+        <button
+          type="button"
+          className="cel-obj"
+          aria-label="Play again"
+          onClick={onReplay}
+        />
+      )}
     </span>
   );
 }
@@ -109,11 +177,29 @@ export function Shadow({ className = "" }: { className?: string }) {
   return <span className={`cel-shadow ${className}`} aria-hidden="true" />;
 }
 
-export type AvatarHue = "blue" | "green" | "orange" | "pink" | "purple" | "teal";
+export type AvatarHue =
+  | "blue"
+  | "green"
+  | "orange"
+  | "pink"
+  | "purple"
+  | "teal";
 
-export function Avatar({ name, hue, className = "" }: { name: string; hue: AvatarHue; className?: string }) {
+export function Avatar({
+  name,
+  hue,
+  className = "",
+}: {
+  name: string;
+  hue: AvatarHue;
+  className?: string;
+}) {
   return (
-    <span className={`a-avatar cel-av ${className}`} style={{ ["--a-fill" as string]: `var(--a-${hue})` }} aria-hidden="true">
+    <span
+      className={`a-avatar cel-av ${className}`}
+      style={{ ["--a-fill" as string]: `var(--a-${hue})` }}
+      aria-hidden="true"
+    >
       {name.trim().charAt(0).toUpperCase()}
     </span>
   );
@@ -141,13 +227,43 @@ const SPARKS = [
 
 export function Rays({ color, delay = 80 }: { color: string; delay?: number }) {
   return (
-    <span className="cel-burst" aria-hidden="true" style={{ ["--ray" as string]: color }}>
+    <span
+      className="cel-burst"
+      aria-hidden="true"
+      style={{ ["--ray" as string]: color }}
+    >
       {RAYS.map((r) => (
-        <span key={r.a} className="cel-ray" style={{ ["--r" as string]: `${r.a}deg`, ["--len" as string]: `${r.len}px`, ["--w" as string]: `${r.w}px`, animationDelay: `${delay + r.d}ms` }} />
+        <span
+          key={r.a}
+          className="cel-ray"
+          style={{
+            ["--r" as string]: `${r.a}deg`,
+            ["--len" as string]: `${r.len}px`,
+            ["--w" as string]: `${r.w}px`,
+            animationDelay: `${delay + r.d}ms`,
+          }}
+        />
       ))}
       {SPARKS.map((s, i) => (
-        <svg key={i} className="cel-spark" viewBox="0 0 8 8" width={s.s} height={s.s} focusable="false" style={{ left: s.x, top: s.y, marginLeft: -s.s / 2, marginTop: -s.s / 2, animationDelay: `${delay + 380 + s.d}ms` }}>
-          <path d="M4 0C4.4 2.6 5.4 3.6 8 4C5.4 4.4 4.4 5.4 4 8C3.6 5.4 2.6 4.4 0 4C2.6 3.6 3.6 2.6 4 0Z" fill="currentColor" />
+        <svg
+          key={i}
+          className="cel-spark"
+          viewBox="0 0 8 8"
+          width={s.s}
+          height={s.s}
+          focusable="false"
+          style={{
+            left: s.x,
+            top: s.y,
+            marginLeft: -s.s / 2,
+            marginTop: -s.s / 2,
+            animationDelay: `${delay + 380 + s.d}ms`,
+          }}
+        >
+          <path
+            d="M4 0C4.4 2.6 5.4 3.6 8 4C5.4 4.4 4.4 5.4 4 8C3.6 5.4 2.6 4.4 0 4C2.6 3.6 3.6 2.6 4 0Z"
+            fill="currentColor"
+          />
         </svg>
       ))}
     </span>

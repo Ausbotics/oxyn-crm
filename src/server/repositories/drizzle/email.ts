@@ -5,14 +5,12 @@ import { DrizzleFollowUps } from "./email-parts/follow-ups";
 import { DrizzleReplies } from "./email-parts/replies";
 import { DrizzleEmailLifecycle } from "./email-parts/lifecycle";
 import { DrizzleEmailReads } from "./email-parts/reads";
-import { DrizzleEmailTracking } from "./email-parts/tracking";
 
 export class DrizzleEmailRepository implements EmailRepository {
   private readonly composer: DrizzleEmailCompose;
   private readonly lifecycle: DrizzleEmailLifecycle;
   private readonly followUps: DrizzleFollowUps;
   private readonly replies: DrizzleReplies;
-  private readonly tracking: DrizzleEmailTracking;
   private readonly reads: DrizzleEmailReads;
 
   constructor(db: Db) {
@@ -20,7 +18,6 @@ export class DrizzleEmailRepository implements EmailRepository {
     this.lifecycle = new DrizzleEmailLifecycle(db);
     this.followUps = new DrizzleFollowUps(db);
     this.replies = new DrizzleReplies(db);
-    this.tracking = new DrizzleEmailTracking(db);
     this.reads = new DrizzleEmailReads(db);
   }
 
@@ -28,10 +25,11 @@ export class DrizzleEmailRepository implements EmailRepository {
   leadLock: EmailRepository["leadLock"] = (...a) => this.composer.leadLock(...a);
   createFollowUp: EmailRepository["createFollowUp"] = (...a) => this.composer.createFollowUp(...a);
   findOwnParent: EmailRepository["findOwnParent"] = (...a) => this.composer.findOwnParent(...a);
-  lastSentTo: EmailRepository["lastSentTo"] = (...a) => this.composer.lastSentTo(...a);
+  followableTo: EmailRepository["followableTo"] = (...a) => this.composer.followableTo(...a);
 
   markSent: EmailRepository["markSent"] = (...a) => this.lifecycle.markSent(...a);
   markNotSent: EmailRepository["markNotSent"] = (...a) => this.lifecycle.markNotSent(...a);
+  schedule: EmailRepository["schedule"] = (...a) => this.lifecycle.schedule(...a);
   delete: EmailRepository["delete"] = (...a) => this.lifecycle.delete(...a);
 
   setFollowUp: EmailRepository["setFollowUp"] = (...a) => this.followUps.setFollowUp(...a);
@@ -43,8 +41,6 @@ export class DrizzleEmailRepository implements EmailRepository {
 
   markReplied: EmailRepository["markReplied"] = (...a) => this.replies.markReplied(...a);
   clearReplied: EmailRepository["clearReplied"] = (...a) => this.replies.clearReplied(...a);
-
-  findLink: EmailRepository["findLink"] = (...a) => this.tracking.findLink(...a);
 
   detail: EmailRepository["detail"] = (...a) => this.reads.detail(...a);
   totals: EmailRepository["totals"] = (...a) => this.reads.totals(...a);

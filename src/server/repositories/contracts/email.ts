@@ -1,5 +1,5 @@
-export type { EmailStatus } from "@/domain/types";
-import type { EmailStatus } from "@/domain/types";
+export type { EmailStatus, EmailType } from "@/domain/types";
+import type { EmailStatus, EmailType } from "@/domain/types";
 export type FollowUpRule = "always";
 
 export type NewEmailInput = {
@@ -11,10 +11,15 @@ export type NewEmailInput = {
   label: string | null;
   notes: string | null;
   followUpIf: FollowUpRule | null;
+  /** Empty when the email was written outside the app. */
+  subject: string;
+  body: string;
 };
 
 export type NewFollowUpInput = {
   id: string;
+  /** Follow-up unless given: a close ends the chain. */
+  type?: "follow-up" | "close";
   token: string;
   ownerId: string;
   parentId: string;
@@ -22,6 +27,8 @@ export type NewFollowUpInput = {
   label: string | null;
   notes: string | null;
   followUpIf: FollowUpRule | null;
+  subject: string;
+  body: string;
 };
 
 export type LeadLock = {
@@ -32,9 +39,19 @@ export type LeadLock = {
   heldByName: string | null;
 };
 
-export type LastSentRecord = { id: string; step: number; name: string; subject: string | null };
+/**
+ * A sent initiate whose chain is still open. A follow-up logged for it goes after the chain's latest email
+ * (`tailId`, step `tailStep`).
+ */
+export type FollowableRecord = {
+  id: string;
+  name: string;
+  subject: string | null;
+  sentAt: Date;
+  tailId: string;
+  tailStep: number;
+};
 
-export type OldLinkTarget = { url: string };
 
 export type EmailListRow = {
   id: string;
@@ -45,6 +62,8 @@ export type EmailListRow = {
   sentAt: Date | null;
   forLead: boolean;
   step: number;
+  type: EmailType;
+  subject: string;
 };
 
 export type EmailListQuery = {
@@ -68,17 +87,29 @@ export type EmailRecord = {
   shareToken: string | null;
   notes: string | null;
   step: number;
+  type: EmailType;
+  /** The email this one follows on from; empty for an initiate. */
+  previousEmailId: string | null;
+  subject: string;
+  /** The text written in the app, without the signature; empty for an email logged from Gmail. */
+  body: string;
+  templateName: string | null;
   followUpAt: Date | null;
   followUpIf: FollowUpRule | null;
   followUpDoneAt: Date | null;
   repliedAt: Date | null;
+  /** When an unsent email is to be sent, if it was scheduled. */
+  scheduledTime: Date | null;
   createdAt: Date;
 };
 
 export type ChainStepRecord = {
   id: string;
   step: number;
+  type: EmailType;
+  previousEmailId: string | null;
   label: string | null;
+  subject: string;
   status: EmailStatus;
   sentAt: Date | null;
   forLead: boolean;
@@ -100,20 +131,29 @@ export type DueRecord = {
   name: string | null;
   subject: string | null;
   dueAt: Date;
+  /** The last email sent in the chain: a follow-up goes after it. */
+  parentId: string;
+  /** Its step. */
   step: number;
+  /** A follow-up already written after it and not yet sent. */
+  draftId: string | null;
 };
 
 export interface EmailComposer {
   create(orgId: string, n: NewEmailInput): Promise<boolean>;
   leadLock(orgId: string, by: { leadId: string | null; recipient: string }): Promise<LeadLock | null>;
   createFollowUp(orgId: string, n: NewFollowUpInput): Promise<boolean>;
-  findOwnParent(orgId: string, ownerId: string, parentId: string): Promise<{ sentAt: Date | null; recipient: string } | null>;
-  lastSentTo(orgId: string, ownerId: string, address: string): Promise<LastSentRecord | null>;
+  findOwnParent(orgId: string, ownerId: string, parentId: string): Promise<{ sentAt: Date | null; recipient: string; type: EmailType } | null>;
+  /** Your sent initiates to this address with an open chain, newest first. */
+  followableTo(orgId: string, ownerId: string, address: string): Promise<FollowableRecord[]>;
 }
 
 export interface EmailLifecycle {
-  markSent(orgId: string, emailId: string, ownerId: string | null): Promise<string[]>;
+  /** With `onlyDraft`, only an email still in draft is marked sent (so a second call changes nothing). */
+  markSent(orgId: string, emailId: string, ownerId: string | null, opts?: { onlyDraft?: boolean }): Promise<string[]>;
   markNotSent(orgId: string, emailId: string, ownerId: string | null): Promise<string[]>;
+  /** Sets or clears (null) when an unsent email is to be sent. False when it isn't an unsent email of the owner's. */
+  schedule(orgId: string, emailId: string, ownerId: string | null, when: Date | null): Promise<boolean>;
   delete(orgId: string, emailId: string, ownerId: string | null): Promise<boolean>;
 }
 
@@ -131,10 +171,6 @@ export interface EmailReplies {
   clearReplied(orgId: string, emailId: string, ownerId: string | null): Promise<boolean>;
 }
 
-export interface OldLinkForwarding {
-  findLink(token: string, position: number): Promise<OldLinkTarget | null>;
-}
-
 export interface EmailReads {
   detail(orgId: string, emailId: string): Promise<EmailDetailRecord | null>;
   totals(orgId: string, ownerId: string): Promise<EmailTotalsRecord>;
@@ -142,4 +178,4 @@ export interface EmailReads {
   list(orgId: string, ownerId: string, q: EmailListQuery): Promise<EmailListRow[]>;
 }
 
-export interface EmailRepository extends EmailComposer, EmailLifecycle, FollowUpStore, EmailReplies, OldLinkForwarding, EmailReads {}
+export interface EmailRepository extends EmailComposer, EmailLifecycle, FollowUpStore, EmailReplies, EmailReads {}

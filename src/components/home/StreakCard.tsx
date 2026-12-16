@@ -41,7 +41,7 @@ export function StreakCard({ times, streak, ready, now, risk }: { times: string[
         </>
       ) : (
       <p className="h-streak-note">
-        {!ready ? " " : sentToday ? "You have sent an email today. The streak is safe." : streak > 0 ? "Send one email today to keep it going." : "Send an email on a working day to start a streak."}
+        {!ready ? " " : sentToday ? "Sent today. Streak safe." : streak > 0 ? "Send one today to keep it." : "Send on a working day to start one."}
       </p>
       )}
     </section>

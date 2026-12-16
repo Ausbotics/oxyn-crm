@@ -11,7 +11,7 @@ import { GoalsForm } from "@/components/team/GoalsForm";
 import { GoalService } from "@/server/services/goal.service";
 import { OrgSettings } from "@/components/team/OrgSettings";
 import { When } from "@/components/When";
-import { Empty, Notice, PageHead, Stat, Stats, UpgradeNote } from "@/components/ui";
+import { CardHead, Empty, Notice, PageHead, Stat, Stats, UpgradeNote } from "@/components/ui";
 import { PlanService } from "@/server/plans/plan.service";
 import { planNeeded } from "@/server/plans/plans";
 import { TeamGuide } from "@/components/tour/PageGuides";
@@ -107,7 +107,7 @@ async function pendingFor(invites: Awaited<ReturnType<TeamService["listInvitatio
     email: i.email,
     role: i.role,
     inviterName: i.inviterName,
-    link: `${base}/invite/${i.id}`,
+    link: `${base}/invite/${i.linkToken}`,
     expiresAt: i.expiresAt.toISOString(),
     expired: i.expiresAt.getTime() < now,
     when: daysWord(i.expiresAt.getTime() - now),
@@ -143,14 +143,14 @@ function MembersTab({
         </Stats>
       </div>
       <section className="card members" aria-label="People in the organization" data-tour="team-members">
-        <div className="card-head">
-          <h2>People</h2>
-          <div className="members-head-right">
-            <Link href="/team?tab=invitations" className="btn btn-sm btn-primary" data-tour="team-invite-btn">
-              Invite someone
-            </Link>
-          </div>
-        </div>
+        <CardHead
+          title="People"
+          sub={members.length === 1 ? "Just you so far." : `${members.length} people in ${me.orgName}.`}
+        >
+          <Link href="/team?tab=invitations" className="btn btn-sm btn-primary" data-tour="team-invite-btn">
+            Invite someone
+          </Link>
+        </CardHead>
         <ul className="member-list">
           {members.map((m) => (
             <MemberRow
@@ -162,10 +162,9 @@ function MembersTab({
             />
           ))}
         </ul>
-        <p className="quiet-note">
-          {members.length === 1 ? "It's just you so far. Invite someone and they'll get their own results. " : ""}
-          Owners can do everything. Admins manage the team too. Members see their own emails and the leaderboard. Pausing someone stops them using this
-          organization until you turn them back on. Their other organizations keep working.
+        <p className="os-note">
+          <b>Owners</b> can do everything. <b>Admins</b> manage the team too. <b>Members</b> see their own emails and the leaderboard. Pausing someone stops
+          them using this organization until you turn them back on; their other organizations keep working.
         </p>
       </section>
     </>
@@ -183,27 +182,22 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
     <div className="org-area">
       <OrgSettings org={org} timeZones={timeZones()} />
       {goals && (
-        <section className="card" aria-label="Weekly goals">
-          <div className="card-head">
-            <h2>Weekly goals</h2>
-          </div>
-          <div className="card-pad">
-            {plan.has("goals") ? (
-              <GoalsForm org={goals.org} people={goals.people} />
-            ) : (
+        <section className="card" aria-labelledby="goals-title">
+          <CardHead id="goals-title" title="Weekly goals" sub="How much each person aims to do in a week, Monday to Sunday." />
+          {plan.has("goals") ? (
+            <GoalsForm org={goals.org} people={goals.people} />
+          ) : (
+            <div className="card-pad">
               <UpgradeNote manager>{planNeeded("goals")} Set a weekly target for emails, calls and meetings, for everyone or per person.</UpgradeNote>
-            )}
-          </div>
+            </div>
+          )}
         </section>
       )}
-      <section className="card" aria-label="Downloads">
-        <div className="card-head">
-          <h2>Download your data</h2>
-        </div>
+      <section className="card" aria-labelledby="dl-title">
+        <CardHead id="dl-title" title="Download your data" sub="Spreadsheet files (CSV) for backups, or before someone leaves. Each download is logged." />
         <div className="card-pad stack-sm">
-          <p className="small muted">Spreadsheet files (CSV) for backups, or before someone leaves. Each download is logged.</p>
           {!plan.has("leadCsv") && <UpgradeNote manager>{planNeeded("leadCsv")} Activities and payments can be downloaded on any plan.</UpgradeNote>}
-          <div className="slack-actions">
+          <div className="dl-list">
             {plan.has("leadCsv") && (
               <a className="a-btn a-btn-ghost a-btn-sm" href="/api/export/leads" download>
                 Leads
@@ -219,16 +213,16 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
         </div>
       </section>
       <section className="card org-slack" aria-label="Slack reminders" data-tour="org-slack-card">
-        <div className="card-head">
-          <h2>Slack reminders</h2>
-          <span className={`slack-status${slackOn ? " is-on" : ""}`}>{slackOn ? "Connected" : "Not set up yet"}</span>
-        </div>
+        <CardHead
+          title="Slack reminders"
+          sub={slackOn ? "Morning list of due follow-ups, plus a Monday summary for owners and admins." : "Add a webhook link under Slack in the Organization card above."}
+        >
+          <span className={`os-count ${slackOn ? "is-on" : "is-off"}`}>{slackOn ? "Connected" : "Not set up"}</span>
+        </CardHead>
         <div className="card-pad stack-sm">
           {plan.has("slackMorning") ? (
-          <p className="small muted">
-            {slackOn
-              ? "Every morning, one message in your team channel lists the follow-ups that are due, and on Mondays owners and admins get last week's summary. Send a test to check it reaches the right channel."
-              : "Paste your Slack link in the form above and save. Then send a test message to check it reaches your channel."}
+          <p className="hint">
+            {slackOn ? "Send a test to check messages reach the right channel." : "Once it's saved, you can send a test message from here."}
           </p>
           ) : (
             <UpgradeNote manager>{planNeeded("slackMorning")} In-app reminders keep working on every plan.</UpgradeNote>
@@ -268,10 +262,7 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
 function ActivityTab({ entries }: { entries: Awaited<ReturnType<TeamService["activity"]>> }) {
   return (
     <section className="card" aria-labelledby="activity-title" data-tour="team-activity">
-      <div className="card-head">
-        <h2 id="activity-title">Activity</h2>
-        <span className="aside">Team changes, invites and settings, newest first</span>
-      </div>
+      <CardHead id="activity-title" title="Activity" sub="Team changes, invites and settings, newest first." />
       {entries.length === 0 ? (
         <Empty small title="Nothing yet">Changes to the team and settings will show up here.</Empty>
       ) : (

@@ -16,8 +16,6 @@ export const userCols = {
   active: users.active,
   createdAt: users.createdAt,
   onboardedAt: users.onboardedAt,
-  lastIp: users.lastIp,
-  lastIpAt: users.lastIpAt,
   seenGuides: users.seenGuides,
   notifyPrefs: users.notifyPrefs,
 };

@@ -4,7 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import { cancelInvite, resendInvite } from "@/app/team-actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { PendingLabel } from "@/components/SubmitButton";
-import { Empty } from "@/components/ui";
+import { CardHead, Empty } from "@/components/ui";
 import { InviteNotice } from "./InviteNotice";
 
 export type PendingInvite = {
@@ -53,22 +53,27 @@ export function InviteList({ invites }: { invites: PendingInvite[] }) {
         </div>
       )}
       <section className="card" aria-labelledby="pending-title" data-tour="invite-list">
-        <div className="card-head">
-          <h2 id="pending-title">Waiting to join</h2>
-          <span className="aside">{shown.length === 0 ? "Nobody" : `${shown.length} ${shown.length === 1 ? "invite" : "invites"}`}</span>
-        </div>
+        <CardHead id="pending-title" title="Waiting to join" sub="Invite links work for 7 days. Make a new one if it runs out.">
+          <span className="os-count">{shown.length === 0 ? "None" : `${shown.length} open`}</span>
+        </CardHead>
         {shown.length === 0 ? (
-          <Empty small title="No open invites">When you invite someone, they show up here until they join.</Empty>
+          <Empty small title="No open invites">
+            When you invite someone, they show up here until they join.
+          </Empty>
         ) : (
           <ul className="invite-list">
             {shown.map((i) => (
               <li key={i.id} className={`invite-row${i.expired ? " is-expired" : ""}`}>
-                <div className="invite-who">
-                  <b title={i.email}>{i.email}</b>
-                  <span>
-                    {ROLE_LABEL[i.role]}
-                    {i.inviterName ? ` · invited by ${i.inviterName}` : ""} · <span className={i.expired ? "invite-late" : undefined}>{i.when}</span>
-                  </span>
+                <div className="invite-who-wrap">
+                  <span className="invite-av" aria-hidden="true">{i.email.charAt(0)}</span>
+                  <div className="invite-who">
+                    <b title={i.email}>{i.email}</b>
+                    <span>
+                      <span className="invite-role">{ROLE_LABEL[i.role]}</span>
+                      {i.inviterName ? ` invited by ${i.inviterName} · ` : " "}
+                      <span className={i.expired ? "invite-late" : undefined}>{i.when}</span>
+                    </span>
+                  </div>
                 </div>
                 <div className="invite-acts" data-tour="invite-acts">
                   {!i.expired && (

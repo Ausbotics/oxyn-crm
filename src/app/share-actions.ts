@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { baseUrl } from "@/lib/request";
 import { ctxOf, service } from "@/server/services/base";
 import { ShareService, type Expiry, type ShareState } from "@/server/services/share.service";
+import { logError } from "@/lib/log";
 
 export type ShareReply<T = unknown> = ({ ok: true } & T) | { ok: false; message: string };
 
@@ -20,7 +21,7 @@ async function run<T>(kind: string, fn: (s: ShareService, ctx: ReturnType<typeof
   try {
     return await fn(await service(ShareService), ctxOf(user), k);
   } catch (err) {
-    console.error("[oxyn] share action failed", err);
+    logError("[oxyn] share action failed", err);
     return BAD;
   }
 }
@@ -59,7 +60,7 @@ export async function revokeShare(shareId: string): Promise<ShareReply> {
     revalidatePath("/shares");
     return r;
   } catch (err) {
-    console.error("[oxyn] revoke failed", err);
+    logError("[oxyn] revoke failed", err);
     return BAD;
   }
 }

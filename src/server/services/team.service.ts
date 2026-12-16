@@ -198,7 +198,7 @@ export class TeamService {
   }
 
   async joined(person: { id: string; name: string; email: string }, invitationId: string): Promise<{ orgId: string } | null> {
-    const inv = await this.repos.invitations.findDetail(invitationId);
+    const inv = await this.repos.invitations.findDetailById(invitationId);
     if (!inv || inv.status !== "accepted" || inv.email.toLowerCase() !== person.email.toLowerCase()) return null;
     const m = await this.repos.members.find(inv.orgId, person.id);
     if (!m) return null;

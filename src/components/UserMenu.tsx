@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { IconCreditCard, IconLogout, IconSettings, IconShieldLock, IconUser } from "@tabler/icons-react";
 import { LeagueBadge } from "@/components/league/LeagueBadge";
 import { leagueFor } from "@/lib/game";
 import { hueStyle, prizeFor } from "@/components/game/LevelPrize";
@@ -13,6 +14,8 @@ import { Avatar } from "./ui";
 import { SubmitButton } from "./SubmitButton";
 
 export type MenuLevel = Level;
+
+const ic = { size: 17, stroke: 1.7, "aria-hidden": true } as const;
 
 export function UserMenu({
   name,
@@ -103,10 +106,9 @@ export function UserMenu({
         </div>
         <Link href="/profile" className="pop-game" onClick={close}>
           <span className="pop-game-top">
-            <LeagueBadge level={level.level} size={30} decorative />
-            <b>
-              {league.name}
-            </b>
+            <LeagueBadge level={level.level} size={24} showTier={false} decorative />
+            <b>{league.name}</b>
+            <span className="pop-game-sub num">{level.toGo.toLocaleString("en-US")} to go</span>
           </span>
           <span
             className="pop-line"
@@ -118,32 +120,46 @@ export function UserMenu({
             aria-valuetext={`${toGo} to ${goal}`}
           >
             <span className="lv-track">{level.progress > 0 && <span className="lv-fill" style={{ width: `${(level.progress * 100).toFixed(2)}%` }} />}</span>
-            <LeagueBadge level={level.level + 1} size={22} showTier={false} state="next" decorative />
           </span>
-          <span className="pop-game-sub num">
-            {toGo} to {goal}
-          </span>
-          <span className="pop-game-link">Your profile, prizes and stamps</span>
+        </Link>
+        <hr />
+        <Link href="/profile" className="pop-item" onClick={close}>
+          <IconUser {...ic} />
+          Profile
         </Link>
         <Link href="/settings" className="pop-item" onClick={close}>
+          <IconSettings {...ic} />
           Settings
         </Link>
+        {admin && (
+          <Link href="/billing" className="pop-item" onClick={close}>
+            <IconCreditCard {...ic} />
+            Billing
+          </Link>
+        )}
         {superAdmin && (
           <Link href="/admin" className="pop-item" onClick={close}>
+            <IconShieldLock {...ic} />
             Platform admin
           </Link>
         )}
-        <span className="pop-label" id={labelId}>Appearance</span>
-        <div className="segmented theme-toggle" role="group" aria-labelledby={labelId}>
-          {THEME_OPTIONS.map((o) => (
-            <button key={o.value} type="button" aria-pressed={theme === o.value} onClick={() => pickTheme(o.value)}>
-              {o.label}
-            </button>
-          ))}
+        <hr />
+        <div className="pop-row">
+          <span className="pop-label" id={labelId}>
+            Appearance
+          </span>
+          <div className="segmented theme-toggle" role="group" aria-labelledby={labelId}>
+            {THEME_OPTIONS.map((o) => (
+              <button key={o.value} type="button" aria-pressed={theme === o.value} onClick={() => pickTheme(o.value)}>
+                {o.label}
+              </button>
+            ))}
+          </div>
         </div>
         <hr />
         <form action={logout}>
           <SubmitButton className="pop-item" pendingText="Signing out…">
+            <IconLogout {...ic} />
             Sign out
           </SubmitButton>
         </form>

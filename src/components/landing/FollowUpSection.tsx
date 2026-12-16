@@ -1,7 +1,7 @@
 import { BRAND } from "./content";
 import { BrandMark } from "@/components/BrandMark";
 import { ExampleNote } from "./MockParts";
-import { DitherFollowUp } from "./DitherFollowUp";
+import { Ink } from "./Ink";
 
 const DUE = [
   { who: "Hana Tanaka", subject: "Quick intro from Northwind", due: "due today" },
@@ -110,7 +110,6 @@ export function FollowUpSection() {
           </figcaption>
         </figure>
         <div className="ld-follow-copy">
-          <DitherFollowUp />
           <h2 id="follow-title" className="ld-h2">
             Every morning, a short list of who to write to.
           </h2>
@@ -119,6 +118,7 @@ export function FollowUpSection() {
             list arrives in your Slack channel each morning.
           </p>
           <p className="ld-body">Not the right day? Snooze it for 1 day or 3, or mark it done.</p>
+          <Ink name="notifications" className="ld-ink-follow" />
         </div>
       </div>
     </section>
