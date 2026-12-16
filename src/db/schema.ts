@@ -132,6 +132,10 @@ export const organizations = pgTable("organizations", {
   metadata: text("metadata"),
   createdAt: ts("created_at").notNull().defaultNow(),
   slackWebhookUrl: text("slack_webhook_url"),
+  // Set by "Add to Slack" (OAuth); empty for a link pasted by hand.
+  slackTeamName: text("slack_team_name"),
+  slackChannel: text("slack_channel"),
+  slackConfigUrl: text("slack_config_url"),
   goalActivities: integer("goal_activities"),
   goalMeetings: integer("goal_meetings"),
   timezone: text("timezone").notNull().default("Asia/Kolkata"),
