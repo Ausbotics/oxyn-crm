@@ -20,6 +20,7 @@ import { databaseRateLimit } from "./rate-limit";
 import { deliverResetLink, dropResetLinks } from "./reset-links";
 import { beforeSessionCreate } from "./session-rules";
 import { ensureSuperAdmin } from "./super-admin";
+import { mcpOAuthPlugins } from "./mcp-oauth";
 import { PlanService } from "@/server/plans/plan.service";
 import { TERMS_VERSION } from "@/lib/legal";
 import { clientIp } from "@/lib/request";
@@ -80,6 +81,14 @@ function build(db: Db, repos: Repositories) {
         organization: schema.organizations,
         member: schema.members,
         invitation: schema.invitations,
+        jwks: schema.authJwks,
+        oauthClient: schema.oauthClients,
+        oauthResource: schema.oauthResources,
+        oauthClientResource: schema.oauthClientResources,
+        oauthRefreshToken: schema.oauthRefreshTokens,
+        oauthAccessToken: schema.oauthAccessTokens,
+        oauthConsent: schema.oauthConsents,
+        oauthClientAssertion: schema.oauthClientAssertions,
       },
     }),
     emailAndPassword: {
@@ -243,6 +252,7 @@ function build(db: Db, repos: Repositories) {
         defaultRole: "user",
         adminRoles: ["superadmin"],
       }),
+      ...mcpOAuthPlugins(repos),
       nextCookies(),
     ],
   });
@@ -250,10 +260,14 @@ function build(db: Db, repos: Repositories) {
 
 export type Auth = ReturnType<typeof build>;
 
-const g = globalThis as unknown as { __oxynAuth?: Promise<Auth> };
+const g = globalThis as unknown as { __oxynAuth?: Promise<Auth>; __oxynAuthKey?: string };
 
 export function getAuth(): Promise<Auth> {
-  if (!g.__oxynAuth) {
+  // Rebuild when the address or secret changes (an edited .env in dev), instead of keeping a stale instance.
+  const { baseURL, secret } = env.auth;
+  const key = `${baseURL}|${secret}`;
+  if (!g.__oxynAuth || g.__oxynAuthKey !== key) {
+    g.__oxynAuthKey = key;
     g.__oxynAuth = (async () => {
       const repos = await getRepositories();
       const auth = build(db, repos);

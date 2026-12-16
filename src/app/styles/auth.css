@@ -209,3 +209,29 @@
 .ls-next li::before { content: counter(step); grid-row: span 2; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-3); line-height: 1.5; }
 .ls-next b { font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.5; }
 .ls-next span { font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+
+/* Consent screen for connecting an agent over MCP (src/app/oauth/consent). */
+.consent-facts { display: grid; gap: 10px; margin: 0; }
+.consent-facts > div { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; }
+.consent-facts dt { color: var(--ink-3); font-size: 13px; }
+.consent-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.consent-org { display: flex; gap: 8px; }
+.consent-org .input { flex: 1; min-width: 0; }
+.consent-actions { display: flex; gap: 8px; }
+.consent-actions .btn { flex: 1; }
+@media (max-width: 480px) { .consent-facts > div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Settings → Connected agents. */
+.agent-list { list-style: none; margin: 0; padding: 0; }
+.agent-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--line, rgba(127, 127, 127, 0.2)); }
+.agent-row:first-child { border-top: 0; }
+.agent-main { display: grid; gap: 2px; min-width: 0; }
+.agent-main b { overflow-wrap: anywhere; font-weight: 500; }
+
+/* Settings → Agents → Connect an agent. */
+.connect-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.connect-row .input { flex: 1; min-width: 0; }
+.connect-code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 8px 10px; border-radius: 8px; background: var(--sunken, rgba(127, 127, 127, 0.12)); font-size: 13px; }
+.connect-steps { display: grid; gap: 14px; margin: 0; }
+.connect-steps dt { font-weight: 500; margin-bottom: 4px; }
+.connect-steps dd { margin: 0; display: grid; gap: 6px; color: var(--ink-2, inherit); }

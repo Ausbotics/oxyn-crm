@@ -6,6 +6,12 @@ import { GuidesSection, LeaveOrg } from "@/components/settings/GuidesAndDanger";
 import { DeleteMyAccount, DownloadMyData } from "@/components/settings/YourData";
 import { NotifyPrefsForm } from "@/components/settings/NotifyPrefsForm";
 import { PersonalSlackForm } from "@/components/settings/PersonalSlackForm";
+import { ConnectedAgents } from "@/components/settings/ConnectedAgents";
+import { ConnectAgent } from "@/components/settings/ConnectAgent";
+import { PlanService } from "@/server/plans/plan.service";
+import { planNeeded } from "@/server/plans/plans";
+import { mcpResource } from "@/server/auth/mcp-oauth";
+import { ConnectedAgentService } from "@/server/services/connected-agent.service";
 import { ProfileSection } from "@/components/settings/ProfileSection";
 import { SettingsTabs } from "@/components/settings/SettingsTabs";
 import { PageHead } from "@/components/ui";
@@ -26,7 +32,11 @@ export default async function SettingsPage() {
     cookies(),
     service(TeamService).then((s) => s.countOwners(me.orgId)),
   ]);
-  const slackSet = await service(PersonalSlackService).then((s) => s.isSet({ orgId: me.orgId, userId: me.id }));
+  const [slackSet, agents, mcpAllowed] = await Promise.all([
+    service(PersonalSlackService).then((s) => s.isSet({ orgId: me.orgId, userId: me.id })),
+    service(ConnectedAgentService).then((s) => s.list(me.id)),
+    service(PlanService).then((s) => s.has(me.orgId, "mcp")),
+  ]);
   const p = user?.notifyPrefs ?? {};
   const guideSeen = Boolean(user?.seenGuides?.includes("settings"));
   const prefs = { followUps: p.followUps !== false, leads: p.leads !== false, team: p.team !== false, shares: p.shares !== false, sounds: p.sounds === true };
@@ -51,6 +61,16 @@ export default async function SettingsPage() {
             ),
           },
           { id: "slack", label: "Slack", node: <PersonalSlackForm orgName={me.orgName} set={slackSet} /> },
+          {
+            id: "agents",
+            label: "Agents",
+            node: (
+              <>
+                <ConnectAgent url={mcpResource()} allowed={mcpAllowed} upgrade={planNeeded("mcp")} manager={me.orgRole !== "member"} />
+                <ConnectedAgents agents={agents} />
+              </>
+            ),
+          },
           { id: "appearance", label: "Appearance", node: <AppearanceSection theme={themeFrom(jar.get(THEME_COOKIE)?.value)} /> },
           { id: "help", label: "Help & guides", node: <GuidesSection /> },
           {

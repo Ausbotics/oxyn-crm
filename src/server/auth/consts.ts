@@ -50,6 +50,8 @@ export const CLOSED_PATHS = [
   "/admin/stop-impersonating",
   "/admin/unban-user",
   "/admin/update-user",
+  // The jwt plugin's session-to-JWT endpoint. MCP tokens come only from the OAuth flow (src/server/auth/mcp-oauth.ts).
+  "/token",
 ];
 
 export const PASSWORD_LENGTH = { min: 8, max: 128 };
@@ -66,6 +68,10 @@ export const RATE_RULES = {
   "/reset-password": { window: 5 * MINUTE, max: 10 },
   "/change-password": { window: 5 * MINUTE, max: 5 },
   "/organization/accept-invitation": { window: 5 * MINUTE, max: 20 },
+  // Agents connecting over MCP: anyone can register a client, so keep that cheap to refuse.
+  "/oauth2/register": { window: HOUR, max: 20 },
+  "/oauth2/token": { window: MINUTE, max: 30 },
+  "/oauth2/consent": { window: MINUTE, max: 20 },
 };
 
 export const SIGN_IN_PER_EMAIL = { window: 15 * MINUTE, max: 10 };

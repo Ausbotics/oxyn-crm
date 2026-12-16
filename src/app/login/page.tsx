@@ -18,7 +18,10 @@ export default async function LoginPage({
 }) {
   const sp = await searchParams;
   const next = safeNext(sp.next);
-  if (await getViewer()) redirect(next ?? "/");
+  // Connecting an agent (MCP OAuth) sends people here with a signed request (sig=…). Asked to sign in again
+  // (prompt=login), they stay on the form even if already signed in, and sign-in carries the request on.
+  const connecting = typeof sp.sig === "string";
+  if (!connecting && (await getViewer())) redirect(next ?? "/");
 
   return (
     <AuthFrame
@@ -29,8 +32,10 @@ export default async function LoginPage({
         </>
       }
     >
-      <AuthHead title="Welcome back">
-        Pick up your leads, follow-ups and league where you left off.
+      <AuthHead title={connecting ? "Sign in to connect an agent" : "Welcome back"}>
+        {connecting
+          ? "Next, review what the agent can do, then allow or deny."
+          : "Pick up your leads, follow-ups and league where you left off."}
       </AuthHead>
       {sp.deleted === "1" && (
         <div className="notice notice-ok auth-error" role="status">
