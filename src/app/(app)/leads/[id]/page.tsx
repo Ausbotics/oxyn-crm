@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { leadInteractions } from "@/app/lead-actions";
 import { EditLead } from "@/components/leads/EditLead";
 import { VerifiedToggle } from "@/components/leads/VerifiedToggle";
+import { AccessLinks, type AccessLinkItem } from "@/components/leads/AccessLinks";
+import { accessLinkStatus } from "@/lib/access-links";
+import { AccessLinkService } from "@/server/services/access-link.service";
 import { LeadDrafts, type DraftItem, type Keyword } from "@/components/leads/LeadDrafts";
 import { greetingName, shortCompanyName, unfilled } from "@/lib/email-drafts";
 import { signatureFor, withSignature } from "@/lib/outreach/signatures";
@@ -29,7 +32,8 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const lead = await (await service(LeadService)).find(ctx, id);
   if (!lead) notFound();
 
-  const [interactions, profile, drafts, templates, services] = await Promise.all([
+  const accessLinks = await service(AccessLinkService);
+  const [interactions, profile, drafts, templates, services, links] = await Promise.all([
     leadInteractions(id).catch(() => []),
     (await service(OutreachService)).profileStatus(ctx, id).catch((err) => {
       if (err instanceof OutreachError) return null;
@@ -43,7 +47,19 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           throw err;
         })
       : Promise.resolve([]),
+    accessLinks.configured() ? accessLinks.list(ctx, id) : Promise.resolve([]),
   ]);
+  const now = new Date();
+  const linkItems: AccessLinkItem[] = links.map((l) => ({
+    id: l.id,
+    url: l.url,
+    status: accessLinkStatus(l, now),
+    createdAt: l.createdAt.toISOString(),
+    expiresAt: l.expiresAt.toISOString(),
+    revokedAt: l.revokedAt ? l.revokedAt.toISOString() : null,
+    by: l.createdBy === me.id ? "you" : l.createdByName,
+    revokedBy: l.revokedByName,
+  }));
   const draftItems: DraftItem[] = drafts.map((d) => ({
     id: d.id,
     subject: d.subject || (d.body.trim() ? "" : (d.label ?? "")),
@@ -225,6 +241,13 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               <VerifiedToggle leadId={lead.id} verified={Boolean(lead.verifiedAt)} since={day(lead.verifiedAt)} />
             </div>
           </section>
+
+          {accessLinks.configured() && (
+            <section className="card" aria-label="Access links">
+              <CardHead title="Access links" aside={linkItems.length ? `${linkItems.length}` : undefined} />
+              <AccessLinks leadId={lead.id} items={linkItems} />
+            </section>
+          )}
 
           <section className="card" aria-label="Lead details">
             <CardHead title="Details">

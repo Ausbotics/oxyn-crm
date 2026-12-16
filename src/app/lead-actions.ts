@@ -7,6 +7,7 @@ import { isEmail } from "@/lib/format";
 import { isLeadStage, LEAD_FIELDS, LEAD_NOTICE, readLeadFilters, type LeadField, type LeadFormState, type LeadInput } from "@/lib/leads";
 import type { InteractionRecord } from "@/lib/interactions";
 import { ctxOf, service } from "@/server/services/base";
+import { AccessLinkError, AccessLinkService } from "@/server/services/access-link.service";
 import { InteractionService } from "@/server/services/interaction.service";
 import { LeadDenied, LeadService } from "@/server/services/lead.service";
 import { PlanLimitError } from "@/server/plans/plan.service";
@@ -188,6 +189,31 @@ export async function logInteraction(leadId: string, _prev: InteractionFormState
 export async function leadInteractions(leadId: string): Promise<InteractionRecord[]> {
   const { ctx } = await leadsFor();
   return (await service(InteractionService)).list(ctx, leadId, 10);
+}
+
+export type AccessLinkActionState = { error?: string; done?: number };
+
+async function accessLinkAction(leadId: string, run: (links: AccessLinkService, ctx: ReturnType<typeof ctxOf>) => Promise<unknown>, what: string): Promise<AccessLinkActionState> {
+  const { ctx } = await leadsFor();
+  try {
+    await run(await service(AccessLinkService), ctx);
+  } catch (err) {
+    if (err instanceof AccessLinkError) return { error: err.message };
+    logError(`[oxyn] could not ${what}`, err);
+    return { error: TRY_AGAIN };
+  }
+  revalidatePath(`/leads/${leadId}`);
+  return { done: Date.now() };
+}
+
+/** Make a tutorial-site access link for a lead. Any member can, for a lead in their organization. */
+export async function createAccessLink(leadId: string): Promise<AccessLinkActionState> {
+  return accessLinkAction(leadId, (links, ctx) => links.create(ctx, leadId), "make an access link");
+}
+
+/** Revoke a tutorial-site access link. Any member can, for a link in their organization. */
+export async function revokeAccessLink(leadId: string, linkId: string): Promise<AccessLinkActionState> {
+  return accessLinkAction(leadId, (links, ctx) => links.revoke(ctx, linkId), "revoke an access link");
 }
 
 export async function finishTouchpointReminder(id: string): Promise<void> {

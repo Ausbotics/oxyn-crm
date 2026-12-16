@@ -18,6 +18,7 @@ import { DrizzleReportRepository } from "./report";
 import { DrizzleEmailRepository } from "./email";
 import { DrizzleInsightsRepository } from "./insights";
 import { DrizzleInteractionRepository } from "./interaction";
+import { DrizzleAccessLinkRepository } from "./access-link";
 import { DrizzleLeadRepository } from "./lead";
 import { DrizzleNotificationRepository } from "./notification";
 import { DrizzleShareRepository } from "./share";
@@ -50,6 +51,7 @@ export async function buildDrizzleRepositories(): Promise<Repositories> {
     emailDrafts: new DrizzleEmailDraftRepository(db),
     payments: new DrizzlePaymentStore(db),
     interactions: new DrizzleInteractionRepository(db),
+    accessLinks: new DrizzleAccessLinkRepository(db),
     campaigns: new DrizzleCampaignRepository(db),
     goals: new DrizzleGoalRepository(db),
     reports: new DrizzleReportRepository(db),

@@ -26,6 +26,7 @@ import type { PaymentRecordStore } from "@/server/payments/gateway";
 import type { StatsRepository } from "./contracts/stats";
 import type { TemplateRepository } from "./contracts/template";
 import type { EmailDraftRepository } from "./contracts/email-draft";
+import type { AccessLinkRepository } from "./contracts/access-link";
 
 export interface Repositories {
   users: UserRepository;
@@ -48,6 +49,7 @@ export interface Repositories {
   emailDrafts: EmailDraftRepository;
   payments: PaymentRecordStore;
   interactions: InteractionRepository;
+  accessLinks: AccessLinkRepository;
   campaigns: CampaignRepository;
   goals: GoalRepository;
   reports: ReportRepository;

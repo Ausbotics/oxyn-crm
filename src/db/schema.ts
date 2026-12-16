@@ -385,6 +385,27 @@ export const leadInteractions = pgTable(
   ],
 );
 
+/**
+ * Access links to the tutorial site made for a lead. The tutorial site owns the link and its expiry; this keeps a copy
+ * so the team can see who made which link and revoke it. id is the tutorial site's link id.
+ */
+export const leadAccessLinks = pgTable(
+  "lead_access_links",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    leadId: text("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
+    person: text("person").notNull(),
+    url: text("url").notNull(),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    expiresAt: ts("expires_at").notNull(),
+    revokedAt: ts("revoked_at"),
+    revokedBy: text("revoked_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [index("lead_access_links_lead_idx").on(t.orgId, t.leadId, sql`${t.createdAt} desc`)],
+);
+
 export const campaigns = pgTable(
   "campaigns",
   {
