@@ -1,12 +1,12 @@
-.org-switch { position: relative; margin-top: 12px; min-width: 0; }
+.org-switch { position: relative; min-width: 0; }
 .org-switch > summary {
-  list-style: none; display: flex; align-items: center; gap: 9px; min-width: 0;
-  padding: 5px 8px 5px 6px; border: 0; border-radius: 9px; background: transparent;
+  list-style: none; display: flex; align-items: center; gap: 10px; min-width: 0;
+  height: 40px; padding: 0 8px; border: 0; border-radius: 10px; background: transparent;
   cursor: pointer; color: var(--a-ink); transition: background-color 0.12s;
 }
 .org-switch > summary::-webkit-details-marker { display: none; }
 .org-switch > summary:hover, .org-switch[open] > summary { background: var(--side-hover, var(--a-sunken)); }
-.org-switch > summary:focus-visible { outline-offset: -2px; border-radius: 9px; }
+.org-switch > summary:focus-visible { outline-offset: -2px; border-radius: 10px; }
 .org-switch > summary[data-tip]::after { display: none; }
 
 .org-tile {
@@ -16,8 +16,7 @@
   box-shadow: inset 0 0 0 1.5px var(--org, var(--g-blue));
 }
 .org-now { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-.org-name { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.org-role { font-size: 12px; color: var(--a-ink-3); }
+.org-name { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .org-chev { flex: none; color: var(--a-ink-3); }
 
 .org-pop {
@@ -53,8 +52,8 @@
 }
 
 @media (min-width: 961px) {
-  .shell[data-side="closed"] .org-switch { width: 36px; margin-top: 12px; }
-  .shell[data-side="closed"] .org-switch > summary { justify-content: center; padding: 5px; }
+  .shell[data-side="closed"] .org-switch { flex: none; width: 40px; }
+  .shell[data-side="closed"] .org-switch > summary { justify-content: center; padding: 0; }
   .shell[data-side="closed"] .org-now,
   .shell[data-side="closed"] .org-chev { display: none; }
   .shell[data-side="closed"] .org-switch:not([open]) > summary[data-tip]:hover::after,
@@ -64,7 +63,6 @@
   .shell[data-side="closed"] .org-pop { top: 0; left: calc(100% + 10px); right: auto; width: 260px; }
 }
 @media (max-width: 960px) {
-  .org-switch { margin: 14px 4px 0; }
   .org-list { max-height: min(280px, 40dvh); }
 }
 @media (pointer: coarse) {

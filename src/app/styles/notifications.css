@@ -1,16 +1,9 @@
 .nt-wrap { position: relative; flex-shrink: 0; }
-.nt-bell.btn { width: 32px; height: 32px; padding: 0; position: relative; color: var(--ink-3); border-radius: 10px; }
-.nt-bell.btn:hover { color: var(--ink); }
-.nt-bell[data-tip]::after { top: 50%; bottom: auto; left: calc(100% + 8px); transform: translateY(-50%); }
-.nt-badge {
-  position: absolute; top: -3px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
-  background: var(--a-red-edge); color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center;
-  box-shadow: 0 0 0 2px var(--a-side, var(--a-page)); animation: nt-badge-in .35s ease-out;
-}
+/* The bell is a row in the sidebar (.nav-btn in shell.css); its unread count pops in when it changes. */
+.nt-row .nav-count { animation: nt-badge-in .35s ease-out; }
 @keyframes nt-badge-in { 0% { transform: scale(.5); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 @keyframes nt-ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-4deg); } }
 .nt-pop svg { transform-origin: 50% 10%; animation: nt-ring .8s ease-in-out; }
-.shell[data-side="closed"] .nt-bell[data-tip]::after { left: calc(100% + 10px); }
 
 .nt-panel {
   position: fixed; z-index: 80; width: min(380px, calc(100vw - 24px)); max-height: min(440px, calc(100vh - 24px)); max-height: min(440px, calc(100dvh - 24px));
@@ -71,6 +64,6 @@ a.nt-item:hover, button.nt-item:hover { background: var(--a-sunken); }
   .nt-chip { min-height: 44px; }
   .nt-all { padding-block: 13px; }
 }
-@media (prefers-reduced-motion: reduce) { .nt-badge, .nt-pop svg, .nt-panel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .nt-row .nav-count, .nt-pop svg, .nt-panel { animation: none; } }
 
-.nt-bell[aria-expanded="true"]::after { display: none !important; }
+.nt-row[aria-expanded="true"]::after { display: none !important; }

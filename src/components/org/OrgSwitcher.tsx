@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { BrandMark } from "@/components/BrandMark";
 import { authClient } from "@/lib/client/auth-client";
 import "@/app/styles/org.css";
 
@@ -27,7 +28,6 @@ export function OrgSwitcher({ current, memberships }: { current: { id: string; n
   const ref = useRef<HTMLDetailsElement>(null);
   const [switching, setSwitching] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
-  const me = memberships.find((m) => m.orgId === current.id);
 
   useEffect(() => {
     const outside = (e: PointerEvent) => {
@@ -63,10 +63,9 @@ export function OrgSwitcher({ current, memberships }: { current: { id: string; n
   return (
     <details ref={ref} className="org-switch">
       <summary aria-label={`Organization: ${current.name}. Switch or create an organization`} data-tip={current.name}>
-        <OrgTile name={current.name} />
+        <BrandMark />
         <span className="org-now">
           <span className="org-name">{current.name}</span>
-          {me && <span className="org-role">{ROLE[me.role]}</span>}
         </span>
         <svg className="org-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M8 10l4-4 4 4M8 14l4 4 4-4" />

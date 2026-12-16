@@ -8,6 +8,7 @@ export function AuthFrame({
   foot,
   wide = false,
   aside,
+  showcase,
 }: {
   children: React.ReactNode;
   about?: boolean;
@@ -15,7 +16,24 @@ export function AuthFrame({
   wide?: boolean;
   /** A panel beside the card on wide screens (below it on phones). Makes the page a two-column layout. */
   aside?: React.ReactNode;
+  /** A full-height panel on the right (hidden on narrow screens). The form sits on plain page, brand top-left. */
+  showcase?: React.ReactNode;
 }) {
+  if (showcase) {
+    return (
+      <main className={`auth-show${wide ? " auth-show-wide" : ""}`}>
+        <div className="auth-show-form">
+          <Link className="brand auth-show-brand" href="/">
+            <BrandMark />
+            OxynCRM
+          </Link>
+          <div className="auth-show-col">{children}</div>
+          {foot && <div className="auth-foot auth-show-foot">{foot}</div>}
+        </div>
+        <div className="auth-show-panel">{showcase}</div>
+      </main>
+    );
+  }
   return (
     <main className={`auth${wide ? " auth-wide" : ""}${aside ? " auth-split" : ""}`}>
       {aside && <aside className="auth-aside">{aside}</aside>}

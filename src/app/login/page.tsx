@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { AuthFrame, AuthHead } from "@/components/AuthFrame";
+import { LoginShowcase } from "@/components/auth/LoginShowcase";
 import { getViewer } from "@/lib/auth";
 import { safeNext } from "@/lib/safe-next";
 
@@ -21,13 +22,14 @@ export default async function LoginPage({
 
   return (
     <AuthFrame
+      showcase={<LoginShowcase />}
       foot={
         <>
           New to OxynCRM? <Link href="/signup">Start your organization</Link>
         </>
       }
     >
-      <AuthHead title="Welcome back" mascot>
+      <AuthHead title="Welcome back">
         Pick up your leads, follow-ups and league where you left off.
       </AuthHead>
       {sp.deleted === "1" && (

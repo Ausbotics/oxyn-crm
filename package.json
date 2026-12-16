@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:seed-admin": "node scripts/seed-superadmin.mjs"
   },
   "dependencies": {
     "@better-auth/infra": "^0.4.35",
