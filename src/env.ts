@@ -24,7 +24,10 @@ export const env = {
     trustedOrigins: string[];
   } {
     const secret = read("BETTER_AUTH_SECRET");
-    const baseURL = read("BETTER_AUTH_URL") || read("APP_URL");
+    // Never empty: the MCP OAuth plugins parse it on every auth request, and new URL("") breaks all of them.
+    const baseURL = noSlash(
+      read("BETTER_AUTH_URL") || read("APP_URL") || (this.isProd ? undefined : "http://localhost:3000"),
+    );
     if (this.isProd) {
       if (!secret)
         throw new Error("BETTER_AUTH_SECRET is required in production");

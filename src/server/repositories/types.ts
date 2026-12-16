@@ -11,6 +11,7 @@ import type {
   ResetLinkRepository,
 } from "./contracts/auth";
 import type { CampaignRepository } from "./contracts/campaign";
+import type { AgentConnectionRepository } from "./contracts/agents";
 import type { CompanyRepository } from "./contracts/company";
 import type { OutreachRepository } from "./contracts/outreach";
 import type { GoalRepository } from "./contracts/goal";
@@ -44,6 +45,7 @@ export interface Repositories {
   notifications: NotificationRepository;
   shares: ShareRepository;
   resetLinks: ResetLinkRepository;
+  agents: AgentConnectionRepository;
   rateLimits: RateLimitRepository;
   templates: TemplateRepository;
   emailDrafts: EmailDraftRepository;
