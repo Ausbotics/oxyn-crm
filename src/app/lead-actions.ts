@@ -207,8 +207,8 @@ async function accessLinkAction(leadId: string, run: (links: AccessLinkService, 
 }
 
 /** Make a tutorial-site access link for a lead. Any member can, for a lead in their organization. */
-export async function createAccessLink(leadId: string): Promise<AccessLinkActionState> {
-  return accessLinkAction(leadId, (links, ctx) => links.create(ctx, leadId), "make an access link");
+export async function createAccessLink(leadId: string, hours: number): Promise<AccessLinkActionState> {
+  return accessLinkAction(leadId, (links, ctx) => links.create(ctx, leadId, Number(hours)), "make an access link");
 }
 
 /** Revoke a tutorial-site access link. Any member can, for a link in their organization. */

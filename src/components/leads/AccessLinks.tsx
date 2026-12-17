@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { createAccessLink, revokeAccessLink } from "@/app/lead-actions";
 import { CopyTextButton } from "@/components/Copy";
 import { When } from "@/components/When";
-import type { AccessLinkStatus } from "@/lib/access-links";
+import { formatLinkHours, isValidLinkHours, LINK_HOURS_DEFAULT, LINK_HOURS_MAX, LINK_HOURS_PRESETS, type AccessLinkStatus } from "@/lib/access-links";
 
 export type AccessLinkItem = {
   id: string;
@@ -12,6 +12,8 @@ export type AccessLinkItem = {
   status: AccessLinkStatus;
   createdAt: string;
   expiresAt: string;
+  /** The lifetime chosen when it was made, in hours. */
+  hours: number;
   revokedAt: string | null;
   by: string | null;
   revokedBy: string | null;
@@ -27,29 +29,72 @@ const STATUS: Record<AccessLinkStatus, { label: string; pill: string }> = {
 export function AccessLinks({ leadId, items }: { leadId: string; items: AccessLinkItem[] }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [choice, setChoice] = useState<string>(String(LINK_HOURS_DEFAULT));
+  const [custom, setCustom] = useState("");
   const active = items.filter((i) => i.status === "active").length;
+  const hours = choice === "custom" ? Number(custom) : Number(choice);
+  const hoursOk = isValidLinkHours(hours);
 
   return (
     <div className="rec-pad">
       <p className="small muted">
-        A link lets this person into the tutorial site for 16 hours. Send it to them yourself; anyone with the link can open it until it expires or is revoked.
+        A link lets this person into the tutorial site for as long as you choose, up to {formatLinkHours(LINK_HOURS_MAX)}. Send it to them yourself; anyone with the link can open it until it expires or is revoked.
       </p>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <label htmlFor={`link-hours-${leadId}`} className="small">
+          Lasts
+        </label>
+        <select
+          id={`link-hours-${leadId}`}
+          className="input"
+          style={{ width: "auto" }}
+          value={choice}
+          disabled={pending}
+          onChange={(e) => setChoice(e.target.value)}
+        >
+          {LINK_HOURS_PRESETS.map((h) => (
+            <option key={h} value={String(h)}>
+              {formatLinkHours(h)}
+              {h === LINK_HOURS_DEFAULT ? " (default)" : ""}
+            </option>
+          ))}
+          <option value="custom">Custom hours…</option>
+        </select>
+        {choice === "custom" && (
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={LINK_HOURS_MAX}
+            step={1}
+            className="input"
+            style={{ width: 90 }}
+            aria-label={`Hours, 1 to ${LINK_HOURS_MAX}`}
+            aria-invalid={custom !== "" && !hoursOk ? true : undefined}
+            placeholder="Hours"
+            value={custom}
+            disabled={pending}
+            onChange={(e) => setCustom(e.target.value)}
+          />
+        )}
         <button
           type="button"
           className="a-btn a-btn-sm"
-          disabled={pending}
+          disabled={pending || !hoursOk}
           aria-busy={pending || undefined}
           onClick={() => {
             setError(null);
             start(async () => {
-              const r = await createAccessLink(leadId).catch(() => ({ error: "Couldn't make the link just now. Please try again." }));
+              const r = await createAccessLink(leadId, hours).catch(() => ({ error: "Couldn't make the link just now. Please try again." }));
               if (r.error) setError(r.error);
             });
           }}
         >
           {pending ? "Making the link…" : "Generate access link"}
         </button>
+        {choice === "custom" && custom !== "" && !hoursOk && (
+          <span className="small error">Whole hours from 1 to {LINK_HOURS_MAX}.</span>
+        )}
         {active > 0 && <span className="small faint">{active === 1 ? "1 active link" : `${active} active links`}</span>}
       </div>
       {error && (
@@ -87,7 +132,7 @@ function AccessLinkRow({ leadId, item, onError }: { leadId: string; item: Access
             </span>
           ) : (
             <span>
-              {item.status === "active" ? "expires" : "expired"} <When at={item.expiresAt} />
+              {formatLinkHours(item.hours)} link · {item.status === "active" ? "expires" : "expired"} <When at={item.expiresAt} />
             </span>
           )}
           <span>

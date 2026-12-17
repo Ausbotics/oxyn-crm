@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { COMPANY_FIELDS } from "@/lib/companies";
@@ -19,7 +20,7 @@ export async function updateCompany(companyId: string, _prev: CompanyFormState, 
   try {
     res = await (await service(CompanyService)).update(ctxOf(me), companyId, raw);
   } catch (err) {
-    console.error("[oxyn] could not update company", err);
+    logError("[oxyn] could not update company", err);
     return { error: "Couldn't save just now. Please try again." };
   }
   if (!res.ok) return { error: res.error };

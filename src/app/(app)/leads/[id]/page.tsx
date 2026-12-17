@@ -5,7 +5,7 @@ import { leadInteractions } from "@/app/lead-actions";
 import { EditLead } from "@/components/leads/EditLead";
 import { VerifiedToggle } from "@/components/leads/VerifiedToggle";
 import { AccessLinks, type AccessLinkItem } from "@/components/leads/AccessLinks";
-import { accessLinkStatus } from "@/lib/access-links";
+import { accessLinkStatus, linkHours } from "@/lib/access-links";
 import { AccessLinkService } from "@/server/services/access-link.service";
 import { LeadDrafts, type DraftItem, type Keyword } from "@/components/leads/LeadDrafts";
 import { greetingName, shortCompanyName, unfilled } from "@/lib/email-drafts";
@@ -56,6 +56,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
     status: accessLinkStatus(l, now),
     createdAt: l.createdAt.toISOString(),
     expiresAt: l.expiresAt.toISOString(),
+    hours: linkHours(l),
     revokedAt: l.revokedAt ? l.revokedAt.toISOString() : null,
     by: l.createdBy === me.id ? "you" : l.createdByName,
     revokedBy: l.revokedByName,

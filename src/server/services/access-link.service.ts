@@ -1,5 +1,5 @@
 import "server-only";
-import { accessLinkPerson, type AccessLinkRecord } from "@/lib/access-links";
+import { accessLinkPerson, isValidLinkHours, LINK_HOURS_MAX, type AccessLinkRecord } from "@/lib/access-links";
 import { env } from "@/env";
 import { logError } from "@/lib/log";
 import type { Repositories } from "@/server/repositories";
@@ -33,8 +33,8 @@ function say(err: TutorialLinkError, what: string): string {
 
 /**
  * Access links to the tutorial site, made from a lead's page. Only organizations listed in TUTORIAL_LINKS_ORG_IDS get
- * them; any member of such an organization can make and revoke them for its leads. The tutorial site owns each link
- * and sets its expiry.
+ * them; any member of such an organization can make and revoke them for its leads. The maker picks the lifetime (1 to
+ * 168 hours); the tutorial site owns each link and enforces its expiry.
  */
 export class AccessLinkService {
   private readonly client: TutorialLinksClient | null;
@@ -64,14 +64,15 @@ export class AccessLinkService {
     return this.repos.accessLinks.list(ctx.orgId, leadId, Math.min(50, Math.max(1, limit)));
   }
 
-  async create(ctx: Ctx, leadId: string): Promise<AccessLinkRecord> {
+  async create(ctx: Ctx, leadId: string, hours: number): Promise<AccessLinkRecord> {
+    if (!isValidLinkHours(hours)) throw new AccessLinkError(`Pick a lifetime from 1 hour to ${LINK_HOURS_MAX / 24} days, in whole hours.`);
     const client = this.clientFor(ctx);
     const lead = await this.repos.leads.find(ctx.orgId, leadId);
     if (!lead) throw new AccessLinkError(NO_LEAD);
     const person = accessLinkPerson(lead);
     let link;
     try {
-      link = await client.create(person);
+      link = await client.create(person, hours);
     } catch (err) {
       if (!(err instanceof TutorialLinkError)) throw err;
       logError(`[access-links] couldn't make a link (${err.code})`, err);
@@ -91,7 +92,7 @@ export class AccessLinkService {
       await client.revoke(link.id).catch((err) => logError("[access-links] couldn't revoke an unkept link", err));
       throw new AccessLinkError(NO_LEAD);
     }
-    await this.audit(ctx, "lead.access_link.create", lead.id, { linkId: link.id, person: link.person, expiresAt: link.expiresAt.toISOString() });
+    await this.audit(ctx, "lead.access_link.create", lead.id, { linkId: link.id, hours, expiresAt: link.expiresAt.toISOString() });
     const saved = await this.repos.accessLinks.find(ctx.orgId, link.id);
     if (!saved) throw new AccessLinkError(NO_LINK);
     return saved;
@@ -114,7 +115,7 @@ export class AccessLinkService {
       }
     }
     if (await this.repos.accessLinks.markRevoked(ctx.orgId, link.id, ctx.userId, at))
-      await this.audit(ctx, "lead.access_link.revoke", link.leadId, { linkId: link.id, person: link.person });
+      await this.audit(ctx, "lead.access_link.revoke", link.leadId, { linkId: link.id });
   }
 
   private async audit(ctx: Ctx, action: string, leadId: string, meta: Record<string, unknown>): Promise<void> {
