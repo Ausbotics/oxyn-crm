@@ -9,6 +9,7 @@ import {
   emailTemplates,
   emails,
   invitations,
+  leadAccessLinks,
   leadInteractions,
   leadStageEvents,
   leads,
@@ -82,7 +83,7 @@ export class DrizzleMaintenanceRepository implements MaintenanceRepository {
   async purgeExpired(): Promise<PurgeCounts> {
     const db = this.db;
     const ended = RETENTION_DAYS.endedLinks;
-    const [s, v, i, sh, n, a, c] = await Promise.all([
+    const [s, v, i, sh, n, a, c, al] = await Promise.all([
       db.delete(authSessions).where(lt(authSessions.expiresAt, sql`now()`)).returning({ id: authSessions.id }),
       // Reset links and other verification values. Rate-limit counters (same table) clean themselves up.
       db
@@ -100,8 +101,13 @@ export class DrizzleMaintenanceRepository implements MaintenanceRepository {
       db.delete(notifications).where(lt(notifications.createdAt, daysAgo(RETENTION_DAYS.notifications))).returning({ id: notifications.id }),
       db.delete(auditLogs).where(lt(auditLogs.createdAt, daysAgo(RETENTION_DAYS.auditLog))).returning({ id: auditLogs.id }),
       db.delete(celebrationsSeen).where(lt(celebrationsSeen.seenAt, daysAgo(RETENTION_DAYS.celebrationsSeen))).returning({ kind: celebrationsSeen.kind }),
+      // Tutorial-site access links, like share links: 30 days after they expired or were revoked.
+      db
+        .delete(leadAccessLinks)
+        .where(or(lt(leadAccessLinks.revokedAt, daysAgo(ended)), lt(leadAccessLinks.expiresAt, daysAgo(ended))))
+        .returning({ id: leadAccessLinks.id }),
     ]);
-    return { sessions: s.length, verifications: v.length, invitations: i.length, shares: sh.length, notifications: n.length, auditLog: a.length, celebrationsSeen: c.length };
+    return { sessions: s.length, verifications: v.length, invitations: i.length, shares: sh.length, notifications: n.length, auditLog: a.length, celebrationsSeen: c.length, accessLinks: al.length };
   }
 
   async protectLegacyTokens(batch: number): Promise<number> {

@@ -36,6 +36,8 @@ export type PurgeCounts = {
   notifications: number;
   auditLog: number;
   celebrationsSeen: number;
+  /** Tutorial-site access links, 30 days after they expired or were revoked. */
+  accessLinks: number;
 };
 
 export interface MaintenanceRepository {

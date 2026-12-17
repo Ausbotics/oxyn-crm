@@ -1,5 +1,6 @@
 "use server";
 
+import { logError } from "@/lib/log";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { ctxOf, service } from "@/server/services/base";
@@ -19,7 +20,7 @@ export async function createDraft(leadId: string, _prev: DraftFormState, form: F
     revalidatePath(`/leads/${leadId}`);
     return { saved: Date.now(), id: r.id };
   } catch (err) {
-    console.error("[drafts] could not create", err);
+    logError("[drafts] could not create", err);
     return { error: TRY_AGAIN };
   }
 }
@@ -30,7 +31,7 @@ export async function saveDraft(id: string, leadId: string, _prev: DraftFormStat
     const r = await (await service(EmailDraftService)).update(ctxOf(user), id, { subject: form.get("subject"), body: form.get("body") });
     if (!r.ok) return { error: r.error };
   } catch (err) {
-    console.error("[drafts] could not save", err);
+    logError("[drafts] could not save", err);
     return { error: TRY_AGAIN };
   }
   revalidatePath(`/leads/${leadId}`);
