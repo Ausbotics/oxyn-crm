@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createAccessLink, revokeAccessLink } from "@/app/lead-actions";
 import { CopyTextButton } from "@/components/Copy";
+import { Select, type SelectOption } from "@/components/Select";
 import { When } from "@/components/When";
-import type { AccessLinkStatus } from "@/lib/access-links";
+import { ACCESS_LINK_MAX_HOURS, ACCESS_LINK_PRESETS, accessLinkHoursProblem, type AccessLinkStatus } from "@/lib/access-links";
 
 export type AccessLinkItem = {
   id: string;
@@ -23,18 +24,76 @@ const STATUS: Record<AccessLinkStatus, { label: string; pill: string }> = {
   revoked: { label: "Revoked", pill: "pill-paused" },
 };
 
+const CUSTOM = "custom";
+const LENGTHS: SelectOption[] = [
+  ...ACCESS_LINK_PRESETS.map((p, i) => ({ value: `p${i}`, label: p.label })),
+  { value: CUSTOM, label: "Custom…" },
+];
+
+/** The hours picked, or an error to show. Custom days and hours add up; an empty box counts as 0. */
+function pickedHours(length: string, days: string, hours: string): { hours: number } | { error: string } {
+  if (length !== CUSTOM) return { hours: ACCESS_LINK_PRESETS[Number(length.slice(1))]?.hours ?? 24 };
+  const d = days.trim() === "" ? 0 : Number(days);
+  const h = hours.trim() === "" ? 0 : Number(hours);
+  if (!Number.isInteger(d) || !Number.isInteger(h) || d < 0 || h < 0) return { error: "Days and hours must be whole numbers." };
+  const total = d * 24 + h;
+  const problem = accessLinkHoursProblem(total);
+  return problem ? { error: problem } : { hours: total };
+}
+
 /** Tutorial-site access links for a lead: make one, copy it, revoke it. */
 export function AccessLinks({ leadId, items }: { leadId: string; items: AccessLinkItem[] }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [length, setLength] = useState("p2");
+  const [days, setDays] = useState("");
+  const [hours, setHours] = useState("");
   const active = items.filter((i) => i.status === "active").length;
+  const custom = length === CUSTOM;
 
   return (
     <div className="rec-pad">
       <p className="small muted">
-        A link lets this person into the tutorial site for 16 hours. Send it to them yourself; anyone with the link can open it until it expires or is revoked.
+        A link lets this person into the tutorial site for as long as you pick, up to 30 days. Send it to them yourself; anyone with the link can open it until it expires or is revoked.
       </p>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <Select size="sm" aria-label="How long the link lasts" value={length} onChange={setLength} options={LENGTHS} disabled={pending} menuMinWidth={140} />
+        {custom && (
+          <>
+            <label className="small" style={{ display: "flex", gap: 4, alignItems: "center" }}>
+              <input
+                type="number"
+                className="input"
+                style={{ width: 72 }}
+                min={0}
+                max={30}
+                step={1}
+                inputMode="numeric"
+                placeholder="0"
+                value={days}
+                onChange={(e) => setDays(e.target.value)}
+                disabled={pending}
+              />
+              days
+            </label>
+            <label className="small" style={{ display: "flex", gap: 4, alignItems: "center" }}>
+              <input
+                type="number"
+                className="input"
+                style={{ width: 72 }}
+                min={0}
+                max={ACCESS_LINK_MAX_HOURS}
+                step={1}
+                inputMode="numeric"
+                placeholder="0"
+                value={hours}
+                onChange={(e) => setHours(e.target.value)}
+                disabled={pending}
+              />
+              hours
+            </label>
+          </>
+        )}
         <button
           type="button"
           className="a-btn a-btn-sm"
@@ -42,8 +101,13 @@ export function AccessLinks({ leadId, items }: { leadId: string; items: AccessLi
           aria-busy={pending || undefined}
           onClick={() => {
             setError(null);
+            const picked = pickedHours(length, days, hours);
+            if ("error" in picked) {
+              setError(picked.error);
+              return;
+            }
             start(async () => {
-              const r = await createAccessLink(leadId).catch(() => ({ error: "Couldn't make the link just now. Please try again." }));
+              const r = await createAccessLink(leadId, picked.hours).catch(() => ({ error: "Couldn't make the link just now. Please try again." }));
               if (r.error) setError(r.error);
             });
           }}

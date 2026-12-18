@@ -1,5 +1,5 @@
 import "server-only";
-import { accessLinkPerson, type AccessLinkRecord } from "@/lib/access-links";
+import { accessLinkExpiry, accessLinkHoursProblem, accessLinkPerson, type AccessLinkRecord } from "@/lib/access-links";
 import { logError } from "@/lib/log";
 import type { Repositories } from "@/server/repositories";
 import { TutorialLinkError, tutorialLinksFromEnv, type TutorialLinksClient } from "@/server/tutorial/client";
@@ -25,6 +25,9 @@ function say(err: TutorialLinkError, what: string): string {
       return "The tutorial site didn't accept OxynCRM's key. Ask whoever runs OxynCRM to check the tutorial site settings.";
     case "network":
       return `${err.message}. Please try again.`;
+    case "bad_request":
+      // The tutorial site's words, e.g. "expiresAt must be within 30 days".
+      return `The tutorial site refused the link: ${err.message}`;
     default:
       return `Couldn't ${what} just now. Please try again.`;
   }
@@ -32,7 +35,7 @@ function say(err: TutorialLinkError, what: string): string {
 
 /**
  * Access links to the tutorial site, made from a lead's page. Any member of the organization can make and revoke them
- * for a lead in that organization. The tutorial site owns each link and sets its expiry.
+ * for a lead in that organization. The tutorial site owns each link; the maker picks how long it lasts, up to 30 days.
  */
 export class AccessLinkService {
   private readonly client: TutorialLinksClient | null;
@@ -52,14 +55,17 @@ export class AccessLinkService {
     return this.repos.accessLinks.list(ctx.orgId, leadId, Math.min(50, Math.max(1, limit)));
   }
 
-  async create(ctx: Ctx, leadId: string): Promise<AccessLinkRecord> {
+  /** Make a link that lasts `hours` (whole hours, 1 to 30 days). */
+  async create(ctx: Ctx, leadId: string, hours: number): Promise<AccessLinkRecord> {
     if (!this.client) throw new AccessLinkError(NOT_SET_UP);
+    const problem = accessLinkHoursProblem(hours);
+    if (problem) throw new AccessLinkError(problem);
     const lead = await this.repos.leads.find(ctx.orgId, leadId);
     if (!lead) throw new AccessLinkError(NO_LEAD);
     const person = accessLinkPerson(lead);
     let link;
     try {
-      link = await this.client.create(person);
+      link = await this.client.create(person, accessLinkExpiry(hours));
     } catch (err) {
       if (!(err instanceof TutorialLinkError)) throw err;
       logError(`[access-links] couldn't make a link (${err.code})`, err);
