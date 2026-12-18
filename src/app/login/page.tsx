@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { AuthFrame, AuthHead } from "@/components/AuthFrame";
 import { LoginShowcase } from "@/components/auth/LoginShowcase";
+import { ProviderSignIn } from "@/components/auth/ProviderSignIn";
+import { providerErrorText } from "@/components/auth/errors";
+import { providerButtons } from "@/server/auth/providers";
 import { getViewer } from "@/lib/auth";
 import { safeNext } from "@/lib/safe-next";
 
@@ -22,6 +25,8 @@ export default async function LoginPage({
   // (prompt=login), they stay on the form even if already signed in, and sign-in carries the request on.
   const connecting = typeof sp.sig === "string";
   if (!connecting && (await getViewer())) redirect(next ?? "/");
+  // Set when a Google sign-in comes back without signing in. Only known codes are put into words.
+  const providerError = providerErrorText(sp.error);
 
   return (
     <AuthFrame
@@ -47,6 +52,12 @@ export default async function LoginPage({
           Your password is changed. Sign in with the new one.
         </div>
       )}
+      {providerError && (
+        <div className="notice notice-error auth-error" role="alert">
+          {providerError}
+        </div>
+      )}
+      <ProviderSignIn providers={providerButtons()} mode="login" next={next} />
       <LoginForm
         next={next}
         email={typeof sp.email === "string" ? sp.email : undefined}

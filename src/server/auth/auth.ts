@@ -21,10 +21,18 @@ import { deliverResetLink, dropResetLinks } from "./reset-links";
 import { beforeSessionCreate } from "./session-rules";
 import { ensureSuperAdmin } from "./super-admin";
 import { mcpOAuthPlugins } from "./mcp-oauth";
+import { enabledProviders, socialProvidersOption } from "./providers";
+import {
+  checkSocialSignInRequest,
+  isProviderCallback,
+  linkGuard,
+  providerSignUpData,
+  withoutProviderTokens,
+} from "./social-sign-in";
 import { PlanService } from "@/server/plans/plan.service";
 import { TERMS_VERSION } from "@/lib/legal";
 import { clientIp } from "@/lib/request";
-import { logError } from "@/lib/log";
+import { logError, safeError } from "@/lib/log";
 import {
   CLOSED_PATHS,
   COOKIE_PREFIX,
@@ -58,12 +66,37 @@ function build(db: Db, repos: Repositories) {
   const { secret, baseURL, trustedOrigins } = env.auth;
   const limiter = databaseRateLimit(repos.rateLimits);
   const audit = (entry: Parameters<Repositories["audit"]["record"]>[0]) => repos.audit.record(entry);
+  const providers = enabledProviders();
+  const providerIds = providers.map((p) => p.id);
   return betterAuth({
     appName: "OxynCRM",
     baseURL,
     secret,
     trustedOrigins,
     disabledPaths: CLOSED_PATHS,
+    // Better Auth's own log lines go through the same scrubbing as ours: no emails, query values or tokens.
+    logger: {
+      level: prod ? "warn" : "info",
+      log: (level, message, ...args) => {
+        const write = level === "error" ? console.error : level === "warn" ? console.warn : console.log;
+        write(`[auth] ${message}`, ...args.map((a) => safeError(a)));
+      },
+    },
+    // A provider sign-in that fails with no page of its own to return to lands on the sign-in page with ?error=.
+    onAPIError: { errorURL: "/login" },
+    socialProviders: socialProvidersOption(providers),
+    account: {
+      accountLinking: {
+        enabled: true,
+        // No provider is trusted blindly: linking by email needs the provider to say the email is verified.
+        trustedProviders: [],
+        allowDifferentEmails: false,
+        updateUserInfoOnLink: false,
+        // Local emails are never confirmed here, so linking onto them is allowed, and linkGuard cuts off
+        // whatever the earlier sign-up could still use (see src/server/auth/social-sign-in.ts).
+        requireLocalEmailVerified: false,
+      },
+    },
     verification: { storeIdentifier: { hash: hashVerificationIdentifier } },
     user: {
       additionalFields: {
@@ -143,6 +176,9 @@ function build(db: Db, repos: Repositories) {
                 "Too many sign-in tries for this email. Wait a few minutes, then try again.",
             });
         }
+        if (ctx.path === "/sign-in/social" && ctx.request) {
+          await checkSocialSignInRequest(ctx.body, providerIds);
+        }
         if (ctx.path === "/sign-up/email" && ctx.request && body.termsVersion !== TERMS_VERSION) {
           throw new APIError("BAD_REQUEST", {
             message: "Agree to the Terms of Service and Privacy Policy to create an account.",
@@ -186,6 +222,10 @@ function build(db: Db, repos: Repositories) {
           } else if (ctx.path === "/sign-up/email" && !failed && ctx.context.newSession) {
             const id = ctx.context.newSession.user.id;
             await audit({ orgId: null, actorId: id, action: "auth.sign_up", targetType: "user", targetId: id, meta: { termsVersion: TERMS_VERSION } });
+          } else if (isProviderCallback(ctx.path) && ctx.context.newSession) {
+            // Sign-ups through a provider are recorded when the user is made (databaseHooks.user.create.after).
+            const id = ctx.context.newSession.user.id;
+            await audit({ orgId: null, actorId: id, action: "auth.sign_in", targetType: "user", targetId: id, meta: { method: ctx.params?.id } });
           } else if (ctx.path === "/change-password" && !failed && ctx.context.session) {
             const id = ctx.context.session.user.id;
             await audit({ orgId: null, actorId: id, action: "auth.password_change", targetType: "user", targetId: id });
@@ -199,10 +239,33 @@ function build(db: Db, repos: Repositories) {
       session: { create: { before: beforeSessionCreate(getRepositories) } },
       user: {
         create: {
-          before: async (user) =>
-            (user as { termsVersion?: string | null }).termsVersion
+          before: async (user, context) =>
+            (await providerSignUpData(user, context)) ??
+            ((user as { termsVersion?: string | null }).termsVersion
               ? { data: { ...user, termsAcceptedAt: new Date() } }
-              : undefined,
+              : undefined),
+          after: async (user, context) => {
+            if (!isProviderCallback(context?.path)) return;
+            await audit({
+              orgId: null,
+              actorId: user.id,
+              action: "auth.sign_up",
+              targetType: "user",
+              targetId: user.id,
+              meta: { method: context?.params?.id, termsVersion: TERMS_VERSION },
+            }).catch((err) => logError("[oxyn] could not record an auth event", err));
+          },
+        },
+      },
+      account: {
+        create: {
+          before: async (account, context) => {
+            await linkGuard(repos)(account, context);
+            return { data: withoutProviderTokens(account) };
+          },
+        },
+        update: {
+          before: async (account) => ({ data: withoutProviderTokens(account) }),
         },
       },
     },

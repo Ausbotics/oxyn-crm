@@ -1,5 +1,42 @@
+import * as z from "zod";
+
 const read = (name: string): string | undefined =>
   process.env[name]?.trim() || undefined;
+
+/** "Sign in with Google". Both values come from one OAuth client in Google Cloud; set both or neither. */
+const googleOAuthSchema = z
+  .object({
+    GOOGLE_CLIENT_ID: z
+      .string()
+      .regex(/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/, "must look like 1234-abc.apps.googleusercontent.com")
+      .optional(),
+    GOOGLE_CLIENT_SECRET: z
+      .string()
+      .min(16, "is too short to be a Google client secret")
+      .max(256, "is too long to be a Google client secret")
+      .regex(/^\S+$/, "must not contain spaces")
+      .optional(),
+  })
+  .refine((v) => !v.GOOGLE_CLIENT_ID === !v.GOOGLE_CLIENT_SECRET, {
+    message: "set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither",
+  })
+  .transform((v) =>
+    v.GOOGLE_CLIENT_ID && v.GOOGLE_CLIENT_SECRET
+      ? { clientId: v.GOOGLE_CLIENT_ID, clientSecret: v.GOOGLE_CLIENT_SECRET }
+      : null,
+  );
+
+export type GoogleOAuthConfig = NonNullable<z.output<typeof googleOAuthSchema>>;
+
+/** Names the variables and the rule each broke, never their values (a secret must not reach the logs). */
+function parseConfig<S extends z.ZodType>(what: string, schema: S, input: unknown): z.output<S> {
+  const result = schema.safeParse(input);
+  if (result.success) return result.data;
+  const problems = result.error.issues
+    .map((i) => (i.path.length ? `${i.path.join(".")} ${i.message}` : i.message))
+    .join("; ");
+  throw new Error(`${what} is misconfigured: ${problems}`);
+}
 const noSlash = (v: string | undefined) => v?.replace(/\/+$/, "") || undefined;
 
 const DEV_AUTH_SECRET = "dev-only-secret-change-me-dev-only-secret";
@@ -28,6 +65,17 @@ export const env = {
     const baseURL = noSlash(
       read("BETTER_AUTH_URL") || read("APP_URL") || (this.isProd ? undefined : "http://localhost:3000"),
     );
+    if (baseURL)
+      parseConfig(
+        "BETTER_AUTH_URL / APP_URL",
+        z
+          .url({ protocol: /^https?$/, error: "must be an http(s) URL" })
+          // Session cookies are Secure in production; browsers only keep those over https (and on localhost).
+          .refine((u) => !this.isProd || u.startsWith("https://") || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u), {
+            message: "must use https in production",
+          }),
+        baseURL,
+      );
     if (this.isProd) {
       if (!secret)
         throw new Error("BETTER_AUTH_SECRET is required in production");
@@ -44,6 +92,13 @@ export const env = {
       this.isProd ? undefined : "http://localhost:3000",
     ].filter((o): o is string => Boolean(o));
     return { secret: secret || DEV_AUTH_SECRET, baseURL, trustedOrigins };
+  },
+  /** Null when Google sign-in is not set up; throws when it is set up wrongly. */
+  get googleOAuth(): GoogleOAuthConfig | null {
+    return parseConfig("Google sign-in", googleOAuthSchema, {
+      GOOGLE_CLIENT_ID: read("GOOGLE_CLIENT_ID"),
+      GOOGLE_CLIENT_SECRET: read("GOOGLE_CLIENT_SECRET"),
+    });
   },
   get authSecret() {
     return read("BETTER_AUTH_SECRET");
@@ -112,6 +167,15 @@ export const env = {
       secret: read("TUTORIAL_LINKS_SECRET"),
       orgIds: (read("TUTORIAL_LINKS_ORG_IDS") ?? "").split(",").map((v) => v.trim()).filter(Boolean),
     };
+  },
+
+  /**
+   * Reads every setting that sign-in depends on, so a bad value stops the server at startup (src/instrumentation.ts)
+   * instead of failing the first person who tries to sign in.
+   */
+  assertAuthConfig(): void {
+    void this.auth;
+    void this.googleOAuth;
   },
 
   get mcp() {
