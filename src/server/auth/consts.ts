@@ -50,6 +50,12 @@ export const CLOSED_PATHS = [
   "/admin/stop-impersonating",
   "/admin/unban-user",
   "/admin/update-user",
+  // Google is for signing in only: no linking from a signed-in page, and no reading back provider tokens
+  // (they are never stored: src/server/auth/social-sign-in.ts).
+  "/link-social",
+  "/get-access-token",
+  "/refresh-token",
+  "/account-info",
   // The jwt plugin's session-to-JWT endpoint. MCP tokens come only from the OAuth flow (src/server/auth/mcp-oauth.ts).
   "/token",
 ];
@@ -65,6 +71,7 @@ export const INVITATION_TTL = 7 * DAY;
 export const RATE_RULES = {
   "/sign-in/email": { window: MINUTE, max: 10 },
   "/sign-up/email": { window: HOUR, max: 20 },
+  "/sign-in/social": { window: MINUTE, max: 10 },
   "/reset-password": { window: 5 * MINUTE, max: 10 },
   "/change-password": { window: 5 * MINUTE, max: 5 },
   "/organization/accept-invitation": { window: 5 * MINUTE, max: 20 },

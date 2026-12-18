@@ -40,3 +40,38 @@ export function authErrorText(e: AuthProblem): string {
     ? `${e.message.replace(/\.?$/, ".")}`
     : "Something went wrong just now. Please try again.";
 }
+
+/**
+ * Words for the ?error= code a provider sign-in (Google) comes back with. Only known codes get their own words;
+ * anything else, including text someone put in the link, gets the general message. error_description from the
+ * link is never shown, since anyone can write one into a URL.
+ */
+const PROVIDER_WORDS: Record<string, string> = {
+  access_denied: "Google sign-in was cancelled. Try again whenever you're ready.",
+  signup_disabled:
+    "There's no OxynCRM account for that Google address yet. Start your organization to make one, or sign in with your password.",
+  unable_to_get_user_info:
+    "We couldn't confirm that Google account. Use a Google account with a confirmed email address, or try again.",
+  email_not_found: "Google didn't share an email address for that account. Try a different Google account.",
+  EMAIL_NOT_VERIFIED: "Google hasn't confirmed that account's email address. Try a different Google account.",
+  account_not_linked:
+    "That Google account can't be connected to the OxynCRM account with the same email. Sign in with your password instead.",
+  unable_to_link_account:
+    "That Google account can't be connected to the OxynCRM account with the same email. Sign in with your password instead.",
+  account_already_linked_to_different_user: "That Google account is already connected to a different OxynCRM account.",
+  TERMS_NOT_ACCEPTED: "Agree to the Terms of Service and Privacy Policy to create an account.",
+  ACCOUNT_SWITCHED_OFF: "Your account is switched off. Ask your organization's owner to turn it back on.",
+  BANNED_USER: WORDS.BANNED_USER,
+  please_restart_the_process: "That sign-in took too long or was already used. Please start again.",
+  state_mismatch: "That sign-in took too long or was already used. Please start again.",
+  state_not_found: "That sign-in took too long or was already used. Please start again.",
+  invalid_code: "That sign-in took too long or was already used. Please start again.",
+  no_code: "That sign-in took too long or was already used. Please start again.",
+};
+
+/** The error code is checked for shape first, so a crafted link can't do more than pick the fallback. */
+export function providerErrorText(code: unknown): string | null {
+  if (typeof code !== "string" || !code) return null;
+  if (code.length > 64 || !/^[A-Za-z0-9_]+$/.test(code)) return "Signing in with Google didn't work. Please try again.";
+  return PROVIDER_WORDS[code] ?? "Signing in with Google didn't work. Please try again.";
+}

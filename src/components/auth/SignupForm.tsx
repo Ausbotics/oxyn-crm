@@ -12,6 +12,7 @@ import { TermsAgree } from "./TermsAgree";
 import { PLANS, TRIAL_DAYS, TRIAL_TIER } from "@/server/plans/plans";
 import { authErrorText } from "./errors";
 import { PasswordField } from "./PasswordField";
+import { ProviderSignIn, type ProviderButton } from "./ProviderSignIn";
 
 type Field = "name" | "email" | "password" | "org";
 type Errors = Partial<Record<Field, string>>;
@@ -56,7 +57,16 @@ function allZones(own: string): string[] {
 
 const OFFLINE = "We couldn't reach OxynCRM. Check your internet connection and try again.";
 
-export function SignupForm({ account = true, cta = "Create my organization" }: { account?: boolean; cta?: string }) {
+export function SignupForm({
+  account = true,
+  cta = "Create my organization",
+  providers = [],
+}: {
+  account?: boolean;
+  cta?: string;
+  /** Other ways to make the account (Google). Agreeing to the terms below is needed for these too. */
+  providers?: ProviderButton[];
+}) {
   const formRef = useRef<HTMLFormElement>(null);
   const [busy, setBusy] = useState(false);
   /** Problems with a field, shown under it. */
@@ -192,6 +202,18 @@ export function SignupForm({ account = true, cta = "Create my organization" }: {
         <div className="notice notice-info auth-error" role="status">
           Your account is ready. Now name your organization.
         </div>
+      )}
+
+      {both && (
+        <ProviderSignIn
+          providers={providers}
+          mode="signup"
+          termsAgreed={agreed}
+          onNeedTerms={() => {
+            setAgreeError(true);
+            document.getElementById("terms-agree")?.focus();
+          }}
+        />
       )}
 
       {both && (
