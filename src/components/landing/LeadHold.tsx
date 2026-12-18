@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 import { BoltGlyph, LockGlyph } from "./Icons";
-import { Avatar, type Hue } from "./MockParts";
+import { Avatar } from "./MockParts";
 
-type Lead = { id: string; name: string; sub: string; hue: Hue; state: "open" | "held" | "contacted"; by?: string };
+type Lead = { id: string; name: string; sub: string; state: "open" | "held" | "contacted"; by?: string };
 
 const LEADS: Lead[] = [
-  { id: "priya", name: "Priya Sharma", sub: "Head of Operations · Globex", hue: "green", state: "open" },
-  { id: "li", name: "Li Wei", sub: "Buyer · Initech", hue: "red", state: "held", by: "Sam" },
-  { id: "asha", name: "Asha Rao", sub: "Founder · Hooli", hue: "blue", state: "contacted", by: "Daniel" },
-  { id: "tom", name: "Tom Becker", sub: "Head of Sales · Umbra", hue: "teal", state: "open" },
+  { id: "priya", name: "Priya Sharma", sub: "Head of Operations · Globex", state: "open" },
+  { id: "li", name: "Li Wei", sub: "Buyer · Initech", state: "held", by: "Sam" },
+  { id: "asha", name: "Asha Rao", sub: "Founder · Hooli", state: "contacted", by: "Daniel" },
+  { id: "tom", name: "Tom Becker", sub: "Head of Sales · Umbra", state: "open" },
 ];
 
 export function LeadHold() {
@@ -31,7 +31,7 @@ export function LeadHold() {
             const held = mine.includes(l.id);
             return (
               <li key={l.id} className={l.state === "contacted" ? "ld-leadrow ld-leadrow-done" : "ld-leadrow"}>
-                <Avatar name={l.name} hue={l.hue} size={40} solid />
+                <Avatar name={l.name} size={40} />
                 <span className="ld-lead-text">
                   <b>{l.name}</b>
                   <span>{l.sub}</span>

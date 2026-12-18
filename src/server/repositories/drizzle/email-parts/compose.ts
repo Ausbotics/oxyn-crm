@@ -95,6 +95,8 @@ export class DrizzleEmailCompose implements EmailComposer {
       ),
       followUpDoneAt: sql<Date | null>`NULL::timestamptz`.as("followUpDoneAt"),
       repliedAt: sql<Date | null>`NULL::timestamptz`.as("repliedAt"),
+      // Every column of emails, in table order: insert … select fails if one is missing (see src/db/schema.ts).
+      scheduledTime: sql<Date | null>`NULL::timestamptz`.as("scheduledTime"),
     });
 
     const wasClaimed = exists(db.select({ one: sql`1` }).from(claimed));
@@ -203,7 +205,8 @@ export class DrizzleEmailCompose implements EmailComposer {
               followUpDoneAt: sql<Date | null>`NULL::timestamptz`.as(
                 "followUpDoneAt",
               ),
-                      repliedAt: sql<Date | null>`NULL::timestamptz`.as("repliedAt"),
+              repliedAt: sql<Date | null>`NULL::timestamptz`.as("repliedAt"),
+              scheduledTime: sql<Date | null>`NULL::timestamptz`.as("scheduledTime"),
             })
             .from(p)
             .where(

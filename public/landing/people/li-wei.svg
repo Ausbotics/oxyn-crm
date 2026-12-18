@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g transform="translate(-4 -5) scale(1.07)" stroke="#151515" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<!-- clothes -->
+<path d="M-2 128V112C2 103 22 98 46 95L64 118 84 95C106 98 124 103 130 112V128Z" fill="#8d8882" stroke-width="2.4"/>
+<!-- neck -->
+<path d="M54 78C55 88 54 92 52 96L64 118 84 95C78 92 74 88 73 80Z" fill="#fff" stroke-width="2"/>
+<path d="M55 84C60 90 68 90 73 82L73 80 54 78Z" fill="#d9d6d1" stroke="none"/>
+<!-- crew neck -->
+<path d="M46 95C52 106 76 106 84 95L88 96 88 126 42 126 46 95Z" fill="#8d8882" stroke="none"/>
+<path d="M46 95C52 106 76 106 84 95" stroke-width="1.8"/>
+<path d="M22 128C22 118 26 110 32 105M108 128C108 118 104 110 98 105" stroke-width="1.3"/>
+<!-- face -->
+<path d="M41 47C40 62 46 73 55 80C60 85 64 87 70 84C82 78 90 66 90 52C91 38 83 29 66 28C50 28 42 35 41 47Z" fill="#fff" stroke-width="2.2"/>
+<!-- hair: hugs the skull, side part -->
+<path d="M40 50C37 38 42 24 58 21C74 18 89 22 91 36C91 40 90 44 90 46C88 40 86 36 82 35C76 34 70 33 64 35C56 37 50 41 46 46C44 48 42 50 40 50Z" fill="#151515" stroke-width="1.8"/>
+<path d="M61 22C58 25 57 29 58 33C59 30 61 26 63 23Z" fill="#fff" stroke="none"/>
+<path d="M48 30C51 27 54 26 58 25M66 26C72 26 78 28 82 32M47 40C49 38 50 37 52 36" stroke="#fff" stroke-width=".9"/>
+<!-- ear -->
+<path d="M43 50C37 49 36 58 40 64 42 67 45 66 46 63" fill="#fff" stroke-width="1.6"/>
+<path d="M40 54C42 53 43 56 43 59" stroke-width="1"/>
+<!-- eyes -->
+<path d="M52.500 56C52.500 53.500 55 52.300 58 52.500C60.500 52.800 62.500 54.300 62 56.500C61 58.800 56 59.200 54 58.300C53 57.800 52.500 57 52.500 56Z" fill="#151515" stroke-width=".8"/>
+<path d="M50.500 54.800L52.300 53.800C55 51.200 60 51 63 53.300" stroke-width="1.9"/>
+<circle cx="59" cy="54.700" r=".7" fill="#fff" stroke="none"/>
+<path d="M75.500 55.500C75.500 53.500 77 52.600 79 52.800C80.800 53 82 54.200 81.600 55.800C80.800 57.600 77.500 57.800 76.500 57.200C75.900 56.800 75.500 56.300 75.500 55.500Z" fill="#151515" stroke-width=".7"/>
+<path d="M74 54.300C76.500 51.600 80.500 51.400 83.800 53" stroke-width="1.6"/>
+<circle cx="80.200" cy="54.500" r=".55" fill="#fff" stroke="none"/>
+<!-- brows -->
+<path d="M49 48C54 45 60 45 64 47M73 46.500C77 44 82 44.500 85.500 47.500" stroke-width="1.7"/>
+<!-- glasses -->
+<g stroke-width="1.6">
+<rect x="48.500" y="49.500" width="16" height="10.500" rx="1.500"/>
+<rect x="71" y="49.500" width="14.500" height="10.500" rx="1.500"/>
+<path d="M64.500 52.500C66.500 51.500 69 51.500 71 52.500M48.500 52.500L43.500 51.500M85.500 52.500L90.500 51.500"/>
+</g>
+<!-- nose, mouth -->
+<path d="M71 57.500C72 61 73.500 63 71.500 65.500C70.500 66.500 68.500 66.500 67 65.800" stroke-width="1.3"/>
+<path d="M59 73C63 76 68 75 72 71" stroke-width="1.4"/>
+</g>
+</svg>

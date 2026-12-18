@@ -1,5 +1,6 @@
 import "server-only";
-import { accessLinkExpiry, accessLinkHoursProblem, accessLinkPerson, type AccessLinkRecord } from "@/lib/access-links";
+import { accessLinkPerson, type AccessLinkRecord } from "@/lib/access-links";
+import { env } from "@/env";
 import { logError } from "@/lib/log";
 import type { Repositories } from "@/server/repositories";
 import { TutorialLinkError, tutorialLinksFromEnv, type TutorialLinksClient } from "@/server/tutorial/client";
@@ -34,38 +35,46 @@ function say(err: TutorialLinkError, what: string): string {
 }
 
 /**
- * Access links to the tutorial site, made from a lead's page. Any member of the organization can make and revoke them
- * for a lead in that organization. The tutorial site owns each link; the maker picks how long it lasts, up to 30 days.
+ * Access links to the tutorial site, made from a lead's page. Only organizations listed in TUTORIAL_LINKS_ORG_IDS get
+ * them; any member of such an organization can make and revoke them for its leads. The tutorial site owns each link
+ * and sets its expiry.
  */
 export class AccessLinkService {
   private readonly client: TutorialLinksClient | null;
+  private readonly orgIds: ReadonlySet<string>;
 
   constructor(
     private readonly repos: Repositories,
     client?: TutorialLinksClient | null,
+    orgIds?: readonly string[],
   ) {
     this.client = client === undefined ? tutorialLinksFromEnv() : client;
+    this.orgIds = new Set(orgIds ?? env.tutorialLinks.orgIds);
   }
 
-  configured(): boolean {
-    return this.client !== null;
+  /** Whether this organization gets access links. */
+  configured(ctx: Pick<Ctx, "orgId">): boolean {
+    return this.client !== null && this.orgIds.has(ctx.orgId);
+  }
+
+  private clientFor(ctx: Ctx): TutorialLinksClient {
+    if (!this.client || !this.configured(ctx)) throw new AccessLinkError(NOT_SET_UP);
+    return this.client;
   }
 
   async list(ctx: Ctx, leadId: string, limit = 20): Promise<AccessLinkRecord[]> {
+    if (!this.configured(ctx)) return [];
     return this.repos.accessLinks.list(ctx.orgId, leadId, Math.min(50, Math.max(1, limit)));
   }
 
-  /** Make a link that lasts `hours` (whole hours, 1 to 30 days). */
-  async create(ctx: Ctx, leadId: string, hours: number): Promise<AccessLinkRecord> {
-    if (!this.client) throw new AccessLinkError(NOT_SET_UP);
-    const problem = accessLinkHoursProblem(hours);
-    if (problem) throw new AccessLinkError(problem);
+  async create(ctx: Ctx, leadId: string): Promise<AccessLinkRecord> {
+    const client = this.clientFor(ctx);
     const lead = await this.repos.leads.find(ctx.orgId, leadId);
     if (!lead) throw new AccessLinkError(NO_LEAD);
     const person = accessLinkPerson(lead);
     let link;
     try {
-      link = await this.client.create(person, accessLinkExpiry(hours));
+      link = await client.create(person);
     } catch (err) {
       if (!(err instanceof TutorialLinkError)) throw err;
       logError(`[access-links] couldn't make a link (${err.code})`, err);
@@ -82,7 +91,7 @@ export class AccessLinkService {
     });
     if (!kept) {
       // The lead went away while the link was being made: don't leave a working link nobody can see.
-      await this.client.revoke(link.id).catch((err) => logError("[access-links] couldn't revoke an unkept link", err));
+      await client.revoke(link.id).catch((err) => logError("[access-links] couldn't revoke an unkept link", err));
       throw new AccessLinkError(NO_LEAD);
     }
     await this.audit(ctx, "lead.access_link.create", lead.id, { linkId: link.id, person: link.person, expiresAt: link.expiresAt.toISOString() });
@@ -92,13 +101,13 @@ export class AccessLinkService {
   }
 
   async revoke(ctx: Ctx, linkId: string): Promise<void> {
-    if (!this.client) throw new AccessLinkError(NOT_SET_UP);
+    const client = this.clientFor(ctx);
     const link = await this.repos.accessLinks.find(ctx.orgId, linkId);
     if (!link) throw new AccessLinkError(NO_LINK);
     if (link.revokedAt) return;
     let at = new Date();
     try {
-      at = (await this.client.revoke(link.id)).revokedAt;
+      at = (await client.revoke(link.id)).revokedAt;
     } catch (err) {
       // The tutorial site no longer knows the link, so it can't open anything: mark it revoked here too.
       if (!(err instanceof TutorialLinkError)) throw err;

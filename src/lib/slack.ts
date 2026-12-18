@@ -74,6 +74,11 @@ export function isSlackNotice(msg: string): boolean {
     msg === "Organization not found." ||
     msg === "Slack didn't accept the message." ||
     msg === "No Slack link is set up yet (organization or your own)." ||
+    msg === "Connected to Slack. Send a test message to check it." ||
+    msg === "Slack didn't finish connecting. Please try again." ||
+    msg === "Slack wasn't connected." ||
+    msg === "Add to Slack isn't set up on this server yet." ||
+    msg === "Disconnected from Slack." ||
     /^Sent last week's summary to \d{1,6} (?:place|places) in Slack\.$/.test(
       msg,
     ) ||

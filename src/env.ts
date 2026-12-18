@@ -24,7 +24,10 @@ export const env = {
     trustedOrigins: string[];
   } {
     const secret = read("BETTER_AUTH_SECRET");
-    const baseURL = read("BETTER_AUTH_URL") || read("APP_URL");
+    // Never empty: the MCP OAuth plugins parse it on every auth request, and new URL("") breaks all of them.
+    const baseURL = noSlash(
+      read("BETTER_AUTH_URL") || read("APP_URL") || (this.isProd ? undefined : "http://localhost:3000"),
+    );
     if (this.isProd) {
       if (!secret)
         throw new Error("BETTER_AUTH_SECRET is required in production");
@@ -66,6 +69,12 @@ export const env = {
   get slackWebhookUrl() {
     return read("SLACK_WEBHOOK_URL");
   },
+  /** The Slack app behind "Add to Slack". Both are needed; without them the team page offers only a pasted link. */
+  get slackOAuth(): { clientId: string; clientSecret: string } | null {
+    const clientId = read("SLACK_CLIENT_ID");
+    const clientSecret = read("SLACK_CLIENT_SECRET");
+    return clientId && clientSecret ? { clientId, clientSecret } : null;
+  },
   get slackEncryptionKey(): Buffer {
     const value = read("SLACK_ENCRYPTION_KEY");
     if (!value)
@@ -93,11 +102,15 @@ export const env = {
     };
   },
 
-  /** The tutorial site's access-link API. Both are needed; without them the lead page hides its access links. */
-  get tutorialLinks(): { siteUrl: string | undefined; secret: string | undefined } {
+  /**
+   * The tutorial site's access-link API. URL and secret are both needed; without them the lead page hides its access
+   * links. orgIds lists the organizations (by id, comma separated) that get them; empty means none do.
+   */
+  get tutorialLinks(): { siteUrl: string | undefined; secret: string | undefined; orgIds: string[] } {
     return {
       siteUrl: noSlash(read("TUTORIAL_SITE_URL")),
       secret: read("TUTORIAL_LINKS_SECRET"),
+      orgIds: (read("TUTORIAL_LINKS_ORG_IDS") ?? "").split(",").map((v) => v.trim()).filter(Boolean),
     };
   },
 

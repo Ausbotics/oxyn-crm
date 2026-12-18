@@ -21,7 +21,7 @@ export function IntegrationsSection() {
           {APPS.map(({ name, Icon, body }) => (
             <li key={name} className="ld-int-card">
               <span className="ld-int-icon" aria-hidden="true">
-                <Icon size={26} stroke={1.6} />
+                <Icon size={22} stroke={1.6} />
               </span>
               <h3 className="ld-h3">{name}</h3>
               <p className="ld-body">{body}</p>

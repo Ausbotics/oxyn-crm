@@ -31,6 +31,9 @@ import type { EmailDraftStatus } from "@/lib/email-drafts";
 
 import { env } from "@/env";
 import { logError } from "@/lib/log";
+import { requireMcpAuth } from "@better-auth/mcp";
+import { getAuth } from "@/server/auth/auth";
+import { mcpResource } from "@/server/auth/mcp-oauth";
 export const dynamic = "force-dynamic";
 
 const PROTOCOL = "2025-06-18";
@@ -58,10 +61,10 @@ function bearerToken(req: Request): string | null {
   return same(presented, secret) ? presented : null;
 }
 
-/** Per-token limit keyed on a hash of the token. Fails closed: if the counter can't be read, the request is refused. */
-async function rateLimited(token: string): Promise<number | null> {
+/** Per-caller limit keyed on a hash of the static token, or of the signed-in person for OAuth. Fails closed: if the counter can't be read, the request is refused. */
+async function rateLimited(key: string): Promise<number | null> {
   try {
-    const id = "rate-limit:mcp:" + createHash("sha256").update(token).digest("hex");
+    const id = "rate-limit:mcp:" + createHash("sha256").update(key).digest("hex");
     const counters = (await getRepositories()).rateLimits;
     const { count, secondsLeft } = await counters.hit(id, RATE.window);
     if (Math.random() < 0.01) void counters.purgeEnded("rate-limit:").catch(() => { });
@@ -111,6 +114,30 @@ async function contextFor(): Promise<Ctx> {
     role: org.role === "member" ? "user" : "admin",
   };
 }
+
+/**
+ * The person and organization behind an OAuth token (src/server/auth/mcp-oauth.ts). Checked on every request, so
+ * disconnecting the agent, removing or pausing someone, or pausing the organization cuts it off at once.
+ */
+async function contextForOAuth(userId: string, orgId: string, clientId: string | null): Promise<Ctx> {
+  if (!userId || !orgId || !clientId) throw new AccessError();
+  const repos = await getRepositories();
+  // Disconnected in Settings → Agents: refused straight away, even while the token is still unexpired.
+  if (!(await repos.agents.isConnected(userId, clientId, orgId))) throw new AccessError();
+  const user = await repos.users.findById(userId);
+  if (!user || !user.active) throw new AccessError();
+  const org = (await repos.members.listForUser(user.id)).find((m) => m.orgId === orgId && !m.suspended && !m.paused);
+  if (!org) throw new AccessError();
+  return {
+    userId: user.id,
+    userName: user.name,
+    orgId: org.orgId,
+    orgRole: org.role,
+    role: org.role === "member" ? "user" : "admin",
+  };
+}
+
+class AccessError extends Error { }
 
 const text = (v: unknown) => ({ content: [{ type: "text", text: typeof v === "string" ? v : JSON.stringify(v, null, 2) }] });
 const str = (v: unknown, max = 100) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -945,7 +972,7 @@ const reply = (id: Rpc["id"], result: unknown) => NextResponse.json({ jsonrpc: "
 const fail = (id: Rpc["id"], code: number, message: string) =>
   NextResponse.json({ jsonrpc: "2.0", id: id ?? null, error: { code, message } }, { headers: NO_STORE });
 
-async function handle(msg: Rpc, context: () => Promise<Ctx>): Promise<Response> {
+async function handle(msg: Rpc, context: () => Promise<Ctx>, via: string | null): Promise<Response> {
   const { id, method } = msg;
   if (method.startsWith("notifications/")) return new Response(null, { status: 202, headers: NO_STORE });
   switch (method) {
@@ -970,12 +997,14 @@ async function handle(msg: Rpc, context: () => Promise<Ctx>): Promise<Response> 
         if (tool.write) {
           // Changes made over MCP are attributed to the configured user and marked as coming from MCP.
           await (await getRepositories()).audit
-            .record({ orgId: ctx.orgId, actorId: ctx.userId, action: "mcp.tool", targetType: "tool", targetId: tool.name, meta: { id: typeof args.id === "string" ? args.id : undefined } })
+            .record({ orgId: ctx.orgId, actorId: ctx.userId, action: "mcp.tool", targetType: "tool", targetId: tool.name, meta: { id: typeof args.id === "string" ? args.id : undefined, ...(via ? { client: via } : {}) } })
             .catch((err) => logError("[mcp] could not record the tool call", err));
         }
         return reply(id, text(out));
       } catch (e) {
         if (e instanceof PlanLimitError || e instanceof TeamError || e instanceof LeadDenied || e instanceof OutreachError) return reply(id, { ...text(e.message), isError: true });
+        if (e instanceof AccessError) return reply(id, { ...text("This connection no longer has access to that organization in OxynCRM. Connect the agent again."), isError: true });
+        if (e instanceof NoPlanError) return reply(id, { ...text(upgradeMessage("mcp")), isError: true });
         console.error("[mcp]", tool.name, e);
         return reply(id, { ...text("Could not read that right now."), isError: true });
       }
@@ -990,11 +1019,41 @@ const status = (code: number, rpc: number, message: string, headers: Record<stri
 
 class NoPlanError extends Error { }
 
+/**
+ * Two ways in. The MCP_ACCESS_TOKEN set on the server acts as MCP_USER_EMAIL (one fixed account). Anything else must
+ * be an OAuth access token from "connect an agent": a 401 from here tells the agent where to sign in.
+ */
 export async function POST(req: Request) {
   const token = bearerToken(req);
-  if (!token) return status(401, -32001, "Unauthorized", { "WWW-Authenticate": "Bearer" });
+  if (token) return serve(req, token, contextFor, null);
+  return (await oauthPost())(req);
+}
 
-  const retryAfter = await rateLimited(token);
+let oauthHandler: Promise<(req: Request) => Promise<Response>> | undefined;
+
+function oauthPost() {
+  return (oauthHandler ??= getAuth()
+    .then((auth) =>
+      requireMcpAuth(
+        // Its type for the auth instance predates verification.storeIdentifier (src/server/auth/auth.ts); runtime is the same.
+        auth as unknown as Parameters<typeof requireMcpAuth>[0],
+        (request, claims) => {
+          const userId = typeof claims.sub === "string" ? claims.sub : "";
+          const orgId = typeof claims.org === "string" ? claims.org : "";
+          const client = typeof claims.azp === "string" ? claims.azp : typeof claims.client_id === "string" ? claims.client_id : null;
+          return serve(request, `oauth:${userId}`, () => contextForOAuth(userId, orgId, client), client);
+        },
+        { resource: mcpResource() },
+      ),
+    )
+    .catch((err) => {
+      oauthHandler = undefined;
+      throw err;
+    }));
+}
+
+async function serve(req: Request, rateKey: string, who: () => Promise<Ctx>, via: string | null): Promise<Response> {
+  const retryAfter = await rateLimited(rateKey);
   if (retryAfter !== null) return status(429, -32002, "Too many requests", { "Retry-After": String(retryAfter) });
 
   const raw = await readCapped(req);
@@ -1014,13 +1073,13 @@ export async function POST(req: Request) {
   let ctxPromise: Promise<Ctx> | null = null;
   const context = () =>
   (ctxPromise ??= (async () => {
-    const ctx = await contextFor();
+    const ctx = await who();
     if (!(await (await service(PlanService)).has(ctx.orgId, "mcp"))) throw new NoPlanError();
     return ctx;
   })());
 
-  if (msgs.length === 1) return handle(msgs[0], context);
-  const out = await Promise.all(msgs.filter((m) => m.id !== undefined).map(async (m) => (await handle(m, context)).json()));
+  if (msgs.length === 1) return handle(msgs[0], context, via);
+  const out = await Promise.all(msgs.filter((m) => m.id !== undefined).map(async (m) => (await handle(m, context, via)).json()));
   return out.length ? NextResponse.json(out, { headers: NO_STORE }) : new Response(null, { status: 202, headers: NO_STORE });
 }
 

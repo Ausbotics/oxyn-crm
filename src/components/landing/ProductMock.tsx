@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { InsightsIcon, LeaderboardIcon, LeadsIcon, ResultsIcon, TeamIcon } from "@/components/ShellIcons";
 import { BrandMark } from "@/components/BrandMark";
 import { FlameIcon, LeadDoneIcon, StarIcon } from "./Icons";
-import { Avatar, StatusTag, type Hue, type Status } from "./MockParts";
+import { Avatar, StatusTag, type Status } from "./MockParts";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -14,24 +14,24 @@ const AT = [0, 700, 1400, 3000, 3700, 4500, 7300, 9200];
 const LAST = AT.length - 1;
 const STILL = 5;
 
-type Row = { id: string; name: string; hue: Hue; subject: string; status: Status; when: string };
+type Row = { id: string; name: string; subject: string; status: Status; when: string };
 
 const OLDER: Row[] = [
-  { id: "arjun", name: "Arjun Mehta", hue: "teal", subject: "Quick question about onboarding", status: "lead", when: "From the lead list" },
-  { id: "ruth", name: "Ruth Adeyemi", hue: "pink", subject: "Following up on our call", status: "sent", when: "Follow-up due today" },
-  { id: "tom", name: "Tom Becker", hue: "purple", subject: "The plan we talked about", status: "lead", when: "From the lead list" },
-  { id: "ines", name: "Ines Moreau", hue: "green", subject: "Intro from Maya", status: "sent", when: "Sent yesterday" },
+  { id: "arjun", name: "Arjun Mehta", subject: "Quick question about onboarding", status: "lead", when: "From the lead list" },
+  { id: "ruth", name: "Ruth Adeyemi", subject: "Following up on our call", status: "sent", when: "Follow-up due today" },
+  { id: "tom", name: "Tom Becker", subject: "The plan we talked about", status: "lead", when: "From the lead list" },
+  { id: "ines", name: "Ines Moreau", subject: "Intro from Maya", status: "sent", when: "Sent yesterday" },
 ];
 
-type Person = { id: string; name: string; hue: Hue; points: number; me?: boolean };
+type Person = { id: string; name: string; points: number; me?: boolean };
 
 function league(step: number): Person[] {
   const you = step >= 4 ? 44 : step >= 2 ? 42 : 41;
   const people: Person[] = [
-    { id: "maya", name: "Maya Chen", hue: "orange", points: 58 },
-    { id: "sam", name: "Sam Ortiz", hue: "green", points: 43 },
-    { id: "you", name: "You", hue: "blue", points: you, me: true },
-    { id: "leo", name: "Leo Park", hue: "red", points: 27 },
+    { id: "maya", name: "Maya Chen", points: 58 },
+    { id: "sam", name: "Sam Ortiz", points: 43 },
+    { id: "you", name: "You", points: you, me: true },
+    { id: "leo", name: "Leo Park", points: 27 },
   ];
   if (step >= 5) [people[1], people[2]] = [people[2], people[1]];
   return people;
@@ -69,7 +69,6 @@ export function ProductMock({ paused = false }: { paused?: boolean }) {
           {
             id: "dana",
             name: "Dana Lee",
-            hue: "gold",
             subject: "Proposal for next quarter",
             status: d >= 3 ? "lead" : d >= 2 ? "sent" : "draft",
             when: d >= 3 ? "Locked for you" : d >= 2 ? "Sent just now" : "Logged just now",
@@ -186,7 +185,7 @@ export function ProductMock({ paused = false }: { paused?: boolean }) {
                       exit={{ opacity: 0, transition: { duration: 0.2 } }}
                       transition={t ?? { duration: 0.45, ease: EASE }}
                     >
-                      <Avatar name={r.name} hue={r.hue} size={30} />
+                      <Avatar name={r.name} size={30} />
                       <span className="ld-row-text">
                         <b>{r.name}</b>
                         <span>{r.subject}</span>
@@ -221,7 +220,7 @@ export function ProductMock({ paused = false }: { paused?: boolean }) {
                   {people.map((p, i) => (
                     <motion.li key={p.id} layout={!reduce} transition={t ?? { duration: 0.55, ease: EASE }} className={`ld-lrow${p.me ? " ld-me" : ""}`}>
                       <Place n={i + 1} />
-                      <Avatar name={p.name === "You" ? "Y" : p.name} hue={p.hue} size={24} />
+                      <Avatar name={p.name === "You" ? "Y" : p.name} size={24} />
                       <span className="ld-lname">{p.name}</span>
                       <span className="ld-num ld-lpts">{p.points}</span>
                     </motion.li>

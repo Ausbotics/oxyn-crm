@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { AuthFrame, AuthHead } from "@/components/AuthFrame";
+import { LoginShowcase } from "@/components/auth/LoginShowcase";
 import { getViewer } from "@/lib/auth";
 import { safeNext } from "@/lib/safe-next";
 
@@ -17,18 +18,24 @@ export default async function LoginPage({
 }) {
   const sp = await searchParams;
   const next = safeNext(sp.next);
-  if (await getViewer()) redirect(next ?? "/");
+  // Connecting an agent (MCP OAuth) sends people here with a signed request (sig=…). Asked to sign in again
+  // (prompt=login), they stay on the form even if already signed in, and sign-in carries the request on.
+  const connecting = typeof sp.sig === "string";
+  if (!connecting && (await getViewer())) redirect(next ?? "/");
 
   return (
     <AuthFrame
+      showcase={<LoginShowcase />}
       foot={
         <>
           New to OxynCRM? <Link href="/signup">Start your organization</Link>
         </>
       }
     >
-      <AuthHead title="Welcome back" mascot>
-        Pick up your leads, follow-ups and league where you left off.
+      <AuthHead title={connecting ? "Sign in to connect an agent" : "Welcome back"}>
+        {connecting
+          ? "Next, review what the agent can do, then allow or deny."
+          : "Pick up your leads, follow-ups and league where you left off."}
       </AuthHead>
       {sp.deleted === "1" && (
         <div className="notice notice-ok auth-error" role="status">

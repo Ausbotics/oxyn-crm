@@ -38,7 +38,7 @@ export async function saveOrganization(_prev: OrgSettingsState, form: FormData):
       name: text(form, "name"),
       slug: text(form, "slug"),
       timezone: text(form, "timezone"),
-      slackWebhookUrl: text(form, "slack"),
+      slackWebhookUrl: form.has("slack") ? text(form, "slack") : undefined,
     });
   } catch (err) {
     return problem(err, "could not save organization");

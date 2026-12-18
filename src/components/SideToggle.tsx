@@ -1,11 +1,14 @@
 "use client";
 
 import { useRef, useState, type MutableRefObject } from "react";
+import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from "@tabler/icons-react";
 import { hasConsentClient } from "@/lib/client/consent";
 
 // Keep in step with the --side-w transition and the label fade in shell.css.
 const WIDTH_MS = 280;
 const FADE_MS = 140;
+// The collapsed width; keep in step with --side-w for [data-side="closed"] in shell.css.
+const RAIL = "64px";
 
 /** Close: fade the labels, then narrow. Open: widen, then fade the labels in. The compact layout only applies once narrow. */
 function animateSide(shell: HTMLElement, next: "open" | "closed", busy: MutableRefObject<boolean>) {
@@ -21,7 +24,7 @@ function animateSide(shell: HTMLElement, next: "open" | "closed", busy: MutableR
   };
   if (next === "closed") {
     window.setTimeout(() => {
-      shell.style.setProperty("--side-w", "60px");
+      shell.style.setProperty("--side-w", RAIL);
       window.setTimeout(() => {
         shell.dataset.side = "closed";
         shell.style.removeProperty("--side-w");
@@ -29,7 +32,7 @@ function animateSide(shell: HTMLElement, next: "open" | "closed", busy: MutableR
       }, WIDTH_MS);
     }, FADE_MS);
   } else {
-    shell.style.setProperty("--side-w", "60px");
+    shell.style.setProperty("--side-w", RAIL);
     shell.dataset.side = "open";
     void shell.offsetWidth;
     shell.style.removeProperty("--side-w");
@@ -60,10 +63,7 @@ export function SideToggle({ closed: startClosed = false }: { closed?: boolean }
         }
       }}
     >
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
-        <path d="M9.5 4.5v15" />
-      </svg>
+      {closed ? <IconLayoutSidebarLeftExpand size={18} stroke={1.7} aria-hidden="true" /> : <IconLayoutSidebarLeftCollapse size={18} stroke={1.7} aria-hidden="true" />}
     </button>
   );
 }

@@ -2,19 +2,19 @@
 
 import { AnimatePresence, motion, useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Avatar, type Hue } from "./MockParts";
+import { Avatar } from "./MockParts";
 import { useCalm } from "./useCalm";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-type Racer = { id: string; name: string; hue: Hue; pts: number; me?: boolean };
+type Racer = { id: string; name: string; pts: number; me?: boolean };
 
 function board(step: number): Racer[] {
   const rows: Racer[] = [
-    { id: "maya", name: "Maya Chen", hue: "orange", pts: 58 },
-    { id: "sam", name: "Sam Ortiz", hue: "green", pts: 43 },
-    { id: "you", name: "You", hue: "blue", pts: step >= 1 ? 44 : 42, me: true },
-    { id: "leo", name: "Leo Park", hue: "red", pts: 27 },
+    { id: "maya", name: "Maya Chen", pts: 58 },
+    { id: "sam", name: "Sam Ortiz", pts: 43 },
+    { id: "you", name: "You", pts: step >= 1 ? 44 : 42, me: true },
+    { id: "leo", name: "Leo Park", pts: 27 },
   ];
   if (step >= 2) [rows[1], rows[2]] = [rows[2], rows[1]];
   return rows;
@@ -60,7 +60,7 @@ export function LeagueRace() {
         {rows.map((r, i) => (
           <motion.li key={r.id} layout={moving} transition={{ duration: 0.6, ease: EASE }} className={`ld-racer${r.me ? " ld-racer-me" : ""}`}>
             <span className={`ld-place ld-place-${i + 1}`}>{i + 1}</span>
-            <Avatar name={r.name} hue={r.hue} size={40} solid />
+            <Avatar name={r.name} size={40} />
             <span className="ld-racer-name">
               {r.name}
               {r.me && step >= 2 && <span className="ld-up">Up 1 place</span>}

@@ -3,12 +3,21 @@
 import { Select } from "@/components/Select";
 import { useActionState, useEffect, useState } from "react";
 import { saveOrganization, type OrgSettingsState } from "@/app/organization-actions";
+import { disconnectSlack } from "@/app/slack-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { CardHead } from "@/components/ui";
 
-type Org = { name: string; slug: string; timezone: string; slackWebhookUrl: string | null };
+type Org = {
+  name: string;
+  slug: string;
+  timezone: string;
+  slackWebhookUrl: string | null;
+  slackTeamName: string | null;
+  slackChannel: string | null;
+  slackConfigUrl: string | null;
+};
 
-export function OrgSettings({ org, timeZones }: { org: Org; timeZones: string[] }) {
+export function OrgSettings({ org, timeZones, slackOAuth = false }: { org: Org; timeZones: string[]; slackOAuth?: boolean }) {
   const [state, action] = useActionState<OrgSettingsState, FormData>(saveOrganization, {});
   const [savedShown, setSavedShown] = useState(false);
   useEffect(() => {
@@ -17,7 +26,28 @@ export function OrgSettings({ org, timeZones }: { org: Org; timeZones: string[] 
     const t = window.setTimeout(() => setSavedShown(false), 2600);
     return () => window.clearTimeout(t);
   }, [state.saved]);
+  const fromOAuth = Boolean(org.slackWebhookUrl && (org.slackChannel || org.slackTeamName));
   const bad = (f: string) => (state.field === f ? true : undefined);
+  const webhookField = (tour?: string) => (
+    <div className="field" data-tour={tour}>
+      <label htmlFor="org-slack">Webhook link</label>
+      <input
+        id="org-slack"
+        name="slack"
+        type="url"
+        className="input os-mono"
+        placeholder="https://hooks.slack.com/services/…"
+        defaultValue={org.slackWebhookUrl ?? ""}
+        aria-invalid={bad("slack")}
+        aria-describedby="org-slack-hint"
+        autoComplete="off"
+        spellCheck={false}
+      />
+      <span className="hint" id="org-slack-hint">
+        In Slack, add the Incoming Webhooks app to your channel and paste its link here. Leave blank to turn the morning list off.
+      </span>
+    </div>
+  );
   const zones = timeZones.includes(org.timezone) ? timeZones : [org.timezone, ...timeZones];
 
   return (
@@ -103,24 +133,50 @@ export function OrgSettings({ org, timeZones }: { org: Org; timeZones: string[] 
               </span>
               {org.slackWebhookUrl && <span className="os-badge">Connected</span>}
             </legend>
-            <div className="field" data-tour="org-slack">
-              <label htmlFor="org-slack">Webhook link</label>
-              <input
-                id="org-slack"
-                name="slack"
-                type="url"
-                className="input os-mono"
-                placeholder="https://hooks.slack.com/services/…"
-                defaultValue={org.slackWebhookUrl ?? ""}
-                aria-invalid={bad("slack")}
-                aria-describedby="org-slack-hint"
-                autoComplete="off"
-                spellCheck={false}
-              />
-              <span className="hint" id="org-slack-hint">
-                In Slack, add the Incoming Webhooks app to your channel and paste its link here. Leave blank to turn the morning list off.
-              </span>
-            </div>
+            {fromOAuth ? (
+              <div className="field" data-tour="org-slack">
+                <p className="hint">
+                  Posting to <b>{org.slackChannel ?? "a channel"}</b>
+                  {org.slackTeamName && (
+                    <>
+                      {" "}
+                      in <b>{org.slackTeamName}</b>
+                    </>
+                  )}
+                  .
+                </p>
+                <div className="slack-actions">
+                  <a className="a-btn a-btn-ghost a-btn-sm" href="/api/slack/oauth/start">
+                    Change channel
+                  </a>
+                  <button type="submit" className="a-btn a-btn-ghost a-btn-sm" formAction={disconnectSlack} formNoValidate>
+                    Disconnect
+                  </button>
+                  {org.slackConfigUrl && (
+                    <a className="a-btn a-btn-ghost a-btn-sm" href={org.slackConfigUrl} target="_blank" rel="noopener noreferrer">
+                      Manage in Slack
+                    </a>
+                  )}
+                </div>
+              </div>
+            ) : slackOAuth ? (
+              <>
+                <div className="field" data-tour="org-slack">
+                  <div className="slack-actions">
+                    <a className="a-btn a-btn-sm" href="/api/slack/oauth/start">
+                      Add to Slack
+                    </a>
+                  </div>
+                  <span className="hint">Slack asks which channel to post to. Save any other changes here first.</span>
+                </div>
+                <details open={Boolean(org.slackWebhookUrl)}>
+                  <summary className="hint">Or paste a webhook link</summary>
+                  {webhookField()}
+                </details>
+              </>
+            ) : (
+              webhookField("org-slack")
+            )}
           </fieldset>
         </div>
 

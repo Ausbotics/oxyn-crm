@@ -37,9 +37,9 @@ export function LoginForm({
     setError("");
     setWrong("");
     setBusy(true);
-    const { error: err } = await authClient.signIn
+    const { data, error: err } = await authClient.signIn
       .email({ email, password })
-      .catch(() => ({ error: { status: 0 } as { status: number } }));
+      .catch(() => ({ data: null, error: { status: 0 } as { status: number } }));
     if (err) {
       setBusy(false);
       setError(authErrorText(err));
@@ -54,6 +54,12 @@ export function LoginForm({
       // Put the cursor where the fix most likely is: a bad email, or a retyped password.
       if (kind === "email") emailRef.current?.select();
       else if (kind === "both") pwRef.current?.select();
+      return;
+    }
+    // Signing in to connect an agent (MCP): Better Auth answers with where the OAuth flow continues.
+    const onward = (data as { redirect?: unknown; url?: unknown } | null) ?? null;
+    if (onward?.redirect && typeof onward.url === "string") {
+      window.location.assign(onward.url);
       return;
     }
     window.location.assign(safeNext(next, "/"));

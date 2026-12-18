@@ -21,6 +21,7 @@ import { seenGuide } from "@/lib/tours/seen";
 import { baseUrl } from "@/lib/request";
 import { ctxOf, service } from "@/server/services/base";
 import { SlackDeliveryService } from "@/server/services/slack-delivery.service";
+import { slackOAuthReady } from "@/server/slack/oauth";
 import { OrganizationService } from "@/server/services/organization.service";
 import { TeamService } from "@/server/services/team.service";
 
@@ -180,7 +181,7 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
   const [goals, plan] = await Promise.all([(await service(GoalService)).settings(ctxOf(me)), (await service(PlanService)).of(me.orgId)]);
   return (
     <div className="org-area">
-      <OrgSettings org={org} timeZones={timeZones()} />
+      <OrgSettings org={org} timeZones={timeZones()} slackOAuth={slackOAuthReady()} />
       {goals && (
         <section className="card" aria-labelledby="goals-title">
           <CardHead id="goals-title" title="Weekly goals" sub="How much each person aims to do in a week, Monday to Sunday." />
@@ -215,7 +216,7 @@ async function OrganizationTab({ me }: { me: Awaited<ReturnType<typeof requireAd
       <section className="card org-slack" aria-label="Slack reminders" data-tour="org-slack-card">
         <CardHead
           title="Slack reminders"
-          sub={slackOn ? "Morning list of due follow-ups, plus a Monday summary for owners and admins." : "Add a webhook link under Slack in the Organization card above."}
+          sub={slackOn ? "Morning list of due follow-ups, plus a Monday summary for owners and admins." : "Connect Slack in the Organization card above."}
         >
           <span className={`os-count ${slackOn ? "is-on" : "is-off"}`}>{slackOn ? "Connected" : "Not set up"}</span>
         </CardHead>

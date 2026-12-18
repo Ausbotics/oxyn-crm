@@ -1,4 +1,4 @@
-import { DitherLeads } from "./DitherLeads";
+import { Ink } from "./Ink";
 import { LeadHold } from "./LeadHold";
 
 export function LeadsSection() {
@@ -17,11 +17,11 @@ export function LeadsSection() {
             If a held lead is never emailed, it frees itself after 2 days. Only an admin can unlock a contacted one. Add leads
             one at a time, or bring in a whole list from a spreadsheet.
           </p>
+          <Ink name="people" className="ld-ink-leads" />
         </div>
         <div className="ld-leads-fig">
           <LeadHold />
         </div>
-        <DitherLeads />
       </div>
     </section>
   );

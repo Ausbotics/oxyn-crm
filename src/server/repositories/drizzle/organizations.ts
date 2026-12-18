@@ -17,6 +17,9 @@ const orgCols = {
   logo: organizations.logo,
   createdAt: organizations.createdAt,
   slackWebhookUrl: organizations.slackWebhookUrl,
+  slackTeamName: organizations.slackTeamName,
+  slackChannel: organizations.slackChannel,
+  slackConfigUrl: organizations.slackConfigUrl,
   timezone: organizations.timezone,
   suspendedAt: organizations.suspendedAt,
   trialEndsAt: organizations.trialEndsAt,
@@ -56,8 +59,24 @@ export class DrizzleOrganizationRepository implements OrganizationRepository {
 
   async update(id: string, patch: Partial<Pick<OrganizationRecord, "name" | "slug" | "logo" | "slackWebhookUrl" | "timezone">>) {
     if (!Object.keys(patch).length) return;
-    const stored = "slackWebhookUrl" in patch ? { ...patch, slackWebhookUrl: sealNullable(patch.slackWebhookUrl) } : patch;
+    // A link typed in by hand replaces one from "Add to Slack", so what we knew about that one no longer applies.
+    const stored =
+      "slackWebhookUrl" in patch
+        ? { ...patch, slackWebhookUrl: sealNullable(patch.slackWebhookUrl), slackTeamName: null, slackChannel: null, slackConfigUrl: null }
+        : patch;
     await this.db.update(organizations).set(stored).where(eq(organizations.id, id));
+  }
+
+  async setSlackConnection(id: string, c: { url: string; teamName: string | null; channel: string | null; configUrl: string | null } | null) {
+    await this.db
+      .update(organizations)
+      .set({
+        slackWebhookUrl: c ? sealNullable(c.url) : null,
+        slackTeamName: c?.teamName ?? null,
+        slackChannel: c?.channel ?? null,
+        slackConfigUrl: c?.configUrl ?? null,
+      })
+      .where(eq(organizations.id, id));
   }
 
   async setSuspended(id: string, suspended: boolean) {

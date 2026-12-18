@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { DitherKit } from "./DitherKit";
+import { Ink } from "./Ink";
 import { ExampleNote } from "./MockParts";
 
 const SENT = [
@@ -92,10 +92,12 @@ export function KitSection() {
   return (
     <section id="kit" className="ld-section ld-kit" aria-labelledby="kit-title">
       <div className="ld-wrap">
-        <h2 id="kit-title" className="ld-h2">
-          Smaller things, done properly.
-        </h2>
-        <DitherKit />
+        <div className="ld-kit-head">
+          <h2 id="kit-title" className="ld-h2">
+            Smaller things, done properly.
+          </h2>
+          <Ink name="bd-dashboard" className="ld-ink-kit" />
+        </div>
         <dl className="ld-kit-list">
           {KIT.map((k) => (
             <div key={k.name} className="ld-kit-row">

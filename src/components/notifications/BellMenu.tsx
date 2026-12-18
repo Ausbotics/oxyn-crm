@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { IconBell } from "@tabler/icons-react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { markAllNoticesRead, markNoticeRead } from "@/app/notification-actions";
 import { useDismiss } from "@/lib/client/useDismiss";
@@ -11,6 +13,7 @@ import { panelPosition, type PanelPos } from "./bell-place";
 import { NoticeList } from "./NoticeList";
 
 export function BellMenu({ unread: startUnread, items: startItems, sounds }: { unread: number; items: NoticeItem[]; sounds: boolean }) {
+  const onPage = usePathname().startsWith("/notifications");
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(startUnread);
   const [items, setItems] = useState(startItems);
@@ -114,18 +117,23 @@ export function BellMenu({ unread: startUnread, items: startItems, sounds }: { u
       <button
         ref={btn}
         type="button"
-        className={`btn btn-quiet nt-bell${pop ? " nt-pop" : ""}`}
+        className={`nav-btn nt-row${pop ? " nt-pop" : ""}`}
+        data-on={onPage || open || undefined}
         aria-label={label}
         aria-expanded={open}
         aria-haspopup="dialog"
         data-tip="Notifications"
         onClick={() => setOpen((o) => !o)}
       >
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M6 17.5V11a6 6 0 0 1 12 0v6.5l1.5 1.5h-15z" />
-          <path d="M10 21.5h4" />
-        </svg>
-        {unread > 0 && <span className="nt-badge" key={unread}>{unread > 99 ? "99+" : unread}</span>}
+        <span className="nav-ic" aria-hidden="true">
+          <IconBell size={18} stroke={1.7} />
+        </span>
+        <span className="nav-label">Notifications</span>
+        {unread > 0 && (
+          <span className="nav-count nav-count-new" key={unread} aria-hidden="true">
+            {unread > 99 ? "99+" : unread}
+          </span>
+        )}
       </button>
       {open && pos && (
         <div ref={panel} className="nt-panel" role="dialog" aria-label="Notifications" style={{ top: pos.top, left: pos.left }}>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PLAN_POINTS, PLANS, PRICES, TRIAL_DAYS, type Tier } from "@/server/plans/plans";
-import { DitherPricing } from "./DitherPricing";
+import { Ink } from "./Ink";
 import { CheckGlyph } from "./Icons";
 
 type Billing = { price: string; per: string; note: string; extra: string };
@@ -81,7 +81,7 @@ export function PricingSection() {
     <section id="pricing" className="ld-section ld-pricing" aria-labelledby="pricing-title">
       <div className="ld-wrap">
         <div className="ld-pricing-head">
-          <DitherPricing />
+          <Ink name="clients" className="ld-ink-pricing" />
           <h2 id="pricing-title" className="ld-h2">
             One price for the team, not for each email.
           </h2>
