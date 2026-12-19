@@ -125,9 +125,8 @@ export function dueWordsIndia(
 }
 
 function lineFor(item: DueItem, base: string, now: Date, zone: string): string {
-  const who = item.name?.trim()
-    ? `${item.name.trim()} (${item.email})`
-    : item.email;
+  // Name only: email addresses stay in OxynCRM, not in Slack. The Open link has the rest.
+  const who = item.name?.trim() || "A lead with no name";
   const parts = [clip(esc(who), 90)];
   if (item.subject?.trim()) parts.push(clip(esc(item.subject.trim()), 80));
   parts.push(dueWordsIndia(item.dueAt, now, zone));
@@ -208,7 +207,7 @@ export function buildMorningMessage(
       parts.push(
         `${l.days} days ago${l.by ? ` by ${clip(esc(l.by), 30)}` : ""}`,
       );
-      return `• ${parts.join(" — ")}${base ? ` — <${base}/leads?q=${encodeURIComponent(l.label)}|Open>` : ""}`;
+      return `• ${parts.join(" — ")}${base ? ` — <${base}/leads/${encodeURIComponent(l.id)}|Open>` : ""}`;
     });
     if (cold.fresh > lines.length)
       lines.push(`and ${cold.fresh - lines.length} more`);

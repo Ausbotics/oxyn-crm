@@ -42,9 +42,9 @@ export class TutorialLinksClient {
     this.origin = new URL(siteUrl).origin;
   }
 
-  /** Make a link for the person label. The tutorial site picks the expiry. */
-  async create(person: string): Promise<TutorialLink> {
-    const data = await this.request("/api/access/links", { person });
+  /** Make a link for the person label, good for `hours` whole hours (1 to 168). The tutorial site enforces the expiry. */
+  async create(person: string, hours: number): Promise<TutorialLink> {
+    const data = await this.request("/api/access/links", { person, hours });
     const link = (data.link ?? null) as Json | null;
     const id = link?.id;
     const url = link?.url;

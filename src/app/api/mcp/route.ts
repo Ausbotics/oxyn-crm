@@ -1005,7 +1005,7 @@ async function handle(msg: Rpc, context: () => Promise<Ctx>, via: string | null)
         if (e instanceof PlanLimitError || e instanceof TeamError || e instanceof LeadDenied || e instanceof OutreachError) return reply(id, { ...text(e.message), isError: true });
         if (e instanceof AccessError) return reply(id, { ...text("This connection no longer has access to that organization in OxynCRM. Connect the agent again."), isError: true });
         if (e instanceof NoPlanError) return reply(id, { ...text(upgradeMessage("mcp")), isError: true });
-        console.error("[mcp]", tool.name, e);
+        logError(`[mcp] ${tool.name} failed`, e);
         return reply(id, { ...text("Could not read that right now."), isError: true });
       }
     }
