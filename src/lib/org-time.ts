@@ -103,3 +103,9 @@ export function startOfCalendarDayIn(day: string, timeZone: string): number {
   const [y, m, d] = day.split("-").map(Number);
   return midnightOf(y, m, d, safeZone(timeZone));
 }
+
+/** The calendar day (YYYY-MM-DD) it is at `at` in a time zone. */
+export function dayKeyIn(at: number, timeZone: string): string {
+  const { y, m, d } = partsIn(at, safeZone(timeZone));
+  return new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
+}

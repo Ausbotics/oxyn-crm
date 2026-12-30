@@ -1,0 +1,23 @@
+# Calls the todo reminder run every hour. Vercel's Hobby plan only allows one run a day, which is too slow for
+# "every N hours" reminders. Needs two repository secrets: APP_URL and CRON_SECRET (same values as in Vercel).
+name: Todo reminders
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Send the reminders that are due
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::warning::Set the APP_URL and CRON_SECRET repository secrets to send hourly todo reminders."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 90 -H "Authorization: Bearer $CRON_SECRET" "${APP_URL%/}/api/cron/todo-reminders"

@@ -9,6 +9,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   primaryKey,
   serial,
@@ -25,6 +26,7 @@ import {
   INTERACTION_CHANNELS,
   LEAD_STAGES,
   PLATFORM_ROLES,
+  REMINDER_UNITS,
   SHARE_KINDS,
   STATUSES,
   type NotifyPrefs,
@@ -904,5 +906,67 @@ export const companyServiceLinks = pgTable(
   (t) => [
     primaryKey({ name: "company_service_links_pkey", columns: [t.companyId, t.serviceId] }),
     index("company_service_links_service_idx").on(t.orgId, t.serviceId),
+  ],
+);
+
+/** One line on the todo board. Todos with the same person and day share a sticky note. Never deleted, only archived. */
+export const todos = pgTable(
+  "todos",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    // Whose todo it is.
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    day: date("day", { mode: "string" }).notNull(),
+    title: text("title").notNull(),
+    completed: boolean("completed").notNull().default(false),
+    completedAt: ts("completed_at"),
+    archivedAt: ts("archived_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("todos_board_idx").on(t.orgId, t.day).where(sql`${t.archivedAt} is null`),
+    index("todos_pending_idx").on(t.orgId, t.userId, t.day).where(sql`${t.archivedAt} is null and not ${t.completed}`),
+    index("todos_user_idx").on(t.userId),
+  ],
+);
+
+/**
+ * Where a sticky note is pinned on the board. A note is one person's todos for one day, so that is its key.
+ * x and y are its top left corner in percent of the board's width (CSS cqw), to three decimals, and may be negative.
+ */
+export const todoNotes = pgTable(
+  "todo_notes",
+  {
+    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    day: date("day", { mode: "string" }).notNull(),
+    x: numeric("x", { precision: 12, scale: 3, mode: "number" }).notNull(),
+    y: numeric("y", { precision: 12, scale: 3, mode: "number" }).notNull(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ name: "todo_notes_pk", columns: [t.orgId, t.userId, t.day] }), index("todo_notes_user_idx").on(t.userId)],
+);
+
+/** How often one member gets their pending todos by email. No row means the default: on, once a day. */
+export const todoReminderPrefs = pgTable(
+  "todo_reminder_prefs",
+  {
+    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    enabled: boolean("enabled").notNull().default(true),
+    every: integer("every").notNull().default(1),
+    unit: text("unit", { enum: REMINDER_UNITS }).notNull().default("days"),
+    nextAt: ts("next_at"),
+    lastSentAt: ts("last_sent_at"),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "todo_reminder_prefs_pk", columns: [t.orgId, t.userId] }),
+    index("todo_reminder_prefs_user_idx").on(t.userId),
+    check("todo_reminder_prefs_every_check", sql`${t.every} between 1 and 99`),
+    check("todo_reminder_prefs_unit_check", sql`${t.unit} in (${list(REMINDER_UNITS)})`),
   ],
 );

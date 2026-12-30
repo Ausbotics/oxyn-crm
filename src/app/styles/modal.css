@@ -99,3 +99,8 @@ textarea.md-input { height: auto; }
   .modal-foot .a-btn { flex: 1 1 0; }
   .modal-foot .a-btn:not(.a-btn-ghost) { flex-grow: 2; }
 }
+
+/* A short question: a small centered box, on phones too. */
+dialog.modal.modal-confirm { width: min(440px, calc(100% - 32px)); height: fit-content; max-height: calc(100dvh - 32px); margin: auto; border: 1px solid var(--a-line-soft); border-radius: 16px; }
+.modal-confirm .modal-form { height: auto; }
+.modal-confirm .modal-body { display: flex; flex-direction: column; gap: 6px; }

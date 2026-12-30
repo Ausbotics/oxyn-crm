@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import {
   IconAddressBook,
   IconBuilding,
+  IconChecklist,
   IconChartBar,
   IconHome,
   IconSettings,
@@ -42,7 +43,10 @@ export function Nav({ due = 0, dueCapped = false, bell }: { due?: number; dueCap
   const dueText = `${due}${dueCapped ? "+" : ""} due`;
   const groups: Group[] = [
     {
-      items: [{ href: "/", label: "Home", icon: <IconHome {...ic} />, active: path === "/" || path.startsWith("/emails") }],
+      items: [
+        { href: "/", label: "Home", icon: <IconHome {...ic} />, active: path === "/" || path.startsWith("/emails") },
+        { href: "/todos", label: "Todos", icon: <IconChecklist {...ic} />, active: path.startsWith("/todos") },
+      ],
     },
     {
       label: "Outreach",

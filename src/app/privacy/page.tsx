@@ -27,8 +27,8 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Account details:</strong> your name, email address and password. We never store the password itself, only a bcrypt hash of it.</li>
         <li><strong>Organization details:</strong> the organization name, who is a member, and each member&rsquo;s role (owner, admin or member).</li>
-        <li><strong>What your team puts in:</strong> leads, notes, tags, custom fields, follow-up reminders, campaign trackers, goals and targets.</li>
-        <li><strong>Emails you log:</strong> when you tell OxynCRM you sent an email from Gmail, we store that record. OxynCRM does not connect to Gmail, read your inbox or send email for you.</li>
+        <li><strong>What your team puts in:</strong> leads, notes, tags, custom fields, todos, follow-up reminders, campaign trackers, goals and targets.</li>
+        <li><strong>Emails you log:</strong> when you tell OxynCRM you sent an email from Gmail, we store that record. OxynCRM does not connect to Gmail, read your inbox or send email to your leads for you.</li>
         <li><strong>Activity in the app:</strong> scores for the weekly leaderboard and league, notifications, and an audit log of important changes (for example who changed a role or deleted a lead).</li>
         <li><strong>Billing:</strong> if your organization pays, our payment provider handles the card. We receive the billing name, email and the state of the subscription, never full card numbers.</li>
         <li><strong>Technical data:</strong> a sign-in cookie, and the request logs our hosting provider keeps (such as IP address, browser and time), which help us keep the service running and safe.</li>
@@ -42,13 +42,14 @@ export default function PrivacyPage() {
         <li><strong>To take payment</strong> and keep billing records: contract, and our legal duty to keep financial records.</li>
         <li><strong>To keep OxynCRM secure</strong> (request logs, rate limits, the audit log): our legitimate interest in protecting the service and its users.</li>
         <li><strong>To send Slack digests</strong>, only if your team connects a Slack webhook: on your organization&rsquo;s instructions.</li>
+        <li><strong>To email you your pending todos</strong>: needed to provide the service. You can change how often, or turn it off, in Settings.</li>
         <li><strong>To remember your settings</strong> in this browser: your consent, which you can change at any time on the <Link href="/cookies">Cookies</Link> page.</li>
         <li><strong>To meet the law</strong>, for example answering a valid legal request: legal obligation.</li>
       </ul>
 
       <h2>Who else handles it</h2>
       <p>
-        A short list of service providers helps us run OxynCRM: database hosting, app hosting, payments, and Slack if your team turns it on. The full list, with what each one receives, is on our <Link href="/subprocessors">Subprocessors</Link> page. We do not send any data to an email provider, analytics company or ad network, because we do not use any.
+        A short list of service providers helps us run OxynCRM: database hosting, app hosting, payments, an email service that sends todo reminders, and Slack if your team turns it on. The full list, with what each one receives, is on our <Link href="/subprocessors">Subprocessors</Link> page. We do not send any data to an analytics company or ad network, because we do not use any.
       </p>
 
       <h2>How long we keep it</h2>

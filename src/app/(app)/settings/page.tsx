@@ -1,3 +1,4 @@
+import "@/app/styles/todos.css";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { SettingsForm } from "@/components/onboarding/SettingsForm";
@@ -14,6 +15,7 @@ import { mcpResource } from "@/server/auth/mcp-oauth";
 import { ConnectedAgentService } from "@/server/services/connected-agent.service";
 import { ProfileSection } from "@/components/settings/ProfileSection";
 import { SettingsTabs } from "@/components/settings/SettingsTabs";
+import { ReminderForm } from "@/components/todos/ReminderForm";
 import { PageHead } from "@/components/ui";
 import { SettingsGuide } from "@/components/tour/PageGuides";
 import { requireUser } from "@/lib/auth";
@@ -21,6 +23,8 @@ import { THEME_COOKIE, themeFrom } from "@/lib/theme";
 import { getSettings } from "@/lib/user-settings";
 import { service } from "@/server/services/base";
 import { PersonalSlackService } from "@/server/services/personal-slack.service";
+import { emailIsSetUp } from "@/server/email/resend";
+import { TodoService } from "@/server/services/todo.service";
 import { TeamService } from "@/server/services/team.service";
 import { UserSettingsService } from "@/server/services/user-settings.service";
 
@@ -32,10 +36,11 @@ export default async function SettingsPage() {
     cookies(),
     service(TeamService).then((s) => s.countOwners(me.orgId)),
   ]);
-  const [slackSet, agents, mcpAllowed] = await Promise.all([
+  const [slackSet, agents, mcpAllowed, reminder] = await Promise.all([
     service(PersonalSlackService).then((s) => s.isSet({ orgId: me.orgId, userId: me.id })),
     service(ConnectedAgentService).then((s) => s.list(me.id)),
     service(PlanService).then((s) => s.has(me.orgId, "mcp")),
+    service(TodoService).then((s) => s.reminder({ orgId: me.orgId, userId: me.id })),
   ]);
   const p = user?.notifyPrefs ?? {};
   const guideSeen = Boolean(user?.seenGuides?.includes("settings"));
@@ -58,6 +63,19 @@ export default async function SettingsPage() {
                 <div className="card-head"><h2>Follow-ups and daily goal</h2></div>
                 <SettingsForm showName={false} initial={{ name: settings.name, followUpAuto: settings.followUpAuto, followUpDays: settings.followUpDays, dailyGoal: settings.dailyGoal }} />
               </section>
+            ),
+          },
+          {
+            id: "todo-reminders",
+            label: "Todo reminders",
+            node: (
+              <ReminderForm
+                initial={{ enabled: reminder.enabled, every: reminder.every, unit: reminder.unit }}
+                nextAt={reminder.nextAt?.toISOString() ?? null}
+                email={me.email}
+                orgName={me.orgName}
+                emailSetUp={emailIsSetUp()}
+              />
             ),
           },
           { id: "slack", label: "Slack", node: <PersonalSlackForm orgName={me.orgName} set={slackSet} /> },
