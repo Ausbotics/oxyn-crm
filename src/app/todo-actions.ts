@@ -7,13 +7,14 @@ import { ctxOf, service, type Ctx } from "@/server/services/base";
 import { TodoService, type TodoResult } from "@/server/services/todo.service";
 import { text } from "./action-helpers";
 
-export type TodoState = { error?: string; saved?: number };
+/** `rejected`: not allowed or not valid, so trying again won't help. */
+export type TodoState = { error?: string; rejected?: boolean; saved?: number };
 
 async function run(path: string, work: (todos: TodoService, ctx: Ctx) => Promise<TodoResult>): Promise<TodoState> {
   const user = await requireUser();
   try {
     const r = await work(await service(TodoService), ctxOf(user));
-    if (!r.ok) return { error: r.error };
+    if (!r.ok) return { error: r.error, rejected: true };
   } catch (err) {
     logError("[todos] could not save", err);
     return { error: "Couldn't save just now. Please try again." };
@@ -34,8 +35,8 @@ export async function updateTodo(id: string, _prev: TodoState, form: FormData): 
   return run("/todos", (t, ctx) => t.update(ctx, String(id), inputOf(form), placeOf(form)));
 }
 
-export async function moveTodoNote(userId: string, day: string, x: number, y: number): Promise<TodoState> {
-  return run("/todos", (t, ctx) => t.moveNote(ctx, { userId: String(userId), day: String(day) }, x, y));
+export async function moveTodoNotes(moves: { userId: string; day: string; x: number; y: number }[]): Promise<TodoState> {
+  return run("/todos", (t, ctx) => t.moveNotes(ctx, Array.isArray(moves) ? moves.map((m) => ({ userId: String(m?.userId), day: String(m?.day), x: m?.x, y: m?.y })) : []));
 }
 
 export async function setTodoCompleted(id: string, completed: boolean): Promise<TodoState> {

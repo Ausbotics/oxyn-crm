@@ -5,6 +5,7 @@ import type { ReminderPrefs } from "@/lib/todos";
 export type TodoRow = { id: string; userId: string; day: string; title: string; completed: boolean; x: number | null; y: number | null };
 
 export type NotePosition = { x: number; y: number };
+export type NoteMove = NotePosition & { userId: string; day: string };
 
 export type ReminderState = ReminderPrefs & { nextAt: Date | null; lastSentAt: Date | null };
 
@@ -29,8 +30,8 @@ export interface TodoRepository {
   create(t: { id: string; orgId: string; userId: string; createdBy: string; day: string; title: string }): Promise<void>;
   /** Pin a new note. A note that already shows todos keeps its place; an empty one left behind moves here. */
   placeNote(orgId: string, userId: string, day: string, at: NotePosition): Promise<void>;
-  /** Move a note that has todos on it. False if there is no such note. */
-  moveNote(orgId: string, userId: string, day: string, at: NotePosition): Promise<boolean>;
+  /** Move notes, all in one step. Any without todos on them are skipped; false if that leaves none. */
+  moveNotes(orgId: string, moves: NoteMove[]): Promise<boolean>;
   update(orgId: string, id: string, patch: { userId: string; day: string; title: string }): Promise<boolean>;
   setCompleted(orgId: string, id: string, completed: boolean): Promise<boolean>;
   setArchived(orgId: string, id: string, archived: boolean): Promise<boolean>;

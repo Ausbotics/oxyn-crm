@@ -1,18 +1,21 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useOptimistic, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import { moveTodoNote, setTodoArchived, setTodoCompleted, type TodoState } from "@/app/todo-actions";
+import { IconArrowsMinimize, IconArrowsMove } from "@tabler/icons-react";
+import { setTodoArchived, setTodoCompleted, type TodoState } from "@/app/todo-actions";
 import { Notice } from "@/components/ui";
 import { readPosition } from "@/lib/todos";
 import { NOTE_W, centerOn, openingView, panBy, toWorld, zoomAt, type Camera, type Point } from "./camera";
 import { ConfirmChange, type Asking } from "./ConfirmChange";
+import { moved, useMoves } from "./useMoves";
 import { StickyNote } from "./StickyNote";
 import { TodoDialog } from "./TodoDialog";
 import { noteLayer, type Note, type Person, type Todo } from "./notes";
 
-type Change = { todo: string; completed: boolean } | { todo: string; gone: true } | ({ note: string } & Point);
+type Change = { todo: string; completed: boolean } | { todo: string; gone: true };
 type Dialog = { todo?: Todo; day: string; userId: string; at: Point };
-type Held = Point & { key: string };
+/** Notes being moved, and how far they have come. */
+type Held = { keys: Set<string>; dx: number; dy: number };
 type Gesture = {
   /** The note being dragged; without one the drag moves the view. */
   note: Note | null;
@@ -27,7 +30,6 @@ const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRigh
 const KEY_PAN = 80;
 
 function apply(notes: Note[], c: Change): Note[] {
-  if ("note" in c) return notes.map((n) => (n.key === c.note ? { ...n, x: c.x, y: c.y } : n));
   return notes
     .map((n) => ({ ...n, todos: n.todos.flatMap((t) => (t.id !== c.todo ? [t] : "gone" in c ? [] : [{ ...t, completed: c.completed }])) }))
     .filter((n) => n.todos.length > 0);
@@ -37,15 +39,20 @@ function apply(notes: Note[], c: Change): Note[] {
  * The pin board: an endless canvas in a fixed frame. Scroll or drag the board to move around, ctrl + scroll or pinch
  * to zoom, click an empty spot to pin a todo there, drag a note to move it.
  */
-export function TodoCanvas({ notes, today, meId, manager, assignees }: { notes: Note[]; today: string; meId: string; manager: boolean; assignees: Person[] }) {
-  const [shown, change] = useOptimistic(notes, apply);
+export function TodoCanvas({ storeKey, notes, today, meId, manager, assignees }: { storeKey: string; notes: Note[]; today: string; meId: string; manager: boolean; assignees: Person[] }) {
+  const [current, change] = useOptimistic(notes, apply);
   const [error, setError] = useState("");
+  const canEdit = (n: Note) => manager || n.userId === meId;
+  const moves = useMoves(storeKey, notes, canEdit, setError);
+  const shown = moved(current, moves.waiting);
   const [, start] = useTransition();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
   // Null until the frame has been measured in the browser.
   const [camera, setCamera] = useState<Camera | null>(null);
   const [held, setHeld] = useState<Held | null>(null);
+  /** All of your own notes are selected: moving one moves them all. */
+  const [selecting, setSelecting] = useState(false);
   const [panning, setPanning] = useState(false);
 
   const frame = useRef<HTMLDivElement>(null);
@@ -62,17 +69,34 @@ export function TodoCanvas({ notes, today, meId, manager, assignees }: { notes: 
   };
   const middle = (): Point => ({ x: width() / 2, y: frame.current!.clientHeight / 2 });
   const move = (step: (cam: Camera, w: number) => Camera) => setCamera((cam) => cam && step(cam, width()));
-  const canEdit = (n: Note) => manager || n.userId === meId;
+  const mine = shown.filter((n) => n.userId === meId);
+  const selected = (n: Note) => selecting && n.userId === meId;
+  /** The notes that move along with this one. */
+  const together = (n: Note) => new Set(selected(n) ? mine.map((m) => m.key) : [n.key]);
+  /** The notes as drawn: any being dragged are moved along, and lifted over the rest. */
+  const drawn = shown.map((n) => (held?.keys.has(n.key) ? { ...n, x: n.x + held.dx, y: n.y + held.dy, layer: noteLayer(0, true) } : n));
+  // Notes in exactly the same place are a pile. The newest is drawn last, so it is the one on top.
+  const piles = new Map<string, Note[]>();
+  const pileOf = (n: Note) => piles.get(`${n.x},${n.y}`) ?? [];
+  for (const n of drawn) piles.set(`${n.x},${n.y}`, [...pileOf(n), n]);
 
   /** Your own note for the latest day, or the team's notes for today if you have none. */
-  const opening = () => {
+  const opening = (from = shown) => {
     const w = width();
     // Notes come oldest day first.
-    const mine = shown.findLast((n) => n.userId === meId);
-    const el = mine && frame.current!.querySelector<HTMLElement>(`[data-note="${CSS.escape(mine.key)}"]`);
-    setCamera(mine && el ? centerOn(mine, (el.offsetHeight / w) * 100, w, frame.current!.clientHeight) : openingView(shown, today, w));
+    const last = from.findLast((n) => n.userId === meId);
+    const el = last && frame.current!.querySelector<HTMLElement>(`[data-note="${CSS.escape(last.key)}"]`);
+    setCamera(last && el ? centerOn(last, (el.offsetHeight / w) * 100, w, frame.current!.clientHeight) : openingView(from, today, w));
   };
-  useLayoutEffect(opening, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => opening(moved(notes, moves.restore())), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Move all of your notes to where the latest one is. */
+  const collapse = () => {
+    const last = mine.at(-1)!;
+    moves.add(Object.fromEntries(mine.filter((n) => n.x !== last.x || n.y !== last.y).map((n) => [n.key, { x: last.x, y: last.y }])));
+    setSelecting(false);
+    opening();
+  };
 
   // React's own wheel listener is passive, and this one has to stop the browser zooming the page.
   useEffect(() => {
@@ -126,10 +150,17 @@ export function TodoCanvas({ notes, today, meId, manager, assignees }: { notes: 
     else setAsking({ ...a, name: notes.find((n) => n.userId === a.todo.userId)?.name ?? "this person" });
   };
 
-  const drop = (n: Note, to: Point) => {
-    const at = readPosition(to.x, to.y);
+  const drop = ({ keys, dx, dy }: Held) => {
     setHeld(null);
-    if (at && (at.x !== n.x || at.y !== n.y)) save({ note: n.key, ...at }, () => moveTodoNote(n.userId, n.day, at.x, at.y));
+    setError("");
+    moves.add(
+      Object.fromEntries(
+        shown.flatMap((n) => {
+          const at = keys.has(n.key) && readPosition(n.x + dx, n.y + dy);
+          return at && (at.x !== n.x || at.y !== n.y) ? [[n.key, at]] : [];
+        }),
+      ),
+    );
   };
 
   function onPointerDown(e: PointerEvent) {
@@ -172,7 +203,7 @@ export function TodoCanvas({ notes, today, meId, manager, assignees }: { notes: 
       frame.current!.setPointerCapture(e.pointerId);
       if (!g.note) setPanning(true);
     }
-    if (g.note) setHeld(heldAt(g, p, camera));
+    if (g.note) setHeld(heldAt(g, g.note, p, camera));
     else {
       const { last } = g;
       move((cam, w) => panBy(cam, w, last.x - p.x, last.y - p.y));
@@ -180,11 +211,11 @@ export function TodoCanvas({ notes, today, meId, manager, assignees }: { notes: 
     g.last = p;
   }
 
-  /** Where the dragged note is with the pointer at `p`: in world units, so scrolling while dragging works too. */
-  function heldAt(g: Gesture, p: Point, cam: Camera): Held {
+  /** How far the dragged notes have come with the pointer at `p`: in world units, so scrolling while dragging works too. */
+  function heldAt(g: Gesture, note: Note, p: Point, cam: Camera): Held {
     const a = toWorld(cam, width(), g.from);
     const b = toWorld(cam, width(), p);
-    return { key: g.note!.key, x: g.note!.x + b.x - a.x, y: g.note!.y + b.y - a.y };
+    return { keys: together(note), dx: b.x - a.x, dy: b.y - a.y };
   }
 
   function onPointerUp(e: PointerEvent) {
@@ -194,7 +225,7 @@ export function TodoCanvas({ notes, today, meId, manager, assignees }: { notes: 
     setPanning(false);
     if (g?.moving && g.note && camera) {
       if (e.type === "pointercancel") setHeld(null);
-      else drop(g.note, heldAt(g, spot(e), camera));
+      else drop(heldAt(g, g.note, spot(e), camera));
     }
   }
 
@@ -220,6 +251,7 @@ export function TodoCanvas({ notes, today, meId, manager, assignees }: { notes: 
     else if (e.key === "-") move((cam, w) => zoomAt(cam, w, middle(), 0.8));
     else if (e.key === "0") opening();
     else if (e.key === "Enter") pinAt(middle());
+    else if (e.key === "Escape" && selecting) setSelecting(false);
     else return;
     e.preventDefault();
   }
@@ -228,8 +260,7 @@ export function TodoCanvas({ notes, today, meId, manager, assignees }: { notes: 
     const arrow = ARROWS[e.key];
     if (!arrow) return;
     e.preventDefault();
-    const at = held?.key === n.key ? held : n;
-    setHeld({ key: n.key, x: at.x + arrow[0], y: at.y + arrow[1] });
+    setHeld((h) => ({ keys: together(n), dx: (h?.dx ?? 0) + arrow[0], dy: (h?.dy ?? 0) + arrow[1] }));
   }
 
   return (
@@ -249,7 +280,9 @@ export function TodoCanvas({ notes, today, meId, manager, assignees }: { notes: 
         onPointerCancel={onPointerUp}
         onClickCapture={onClickCapture}
         onClick={(e) => {
-          if (!(e.target as Element).closest("[data-note]")) pinAt(spot(e));
+          if ((e.target as Element).closest("[data-note]")) return;
+          if (selecting) setSelecting(false);
+          else pinAt(spot(e));
         }}
         onKeyDown={onKeyDown}
         onFocus={(e) => {
@@ -259,19 +292,23 @@ export function TodoCanvas({ notes, today, meId, manager, assignees }: { notes: 
       >
         <div className="td-dots" aria-hidden="true" />
         <div className="td-world" hidden={!camera}>
-          {shown.map((n) => (
+          {drawn.map((n) => (
             <StickyNote
               key={n.key}
-              note={held?.key === n.key ? { ...n, x: held.x, y: held.y, layer: noteLayer(0, true) } : n}
+              note={n}
+              moving={held?.keys.has(n.key)}
+              under={pileOf(n).at(-1) !== n}
+              pile={pileOf(n).length}
               who={n.userId === meId ? "You" : n.name}
               today={today}
               canEdit={canEdit(n)}
+              selected={selected(n)}
               onToggle={(t, completed) => confirmed({ kind: completed ? "done" : "undone", todo: t, run: () => save({ todo: t.id, completed }, () => setTodoCompleted(t.id, completed)) })}
               onEdit={(t) => setDialog({ todo: t, day: t.day, userId: t.userId, at: n })}
               onAdd={() => setDialog({ day: n.day, userId: n.userId, at: n })}
               onPinKey={(e) => onPinKey(n, e)}
               onPinKeyUp={() => {
-                if (held?.key === n.key) drop(n, held);
+                if (held?.keys.has(n.key)) drop(held);
               }}
             />
           ))}
@@ -281,6 +318,23 @@ export function TodoCanvas({ notes, today, meId, manager, assignees }: { notes: 
       <p id="td-help" className="sr-only">
         Press Enter to add a todo, the arrow keys to move around, plus and minus to zoom, and zero to go back to your latest note.
       </p>
+      {mine.length > 0 && (
+        <div className="td-tools" role="toolbar" aria-label="Board tools">
+          {mine.length > 1 && (
+            <button type="button" className="btn btn-quiet" title="Pile your notes up on your latest one" onClick={collapse}>
+              <IconArrowsMinimize size={16} stroke={1.8} aria-hidden="true" />
+              Collapse mine
+            </button>
+          )}
+          <button type="button" className="btn btn-quiet" aria-pressed={selecting} onClick={() => setSelecting(!selecting)}>
+            <IconArrowsMove size={16} stroke={1.8} aria-hidden="true" />
+            Select mine
+          </button>
+          <span className="td-tools-hint" role="status">
+            {selecting && (mine.length === 1 ? "Drag it to move it" : `Drag one to move all ${mine.length}`)}
+          </span>
+        </div>
+      )}
       {error && (
         <div className="td-error">
           <Notice kind="error">{error}</Notice>

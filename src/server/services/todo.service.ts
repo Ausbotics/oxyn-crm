@@ -24,6 +24,8 @@ export type TodoInput = { title: string; day: string; userId: string };
 
 /** How far from the old note a todo lands when it is moved to a day (or person) that has no note yet. */
 const BESIDE = 4;
+/** The most notes moved in one go. */
+const MOVE_MAX = 1000;
 
 const GONE: TodoResult = { ok: false, error: "That todo isn't there any more. Refresh the page." };
 const NOT_YOURS: TodoResult = { ok: false, error: "Only the person it belongs to, an owner or an admin can change this todo." };
@@ -96,11 +98,16 @@ export class TodoService {
     return (await this.repos.todos.update(ctx.orgId, id, c.value)) ? { ok: true } : GONE;
   }
 
-  async moveNote(ctx: Ctx, note: { userId: string; day: string }, x: unknown, y: unknown): Promise<TodoResult> {
-    if (note.userId !== ctx.userId && !isManager(ctx)) return { ok: false, error: "Only the person it belongs to, an owner or an admin can move this note." };
-    const place = readPosition(x, y);
-    if (!place || !isDay(note.day)) return { ok: false, error: "That note can't go there." };
-    return (await this.repos.todos.moveNote(ctx.orgId, note.userId, note.day, place)) ? { ok: true } : GONE;
+  /** Moves one note or several together: all of them, or none if any isn't allowed. */
+  async moveNotes(ctx: Ctx, moves: { userId: string; day: string; x: unknown; y: unknown }[]): Promise<TodoResult> {
+    if (!isManager(ctx) && moves.some((m) => m.userId !== ctx.userId)) return { ok: false, error: "Only the person it belongs to, an owner or an admin can move a note." };
+    const placed = moves.flatMap((m) => {
+      const at = readPosition(m.x, m.y);
+      return at && isDay(m.day) ? [{ userId: m.userId, day: m.day, ...at }] : [];
+    });
+    const keys = new Set(placed.map((m) => `${m.day}|${m.userId}`));
+    if (placed.length === 0 || placed.length > MOVE_MAX || keys.size !== moves.length) return { ok: false, error: "Notes can't be moved there." };
+    return (await this.repos.todos.moveNotes(ctx.orgId, placed)) ? { ok: true } : GONE;
   }
 
   async setCompleted(ctx: Ctx, id: string, completed: boolean): Promise<TodoResult> {

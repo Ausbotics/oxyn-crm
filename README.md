@@ -36,6 +36,10 @@ If follow-up reminders are on, the person shows up on your home page when it's t
 - Click an empty spot to pin a todo there. Scroll or drag the board to move around, ctrl + scroll or pinch to zoom, and
   drag a note to move it; it stays there for everyone. The board opens on your
   own latest note; press 0 to go back to it.
+- **Collapse mine** moves all of your notes onto your latest one. Notes in the same place show as a pile with a count, and
+  can be dragged off one by one. **Select mine** selects all of your notes, so that dragging one moves them all.
+- Moves are kept in the browser and saved 10 seconds after the last one. Closing the page sooner doesn't lose them: they
+  are saved the next time you open the board in that browser.
 - Click a todo's text to tick it off, and the pencil to change or archive it.
 - Members add, edit, move, tick off and archive their own todos. Owners and admins can do that for anyone,
   and are asked to confirm before ticking off, archiving or restoring someone else's.

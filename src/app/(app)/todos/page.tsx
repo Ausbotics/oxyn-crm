@@ -34,7 +34,7 @@ export default async function TodosPage({ searchParams }: { searchParams: SP }) 
   return (
     <>
       <h1 className="sr-only">Todos</h1>
-      <TodoCanvas notes={notes} today={today} meId={me.id} manager={manager} assignees={assignees} />
+      <TodoCanvas storeKey={`oxyn.todo_moves:${ctx.orgId}:${me.id}`} notes={notes} today={today} meId={me.id} manager={manager} assignees={assignees} />
     </>
   );
 }

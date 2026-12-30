@@ -1,8 +1,8 @@
-import { and, asc, desc, eq, exists, gte, isNotNull, isNull, lte, notExists, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gte, isNotNull, inArray, isNull, lte, notExists, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { members, organizations, todoNotes, todoReminderPrefs as prefs, todos, users } from "@/db/schema";
 import { DEFAULT_REMINDER, type ReminderPrefs } from "@/lib/todos";
-import type { DueReminder, NotePosition, ReminderState, TodoRepository, TodoRow } from "../contracts/todo";
+import type { DueReminder, NoteMove, NotePosition, ReminderState, TodoRepository, TodoRow } from "../contracts/todo";
 
 const cols = { id: todos.id, userId: todos.userId, day: todos.day, title: todos.title, completed: todos.completed, x: todoNotes.x, y: todoNotes.y };
 const itsNote = and(eq(todoNotes.orgId, todos.orgId), eq(todoNotes.userId, todos.userId), eq(todoNotes.day, todos.day));
@@ -58,14 +58,23 @@ export class DrizzleTodoRepository implements TodoRepository {
       });
   }
 
-  async moveNote(orgId: string, userId: string, day: string, at: NotePosition): Promise<boolean> {
-    const [any] = await this.onNote(orgId, userId, day).limit(1);
-    if (!any) return false;
-    const set = { ...at, updatedAt: new Date() };
+  async moveNotes(orgId: string, moves: NoteMove[]): Promise<boolean> {
+    const shown = await this.db
+      .selectDistinct({ userId: todos.userId, day: todos.day })
+      .from(todos)
+      .where(and(eq(todos.orgId, orgId), inArray(todos.userId, moves.map((m) => m.userId)), inArray(todos.day, moves.map((m) => m.day)), isNull(todos.archivedAt)));
+    const updatedAt = new Date();
+    const rows = moves
+      .filter((m) => shown.some((s) => s.userId === m.userId && s.day === m.day))
+      .map(({ userId, day, x, y }) => ({ orgId, userId, day, x, y, updatedAt }));
+    if (rows.length === 0) return false;
     await this.db
       .insert(todoNotes)
-      .values({ orgId, userId, day, ...set })
-      .onConflictDoUpdate({ target: [todoNotes.orgId, todoNotes.userId, todoNotes.day], set });
+      .values(rows)
+      .onConflictDoUpdate({
+        target: [todoNotes.orgId, todoNotes.userId, todoNotes.day],
+        set: { x: sql`excluded.x`, y: sql`excluded.y`, updatedAt },
+      });
     return true;
   }
 

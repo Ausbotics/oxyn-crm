@@ -8,6 +8,13 @@ type Props = {
   today: string;
   canEdit: boolean;
   archived?: boolean;
+  /** An older note in a pile: a blank sheet under the latest one. */
+  under?: boolean;
+  /** How many notes are in the pile this one is on top of. */
+  pile?: number;
+  /** Being moved right now, so it has to follow the pointer without a transition. */
+  moving?: boolean;
+  selected?: boolean;
   onToggle?: (t: Todo, completed: boolean) => void;
   onEdit?: (t: Todo) => void;
   /** Archived notes only. */
@@ -18,7 +25,7 @@ type Props = {
   onPinKeyUp?: () => void;
 };
 
-export function StickyNote({ note: n, who, today, canEdit, archived = false, onToggle, onEdit, onRestore, onAdd, onPinKey, onPinKeyUp }: Props) {
+export function StickyNote({ note: n, who, today, canEdit, archived = false, under = false, pile = 1, moving = false, selected = false, onToggle, onEdit, onRestore, onAdd, onPinKey, onPinKeyUp }: Props) {
   const left = n.todos.filter((t) => !t.completed).length;
   const late = n.day < today && left > 0;
   return (
@@ -27,6 +34,10 @@ export function StickyNote({ note: n, who, today, canEdit, archived = false, onT
       data-note={n.key}
       data-hue={n.hue}
       data-mine={(canEdit && !archived) || undefined}
+      data-under={under || undefined}
+      data-moving={moving || undefined}
+      inert={under}
+      data-selected={selected || undefined}
       style={{ "--tilt": `${n.tilt}deg`, "--shade": `${n.shade}%`, "--layer": n.layer, "--x": n.x, "--y": n.y } as CSSProperties}
       aria-label={`${who}, ${n.label}`}
     >
@@ -67,7 +78,7 @@ export function StickyNote({ note: n, who, today, canEdit, archived = false, onT
       </ul>
       {!archived && (
         <div className="td-note-foot">
-          <span className={late ? "td-late" : undefined}>{left === 0 ? "All done" : `${left} ${late ? "overdue" : "to do"}`}</span>
+          <span className={late ? "td-late" : undefined}>{left === 0 ? "All done" : `${left} ${late ? "overdue" : "to do"}`}{pile > 1 && ` · ${pile} notes`}</span>
           {canEdit && onAdd && (
             <button type="button" className="td-icon" title="Add to this note" aria-label={`Add a todo for ${who}, ${n.label}`} onClick={onAdd}>
               <IconPlus size="1.1em" stroke={2} />
