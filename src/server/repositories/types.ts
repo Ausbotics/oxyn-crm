@@ -28,6 +28,7 @@ import type { StatsRepository } from "./contracts/stats";
 import type { TemplateRepository } from "./contracts/template";
 import type { EmailDraftRepository } from "./contracts/email-draft";
 import type { AccessLinkRepository } from "./contracts/access-link";
+import type { TodoRepository } from "./contracts/todo";
 
 export interface Repositories {
   users: UserRepository;
@@ -54,6 +55,7 @@ export interface Repositories {
   accessLinks: AccessLinkRepository;
   campaigns: CampaignRepository;
   goals: GoalRepository;
+  todos: TodoRepository;
   reports: ReportRepository;
   personalData: PersonalDataRepository;
   maintenance: MaintenanceRepository;

@@ -10,6 +10,7 @@ const ROWS = [
   { name: "oxyn.session_token", kind: "Needed", why: "Keeps you signed in.", howLong: "30 days, or until you sign out" },
   { name: "oxyn.session_data", kind: "Needed", why: "A short copy of your sign-in details, so pages open faster.", howLong: "1 minute" },
   { name: "oxyn_consent", kind: "Needed", why: "Remembers the choice you make on this page.", howLong: "12 months" },
+  { name: "oxyn.todo_moves:… (in this browser's storage)", kind: "Needed", why: "Where you have just moved notes on the todo board, until that is saved.", howLong: "About 10 seconds, or until you next open the board" },
   { name: "oxyn_theme", kind: "Remembered settings", why: "Light or dark, if you picked one.", howLong: "12 months" },
   { name: "oxyn_side", kind: "Remembered settings", why: "Whether the left menu is folded.", howLong: "12 months" },
   { name: "oxyn_game_seen:… (in this browser's storage)", kind: "Remembered settings", why: "Which level-ups and stamps you have already seen, so they celebrate once.", howLong: "Until you clear your browser data" },

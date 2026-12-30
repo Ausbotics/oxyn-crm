@@ -3,7 +3,7 @@
 One place for your team's outreach from Gmail: a shared lead list so nobody emails the same person twice,
 follow-up reminders (and a Slack morning list), and a friendly weekly league that keeps the team sending.
 
-You keep writing and sending every email from your own Gmail. OxynCRM never sends email, and it does not
+You keep writing and sending every email from your own Gmail. OxynCRM never emails your leads, and it does not
 watch what the person you wrote to does with it: no tracking picture, no tracked links, no open or click counts.
 
 ## How to use it (every email)
@@ -28,6 +28,24 @@ If follow-up reminders are on, the person shows up on your home page when it's t
 - **Owner and admins:** see everyone's emails in their organization and manage the team on the **Team** page.
 - **Members:** see only their own emails, plus the shared lead list and the leaderboard.
 - **Platform admin:** one person (`SUPERADMIN_EMAIL`) who looks after every organization.
+
+## Todos
+
+- **Todos** is an endless pin board the whole organization can see. Each person's todos for a day share one sticky note,
+  and each person has their own note color.
+- Click an empty spot to pin a todo there. Scroll or drag the board to move around, ctrl + scroll or pinch to zoom, and
+  drag a note to move it; it stays there for everyone. The board opens on your
+  own latest note; press 0 to go back to it.
+- **Collapse mine** moves all of your notes onto your latest one. Notes in the same place show as a pile with a count, and
+  can be dragged off one by one. **Select mine** selects all of your notes, so that dragging one moves them all.
+- Moves are kept in the browser and saved 10 seconds after the last one. Closing the page sooner doesn't lose them: they
+  are saved the next time you open the board in that browser.
+- Click a todo's text to tick it off, and the pencil to change or archive it.
+- Members add, edit, move, tick off and archive their own todos. Owners and admins can do that for anyone,
+  and are asked to confirm before ticking off, archiving or restoring someone else's.
+- Todos are never deleted, only archived. **Settings → Todo reminders → See archived todos** lists them, to restore.
+- Your pending todos are emailed to you once a day unless you change that in **Settings → Todo reminders**: every so
+  many hours, days, weeks or months, or off.
 
 ## Points and goals
 
@@ -79,6 +97,15 @@ Each morning at 9:30 am India time, the app posts one message in each organizati
 2. In OxynCRM, open **Team → Organization**, paste the link and save. Press **Send a test message** to check it.
 3. In Vercel → your project → **Settings → Environment Variables**, set `CRON_SECRET` (any long random text) and `APP_URL` (your app's address), then **Redeploy**.
    `SLACK_WEBHOOK_URL` is only a fallback for an organization that has no link of its own.
+
+## Todo reminder emails
+
+1. Create an account at [resend.com](https://resend.com), verify your domain and make an API key.
+2. In Vercel, set `RESEND_API_KEY`, `EMAIL_FROM` (for example `OxynCRM <todos@example.com>`, on that domain),
+   `CRON_SECRET` and `APP_URL`, then **Redeploy**. Without the first two, no reminder is sent.
+3. For reminders every few **hours**, add `APP_URL` and `CRON_SECRET` as repository secrets in GitHub (**Settings → Secrets
+   and variables → Actions**). `.github/workflows/todo-reminders.yml` then checks every hour. Vercel's free plan only
+   checks once a day, at 9:30 am India time, so without this step hourly choices arrive once a day.
 
 ---
 

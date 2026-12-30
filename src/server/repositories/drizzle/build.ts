@@ -28,6 +28,7 @@ import { DrizzleStatsRepository } from "./stats";
 import { DrizzleTemplateRepository } from "./template";
 import { DrizzleEmailDraftRepository } from "./email-draft";
 import { DrizzleCelebrationSeenRepository, DrizzleMaintenanceRepository, DrizzlePersonalDataRepository } from "./compliance";
+import { DrizzleTodoRepository } from "./todo";
 
 export async function buildDrizzleRepositories(): Promise<Repositories> {
   const db = await getDb();
@@ -55,6 +56,7 @@ export async function buildDrizzleRepositories(): Promise<Repositories> {
     interactions: new DrizzleInteractionRepository(db),
     accessLinks: new DrizzleAccessLinkRepository(db),
     campaigns: new DrizzleCampaignRepository(db),
+    todos: new DrizzleTodoRepository(db),
     goals: new DrizzleGoalRepository(db),
     reports: new DrizzleReportRepository(db),
     personalData: new DrizzlePersonalDataRepository(db),

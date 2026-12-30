@@ -9,6 +9,8 @@ export type PersonalDataExport = {
   stageChanges: Record<string, unknown>[];
   templates: Record<string, unknown>[];
   campaignTargets: Record<string, unknown>[];
+  todos: Record<string, unknown>[];
+  todoReminders: Record<string, unknown>[];
   notifications: Record<string, unknown>[];
   sharesCreated: Record<string, unknown>[];
   securityLog: Record<string, unknown>[];

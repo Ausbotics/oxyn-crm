@@ -23,6 +23,12 @@ const ROWS = [
     where: "unconfirmed — fill in region",
   },
   {
+    name: "Resend",
+    purpose: "Sends the emails that remind people of their own pending todos.",
+    data: "The person's name and email address, their organization's name and the text of their pending todos.",
+    where: "unconfirmed — fill in region",
+  },
+  {
     name: "Slack (only if your team connects it)",
     purpose: "Receives the digests your team chose to send to its own Slack channel.",
     data: "Lead names, email addresses and companies included in digests.",
@@ -39,7 +45,7 @@ export default function SubprocessorsPage() {
       <h1>Subprocessors</h1>
       <p className="legal-updated">Last updated: [Effective date]</p>
       <p className="legal-lead">
-        These are the only outside services that receive personal data from OxynCRM. There is no email-sending service, no analytics and no advertising, so none of those are here.
+        These are the only outside services that receive personal data from OxynCRM. There is no analytics and no advertising, so none of those are here.
       </p>
 
       <h2>The list</h2>

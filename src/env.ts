@@ -89,6 +89,13 @@ export const env = {
     return key;
   },
 
+  /** Resend, for todo reminder emails. Both are needed; without them no email is sent. */
+  get email(): { apiKey: string; from: string } | null {
+    const apiKey = read("RESEND_API_KEY");
+    const from = read("EMAIL_FROM");
+    return apiKey && from ? { apiKey, from } : null;
+  },
+
   get cronSecret() {
     return process.env.CRON_SECRET || undefined;
   },

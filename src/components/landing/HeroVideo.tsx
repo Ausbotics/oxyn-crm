@@ -97,7 +97,7 @@ export function HeroVideo({ media }: { media: HeroMedia }) {
             : "An animated example. The names are made up."}
         </span>
         <span className="ld-film-fact">
-          You keep sending from your own Gmail. {BRAND} never sends an email.
+          You keep sending from your own Gmail. {BRAND} never sends an email for you.
         </span>
       </figcaption>
     </figure>

@@ -17,6 +17,8 @@ import {
   notifications,
   organizations,
   shares,
+  todoReminderPrefs,
+  todos,
   users,
 } from "@/db/schema";
 import { hashToken, isSealedToken, sealToken } from "@/server/crypto/link-token";
@@ -39,7 +41,7 @@ export class DrizzlePersonalDataRepository implements PersonalDataRepository {
     // Secrets (tokens, password hashes, encrypted Slack links) are never part of an export.
     const userCols = getTableColumns(users);
     const [account] = await db.select(userCols).from(users).where(eq(users.id, userId)).limit(1);
-    const [memberships, emailsSent, leadRows, leadActivity, stageChanges, templates, campaignTargets, notes, sharesCreated, securityLog] = await Promise.all([
+    const [memberships, emailsSent, leadRows, leadActivity, stageChanges, templates, campaignTargets, todoRows, todoReminders, notes, sharesCreated, securityLog] = await Promise.all([
       db
         .select({ organization: organizations.name, role: members.role, joinedAt: members.createdAt })
         .from(members)
@@ -51,6 +53,8 @@ export class DrizzlePersonalDataRepository implements PersonalDataRepository {
       db.select(getTableColumns(leadStageEvents)).from(leadStageEvents).where(eq(leadStageEvents.userId, userId)),
       db.select(getTableColumns(emailTemplates)).from(emailTemplates).where(eq(emailTemplates.createdBy, userId)),
       db.select(getTableColumns(campaignMemberTargets)).from(campaignMemberTargets).where(eq(campaignMemberTargets.userId, userId)),
+      db.select(getTableColumns(todos)).from(todos).where(or(eq(todos.userId, userId), eq(todos.createdBy, userId))),
+      db.select(getTableColumns(todoReminderPrefs)).from(todoReminderPrefs).where(eq(todoReminderPrefs.userId, userId)),
       db.select(getTableColumns(notifications)).from(notifications).where(eq(notifications.userId, userId)),
       db.select(without(getTableColumns(shares), "token", "tokenHash")).from(shares).where(eq(shares.createdBy, userId)),
       db
@@ -68,6 +72,8 @@ export class DrizzlePersonalDataRepository implements PersonalDataRepository {
       stageChanges,
       templates,
       campaignTargets,
+      todos: todoRows,
+      todoReminders,
       notifications: notes,
       sharesCreated,
       // Rows about this person written by someone else (an admin changing their role, say) keep that other

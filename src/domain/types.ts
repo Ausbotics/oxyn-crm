@@ -20,6 +20,8 @@ export const INTERACTION_CHANNELS = [
   "informal",
   "other",
 ] as const;
+/** How often a person gets their pending todos by email: every N of one of these. */
+export const REMINDER_UNITS = ["hours", "days", "weeks", "months"] as const;
 export const LEAD_STAGES = [
   "replied",
   "interested",
@@ -36,6 +38,7 @@ export type EmailType = (typeof EMAIL_TYPES)[number];
 export type FollowUpRule = (typeof FOLLOW_UP_RULES)[number];
 export type ShareKind = (typeof SHARE_KINDS)[number];
 export type InteractionChannel = (typeof INTERACTION_CHANNELS)[number];
+export type ReminderUnit = (typeof REMINDER_UNITS)[number];
 export type LeadStage = (typeof LEAD_STAGES)[number];
 
 export function emailStatus(stored: string): EmailStatus {
